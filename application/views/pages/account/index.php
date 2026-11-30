@@ -62,7 +62,13 @@ if (!empty($menu['top'])) {
             </ul>
         </div>
     </section>
-    <section class="account <?= $isAccountDashboard ? 'account--dashboard' : '' ?>">
+    <section class="account <?= $isAccountDashboard ? 'account--dashboard' : '' ?> <?= (($site_theme_key ?? 'default') === 'new_year') ? 'account--new-year' : '' ?>">
+        <?php if (($site_theme_key ?? 'default') === 'new_year') : ?>
+            <span class="vn-new-year-account-decoration vn-new-year-account-decoration--holly" aria-hidden="true"></span>
+            <span class="vn-new-year-account-decoration vn-new-year-account-decoration--stocking" aria-hidden="true"></span>
+            <span class="vn-new-year-account-decoration vn-new-year-account-decoration--bell" aria-hidden="true"></span>
+            <span class="vn-new-year-account-decoration vn-new-year-account-decoration--candy-cane" aria-hidden="true"></span>
+        <?php endif; ?>
         <div class="account__container _container">
             <?php if (!$isAccountDashboard) { ?>
                 <div class="account-mobile-heading">

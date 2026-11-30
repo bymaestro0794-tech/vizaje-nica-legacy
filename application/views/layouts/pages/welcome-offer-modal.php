@@ -8,6 +8,7 @@ $welcomeOfferIsRomanian = strtolower(trim((string) ($lclang ?? 'ru'))) === 'ro';
 	data-welcome-offer
 	data-language="<?= $welcomeOfferIsRomanian ? 'ro' : 'ru' ?>"
 	aria-hidden="true"
+	hidden
 >
 	<button
 		type="button"

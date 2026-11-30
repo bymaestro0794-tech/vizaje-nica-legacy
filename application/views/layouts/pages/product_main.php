@@ -262,6 +262,8 @@ $notificationPriceText =
                 <?php endif; ?>
             >
         </picture>
+        <span class="vn-new-year-product-star vn-new-year-product-star--chrome" aria-hidden="true"></span>
+        <span class="vn-new-year-product-star vn-new-year-product-star--red" aria-hidden="true"></span>
     </a>
 
     <?php if ($useHomeProductCardStyle && !$isInStock) : ?>

@@ -160,6 +160,9 @@ class Products extends BackEndController
             }
 
             $post['isGift'] = !empty($post['isGift']) ? 1 : 0;
+            if ($this->db->field_exists('is_manually_out_of_stock', 'products')) {
+                $post['is_manually_out_of_stock'] = !empty($post['is_manually_out_of_stock']) ? 1 : 0;
+            }
             if ($post['isGift'] === 1) {
                 $post['isShown'] = 0;
             }
@@ -329,6 +332,9 @@ class Products extends BackEndController
                 }
 
                 $post['isGift'] = !empty($post['isGift']) ? 1 : 0;
+                if ($this->db->field_exists('is_manually_out_of_stock', 'products')) {
+                    $post['is_manually_out_of_stock'] = !empty($post['is_manually_out_of_stock']) ? 1 : 0;
+                }
                 if ($post['isGift'] === 1) {
                     $post['isShown'] = 0;
                 }

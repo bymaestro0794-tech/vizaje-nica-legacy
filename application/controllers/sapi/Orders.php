@@ -41,6 +41,14 @@ class Orders extends CI_Controller
 
         try {
 
+            $this->load->model('products_model');
+            foreach (($post['products'] ?? array()) as $product) {
+                $productId = (int) ($product['id'] ?? 0);
+                if ($productId < 1 || $this->products_model->isNonOrderableProductId($productId)) {
+                    throw new Exception('Один из товаров сейчас нельзя заказать. Обновите корзину.');
+                }
+            }
+
             $total = 0;
             $delivery_price = 0;
             foreach ($post['products'] as $product) {

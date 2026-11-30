@@ -118,6 +118,9 @@
 		if (!OFFER.classList.contains('is-open')) return
 		OFFER.classList.remove('is-open')
 		OFFER.setAttribute('aria-hidden', 'true')
+		window.setTimeout(() => {
+			if (!OFFER.classList.contains('is-open')) OFFER.hidden = true
+		}, 460)
 		document.documentElement.classList.remove('welcome-offer-lock')
 		document.body.style.removeProperty('--welcome-offer-lock-top')
 		if (remember) {
@@ -134,6 +137,7 @@
 
 		scrollYBeforeOpen = window.scrollY || window.pageYOffset || 0
 		focusBeforeOpen = document.activeElement
+		OFFER.hidden = false
 		document.body.style.setProperty(
 			'--welcome-offer-lock-top',
 			`-${scrollYBeforeOpen}px`

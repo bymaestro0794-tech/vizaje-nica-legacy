@@ -142,6 +142,7 @@ class Meilisearch_catalog_sync
 
     private function selectProductRows($whereSql, array $bindings, $limit, $orderBy)
     {
+        $nonOrderableBrandSql = "LOWER(TRIM(COALESCE(b.title, ''))) IN ('makeup revolution', 'nouba', 'vera')";
         $giftCondition = '';
         if ($this->CI->db->field_exists('isGift', 'products')) {
             $giftCondition = ' AND p.isGift = 0';
@@ -208,7 +209,7 @@ class Meilisearch_catalog_sync
                 p.discount_price,
                 p.sale_percent,
                 p.sale_mdl,
-                p.stock,
+                CASE WHEN p.is_manually_out_of_stock = 1 OR {$nonOrderableBrandSql} THEN 0 ELSE p.stock END AS stock,
                 p.best_selling,
                 CASE
                     WHEN (
@@ -227,6 +228,7 @@ class Meilisearch_catalog_sync
                     ELSE 0
                 END AS has_discount,
                 CASE
+                    WHEN p.is_manually_out_of_stock = 1 OR {$nonOrderableBrandSql} THEN 0
                     WHEN p.on_stock > 0 THEN p.on_stock
                     ELSE (
                         SELECT COALESCE(SUM(pv_stock.qty), 0)
@@ -238,6 +240,7 @@ class Meilisearch_catalog_sync
                     )
                 END AS on_stock,
                 CASE
+                    WHEN p.is_manually_out_of_stock = 1 OR {$nonOrderableBrandSql} THEN 0
                     WHEN p.on_stockWH > 0 THEN p.on_stockWH
                     ELSE (
                         SELECT COALESCE(SUM(pv_stock_wh.qtyWH), 0)

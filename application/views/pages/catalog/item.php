@@ -541,7 +541,9 @@ $productInStock = isset($product->has_available_stock)
 		? !empty($product->on_stockWH)
 		: !empty($product->on_stock));
 
-if (!empty($firstAvailableVariation)) {
+if (!empty($product->is_manually_out_of_stock)) {
+	$productInStock = false;
+} elseif (!empty($firstAvailableVariation)) {
 	$productInStock = true;
 }
 
@@ -1148,6 +1150,8 @@ $hasBrandDescription = !empty(
 								</span>
 							<?php endif; ?>
 						</button>
+						<span class="vn-new-year-gallery-star vn-new-year-gallery-star--chrome" aria-hidden="true"></span>
+						<span class="vn-new-year-gallery-star vn-new-year-gallery-star--red" aria-hidden="true"></span>
 
 						<button
 							type="button"

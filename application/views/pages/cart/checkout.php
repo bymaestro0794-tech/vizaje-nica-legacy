@@ -101,7 +101,7 @@ if ($checkoutErrorMessage === '' && $promoCheckoutError) {
 
 
 <main class="page">
-    <section class="order bf-sticker-surface bf-sticker-surface--checkout">
+    <section class="order bf-sticker-surface bf-sticker-surface--checkout <?= (($site_theme_key ?? 'default') === 'new_year') ? 'order--new-year' : '' ?>">
         <?php $this->load->view('layouts/pages/black-friday-stickers', array(
             'site_theme_key' => $site_theme_key ?? 'default',
             'black_friday_sticker_area' => 'checkout',
@@ -128,6 +128,9 @@ if ($checkoutErrorMessage === '' && $promoCheckoutError) {
                 class="order__halloween-decoration order__halloween-pumpkin"
                 aria-hidden="true"
             ></span>
+        <?php endif; ?>
+        <?php if (($site_theme_key ?? 'default') === 'new_year') : ?>
+            <div class="vn-new-year-checkout-snow" aria-hidden="true"></div>
         <?php endif; ?>
 
         <div class="order__container _container-mini">

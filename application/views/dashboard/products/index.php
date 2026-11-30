@@ -180,6 +180,17 @@
                                                 </td>
                                             </tr>
                                             <tr>
+                                                <td>Наличие</td>
+                                                <td>
+                                                    <label class="mt-checkbox mt-checkbox-outline">
+                                                        <input type="checkbox" name="is_manually_out_of_stock" value="1">
+                                                        Нет в наличии — запретить покупку при любом остатке 1С
+                                                        <span></span>
+                                                    </label>
+                                                    <p class="help-block">Товар останется опубликованным, но его нельзя будет заказать.</p>
+                                                </td>
+                                            </tr>
+                                            <tr>
                                                 <td>Тип товара</td>
                                                 <td>
                                                     <label class="mt-checkbox mt-checkbox-outline">

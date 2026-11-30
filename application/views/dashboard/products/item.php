@@ -221,6 +221,17 @@
                                         </td>
                                     </tr>
                                     <tr>
+                                        <td>Наличие</td>
+                                        <td>
+                                            <label class="mt-checkbox mt-checkbox-outline">
+                                                <input type="checkbox" name="is_manually_out_of_stock" value="1" <?= !empty($item->is_manually_out_of_stock) ? 'checked' : '' ?>>
+                                                Нет в наличии — запретить покупку при любом остатке 1С
+                                                <span></span>
+                                            </label>
+                                            <p class="help-block">Товар останется на сайте и в поиске. В карточке будет показано отсутствие, покупка будет заблокирована, а SEO-разметка сообщит «нет в наличии».</p>
+                                        </td>
+                                    </tr>
+                                    <tr>
                                         <td>Тип товара</td>
                                         <td>
                                             <label class="mt-checkbox mt-checkbox-outline">

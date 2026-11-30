@@ -768,6 +768,9 @@ if (!empty($is_legal_document_page)) {
     class="_webp <?= !empty($body_class) ? $body_class : '' ?>"
     data-site-theme="<?= htmlspecialchars((string) ($site_theme_key ?? 'default'), ENT_QUOTES, 'UTF-8') ?>"
 >
+<?php if (($site_theme_key ?? 'default') === 'new_year') : ?>
+    <div class="vn-new-year-snow" aria-hidden="true"></div>
+<?php endif; ?>
 
         <!-- App Loader -->
     <div class="app-loader" id="appLoader">

@@ -1300,7 +1300,11 @@ $wishlistUrl = $isRomanian
 			<?= $isHomeTabActive ? 'aria-current="page"' : '' ?>
 		>
 			<span class="mobile-tabbar__icon">
-				<span class="mobile-tabbar__asset-icon mobile-tabbar__asset-icon--brand" aria-hidden="true"></span>
+				<?php if ($isNewYearTheme) : ?>
+					<img class="mobile-tabbar__new-year-logo" src="/app/img/themes/new-year/logo-mark.png" alt="" aria-hidden="true" width="52" height="52">
+				<?php else : ?>
+					<span class="mobile-tabbar__asset-icon mobile-tabbar__asset-icon--brand" aria-hidden="true"></span>
+				<?php endif; ?>
 			</span>
 		</a>
 

@@ -287,6 +287,12 @@ if ($hasBlogArticles) {
                 aria-hidden="true"
             ></span>
         <?php endif; ?>
+        <?php if (($site_theme_key ?? 'default') === 'new_year') : ?>
+            <span class="vn-new-year-footer-decoration vn-new-year-footer-decoration--bauble" aria-hidden="true"></span>
+            <span class="vn-new-year-footer-decoration vn-new-year-footer-decoration--bauble-secondary" aria-hidden="true"></span>
+            <span class="vn-new-year-footer-decoration vn-new-year-footer-decoration--stocking" aria-hidden="true"></span>
+            <span class="vn-new-year-footer-decoration vn-new-year-footer-decoration--holly" aria-hidden="true"></span>
+        <?php endif; ?>
     </div>
 
     <div class="footer__bottom bottom-footer">

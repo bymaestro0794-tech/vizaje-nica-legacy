@@ -4,6 +4,7 @@ defined('BASEPATH') or exit('No direct script access allowed');
 class Import extends CI_Controller
 {
     private $productImportTrackingEnabled = false;
+    private $brandsWithoutSellableStock = array('makeup revolution', 'nouba', 'vera');
 
     public function __construct()
     {
@@ -132,6 +133,46 @@ class Import extends CI_Controller
 
         $this->load->library('meilisearch_catalog_sync');
         $this->meilisearch_catalog_sync->syncProducts($productIds);
+    }
+
+    /** Keep legacy brands visible for SEO while preventing 1C feeds from restoring stock. */
+    private function forceZeroStockForUnavailableBrands()
+    {
+        $brandNames = array_map(array($this->db, 'escape'), $this->brandsWithoutSellableStock);
+        $products = $this->db
+            ->select('products.id')
+            ->from('products')
+            ->join('brands', 'brands.id = products.brand_id')
+            ->where('LOWER(TRIM(brands.title)) IN (' . implode(', ', $brandNames) . ')', null, false)
+            ->get()
+            ->result();
+
+        $productIds = array_values(array_unique(array_map(function ($product) {
+            return (int) $product->id;
+        }, $products)));
+
+        if (empty($productIds)) {
+            return array();
+        }
+
+        $this->db
+            ->where_in('id', $productIds)
+            ->update('products', array_merge(array(
+                'stock' => 0,
+                'on_stock' => 0,
+                'on_stockWH' => 0,
+            ), $this->db->field_exists('is_manually_out_of_stock', 'products')
+                ? array('is_manually_out_of_stock' => 1)
+                : array()));
+
+        $this->db
+            ->where_in('product_id', $productIds)
+            ->update('products_variable', array(
+                'qty' => 0,
+                'qtyWH' => 0,
+            ));
+
+        return $productIds;
     }
 
     public function import()
@@ -468,7 +509,8 @@ class Import extends CI_Controller
 
         }
 
-        $this->syncMeilisearchProducts($meilisearchProductIds);
+        $protectedBrandProductIds = $this->forceZeroStockForUnavailableBrands();
+        $this->syncMeilisearchProducts(array_merge($meilisearchProductIds, $protectedBrandProductIds));
         echo 'success';
     }
 
@@ -578,7 +620,8 @@ class Import extends CI_Controller
             }
         }
 
-        $this->syncMeilisearchProducts($meilisearchProductIds);
+        $protectedBrandProductIds = $this->forceZeroStockForUnavailableBrands();
+        $this->syncMeilisearchProducts(array_merge($meilisearchProductIds, $protectedBrandProductIds));
         echo 'success';
     }
 
@@ -735,7 +778,8 @@ class Import extends CI_Controller
         }
 
         $this->db->update_batch('products', $upd_array, 'id');
-        $this->syncMeilisearchProducts($meilisearchProductIds);
+        $protectedBrandProductIds = $this->forceZeroStockForUnavailableBrands();
+        $this->syncMeilisearchProducts(array_merge($meilisearchProductIds, $protectedBrandProductIds));
     }
 
     public function update_url()
@@ -809,7 +853,8 @@ class Import extends CI_Controller
             $this->db->where('id', $product->id)->update('products', array('on_stock' => $product->on_stock, 'on_stockWH' => $product->on_stockWH));
         }
 
-        $this->syncMeilisearchProducts($meilisearchProductIds);
+        $protectedBrandProductIds = $this->forceZeroStockForUnavailableBrands();
+        $this->syncMeilisearchProducts(array_merge($meilisearchProductIds, $protectedBrandProductIds));
     }
 
     public function update_price()

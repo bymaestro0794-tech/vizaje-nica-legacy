@@ -31,6 +31,7 @@ class Feed extends CI_Controller
         p.discount_price,
         p.volume,
         p.stock,
+        p.is_manually_out_of_stock,
         p.on_stock,
         p.category_id,
         p.brand_id,
@@ -175,7 +176,8 @@ class Feed extends CI_Controller
 
 
                 // Наличие
-                $availability = ($p['stock'] > 0 ? 'in stock' : 'out of stock');
+                $blockedBrand = in_array(strtolower(trim((string) $brand)), array('makeup revolution', 'nouba', 'vera'), true);
+                $availability = (empty($p['is_manually_out_of_stock']) && !$blockedBrand && $p['stock'] > 0 ? 'in stock' : 'out of stock');
 
                 // Цена
                 $price = number_format($p['price'], 2, '.', '');
@@ -329,6 +331,7 @@ class Feed extends CI_Controller
                 products.discount_price,
                 products.category_id,
                 products.stock,
+                products.is_manually_out_of_stock,
                 products.uri{$upLang} AS uri,
                 (
                     SELECT product_image.img
@@ -424,7 +427,10 @@ class Feed extends CI_Controller
                 ? $regularPrice
                 : 0;
 
-            $isAvailable = (int) $product['stock'] > 0;
+            $blockedBrand = in_array(strtolower(trim((string) $brandTitle)), array('makeup revolution', 'nouba', 'vera'), true);
+            $isAvailable = empty($product['is_manually_out_of_stock'])
+                && !$blockedBrand
+                && (int) $product['stock'] > 0;
 
             $xml .= '      <offer'
                 . ' id="' . $offerId . '"'

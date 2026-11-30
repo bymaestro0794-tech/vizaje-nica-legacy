@@ -106,7 +106,7 @@ $this->load->view(
 	?>
 <?php endif; ?>
 
-<?php $this->load->view('layouts/pages/home/certificate-teaser', ['lclang' => $lclang]); ?>
+<?php $this->load->view('layouts/pages/home/certificate-teaser', ['lclang' => $lclang, 'site_theme_key' => $site_theme_key ?? 'default']); ?>
 <?php $this->load->view('layouts/pages/home/stores-teaser', ['lclang' => $lclang, 'menu' => $menu]); ?>
 <?php
 $this->load->view(
@@ -123,6 +123,7 @@ $this->load->view(
 	[
 		'lclang' => $lclang,
 		'menu' => $menu,
+		'site_theme_key' => $site_theme_key ?? 'default',
 	]
 );
 ?>

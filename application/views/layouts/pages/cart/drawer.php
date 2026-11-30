@@ -36,7 +36,6 @@ $isRomanian = $lclang === 'ro';
             class="cart-drawer__halloween-decoration cart-drawer__halloween-ghost"
             aria-hidden="true"
         ></span>
-
         <header class="cart-drawer__header">
             <div class="cart-drawer__heading">
                 <h2
@@ -58,6 +57,11 @@ $isRomanian = $lclang === 'ro';
                     <?php endif; ?>
                 </span>
             </div>
+
+            <?php if (($site_theme_key ?? 'default') === 'new_year') : ?>
+                <span class="vn-new-year-cart-decoration vn-new-year-cart-decoration--bell" aria-hidden="true"></span>
+                <span class="vn-new-year-cart-decoration vn-new-year-cart-decoration--candy-cane" aria-hidden="true"></span>
+            <?php endif; ?>
 
             <button
                 type="button"

@@ -2,6 +2,7 @@
 defined('BASEPATH') or exit('No direct script access allowed');
 
 $isRomanian = ($lclang ?? 'ru') === 'ro';
+$isNewYearTheme = ($site_theme_key ?? 'default') === 'new_year';
 $certificateUrl = '/ru/katalog/sertifikatyi/107557';
 ?>
 
@@ -13,7 +14,7 @@ $certificateUrl = '/ru/katalog/sertifikatyi/107557';
 		<div class="home-certificate__art" aria-hidden="true">
 			<img
 				class="home-certificate__image"
-				src="/app/b2b/img/certificate-main.png"
+				src="<?= $isNewYearTheme ? '/app/img/themes/new-year/home-certificate.png' : '/app/b2b/img/certificate-main.png' ?>"
 				alt=""
 				width="1240"
 				height="1240"

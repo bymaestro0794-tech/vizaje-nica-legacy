@@ -1693,7 +1693,9 @@ private function buildProductSchema(
 
     $inStock = false;
 
-    if (!empty($product->variable)) {
+    if (!empty($product->is_manually_out_of_stock)) {
+        $inStock = false;
+    } elseif (!empty($product->variable)) {
         foreach (
             $product->variable
             as $variable

@@ -125,6 +125,13 @@ class Products_model extends BaseModel
         )";
     }
 
+    /** Product-level manual stock override plus brands that cannot be ordered. */
+    private function getNonOrderableProductCondition($productAlias = 'products')
+    {
+        return '(' . $this->getNonOrderableBrandCondition($productAlias)
+            . " OR {$productAlias}.is_manually_out_of_stock = 1)";
+    }
+
     public function isNonOrderableBrand($brandTitle)
     {
         $brandTitle = function_exists('mb_strtolower')
@@ -140,7 +147,7 @@ class Products_model extends BaseModel
             ->select('products.id')
             ->from('products')
             ->where('products.id', (int) $productId)
-            ->where($this->getNonOrderableBrandCondition(), null, false)
+            ->where($this->getNonOrderableProductCondition(), null, false)
             ->limit(1)
             ->get()
             ->row();
@@ -169,7 +176,7 @@ class Products_model extends BaseModel
     private function applyAvailableStockCondition()
     {
         $this->applyPublicProductCondition();
-        $this->db->where('NOT ' . $this->getNonOrderableBrandCondition(), null, false);
+        $this->db->where('NOT ' . $this->getNonOrderableProductCondition(), null, false);
 
         if (client_uses_wholesale_prices()) {
             $this->db->where("(
@@ -386,6 +393,7 @@ class Products_model extends BaseModel
         volume,
         on_stock,
         on_stockWH,
+        is_manually_out_of_stock,
         is_new,
         best_selling,
 
@@ -734,7 +742,7 @@ public function get_product_by_id_for_quick_view(
         $id = (int)$id;
 
         $item = $this->db
-            ->select("products.*, brands.title AS brand_title, CASE WHEN " . $this->getNonOrderableBrandCondition() . " THEN 1 ELSE 0 END AS is_order_blocked", false)
+            ->select("products.*, brands.title AS brand_title, CASE WHEN " . $this->getNonOrderableProductCondition() . " THEN 1 ELSE 0 END AS is_order_blocked", false)
             ->from('products')
             ->join('brands', 'brands.id = products.brand_id', 'left')
             ->where('products.id', $id)
@@ -773,9 +781,9 @@ public function get_product_by_id_for_quick_view(
             $this->tblname.priceWH,
             $this->tblname.discount_price,
             $this->tblname.sale_percent,
-            CASE WHEN " . $this->getNonOrderableBrandCondition() . " THEN 0 ELSE $this->tblname.on_stock END AS on_stock,
-            CASE WHEN " . $this->getNonOrderableBrandCondition() . " THEN 0 ELSE $this->tblname.on_stockWH END AS on_stockWH,
-            CASE WHEN " . $this->getNonOrderableBrandCondition() . " THEN 1 ELSE 0 END AS is_order_blocked,
+            CASE WHEN " . $this->getNonOrderableProductCondition() . " THEN 0 ELSE $this->tblname.on_stock END AS on_stock,
+            CASE WHEN " . $this->getNonOrderableProductCondition() . " THEN 0 ELSE $this->tblname.on_stockWH END AS on_stockWH,
+            CASE WHEN " . $this->getNonOrderableProductCondition() . " THEN 1 ELSE 0 END AS is_order_blocked,
             $this->tblname.volume,
             $this->tblname.stock,
             $this->tblname.is_new,
@@ -4338,6 +4346,7 @@ if (client_uses_wholesale_prices()) {
         $availableStockField = client_uses_wholesale_prices()
             ? "
                 CASE
+                    WHEN " . $this->getNonOrderableProductCondition() . " THEN 0
                     WHEN products.on_stockWH > 0 THEN 1
                     WHEN EXISTS (
                         SELECT 1
@@ -4352,6 +4361,7 @@ if (client_uses_wholesale_prices()) {
             "
             : "
                 CASE
+                    WHEN " . $this->getNonOrderableProductCondition() . " THEN 0
                     WHEN products.on_stock > 0 THEN 1
                     WHEN EXISTS (
                         SELECT 1
@@ -4405,6 +4415,7 @@ if (client_uses_wholesale_prices()) {
             END AS effective_discount_price,
 
             CASE
+                WHEN " . $this->getNonOrderableProductCondition() . " THEN 0
                 WHEN {$parentDiscountCondition}
                     THEN products.on_stock
                 ELSE (
@@ -4424,6 +4435,7 @@ if (client_uses_wholesale_prices()) {
             END AS effective_price_wholesale,
 
             CASE
+                WHEN " . $this->getNonOrderableProductCondition() . " THEN 0
                 WHEN {$parentDiscountCondition}
                     AND products.priceWH > 0
                     THEN products.on_stockWH
@@ -4630,7 +4642,7 @@ if (client_uses_wholesale_prices()) {
      */
     private function getEffectiveProductFields()
     {
-        $blockedBrandCondition = $this->getNonOrderableBrandCondition();
+        $blockedBrandCondition = $this->getNonOrderableProductCondition();
         $retailPrice = "\n            CASE\n                WHEN products.price > 0 THEN products.price\n                ELSE (\n                    SELECT MIN(pv.price)\n                    FROM products_variable pv\n                    WHERE pv.product_id = products.id\n                      AND pv.price > 0\n                      AND pv.qty > 0\n                )\n            END\n        ";
 
         $retailStock = "\n            CASE\n                WHEN {$blockedBrandCondition} THEN 0\n                WHEN products.on_stock > 0 THEN products.on_stock\n                ELSE (\n                    SELECT COALESCE(SUM(pv.qty), 0)\n                    FROM products_variable pv\n                    WHERE pv.product_id = products.id\n                      AND pv.price > 0\n                      AND pv.qty > 0\n                )\n            END\n        ";

@@ -2,6 +2,7 @@
 defined('BASEPATH') or exit('No direct script access allowed');
 
 $isRomanian = ($lclang ?? 'ru') === 'ro';
+$isNewYearTheme = ($site_theme_key ?? 'default') === 'new_year';
 $isAuthenticated = !empty($is_authenticated);
 $accountUri = !empty($menu['all'][15]->uri)
 	? trim((string) $menu['all'][15]->uri, '/')
@@ -20,7 +21,7 @@ $bonusTitle = $isRomanian ? 'Program de bonusuri' : 'Бонусная прогр
 		<div class="home-bonus__art" aria-hidden="true">
 			<img
 				class="home-bonus__image"
-				src="/app/img/bonus-program-section.png"
+				src="<?= $isNewYearTheme ? '/app/img/themes/new-year/home-bonus.png' : '/app/img/bonus-program-section.png' ?>"
 				alt=""
 				loading="lazy"
 				decoding="async"
