@@ -240,7 +240,10 @@ $useHomeProductCardStyle = !$isCatalogProductCard && (!empty($is_home_product_ta
 		'UTF-8'
 	) ?>"
 >
-	<div class="product__head head-product">
+	<div class="product__head head-product<?= $salePercent > 0 ? ' head-product--has-discount-badge' : '' ?>">
+		<?php if ($salePercent > 0) : ?>
+			<span class="head-product__discount-badge"><?= $salePercent ?>%</span>
+		<?php endif; ?>
 		<a
 			href="<?= htmlspecialchars(
 				$productUrl,
@@ -302,18 +305,6 @@ $useHomeProductCardStyle = !$isCatalogProductCard && (!empty($is_home_product_ta
 				<p class="head-product__modificator_new">
 					<?= PRODUCTS_NEW ?>
 				</p>
-			<?php endif; ?>
-
-			<?php if ($hasDiscount && !$isCatalogProductCard) : ?>
-				<p class="head-product__modificator_sale">
-					<?= PRODUCTS_SALE ?>
-				</p>
-
-				<?php if ($salePercent > 0) : ?>
-					<p class="head-product__modificator_sale">
-						<?= $salePercent ?>%
-					</p>
-				<?php endif; ?>
 			<?php endif; ?>
 
 			<?php if (!empty($item->best_selling)) : ?>

@@ -141,17 +141,13 @@ body[data-site-theme="default"] .header__announcement::before {
 	pointer-events: none;
 }
 
-/* Default promo strip: a warm champagne accent reserved for promotions. */
 body[data-site-theme="default"] .header__announcement {
-	background:
-		radial-gradient(circle at 12% 18%, rgba(255, 255, 255, 0.72) 0, rgba(255, 255, 255, 0) 34%),
-		radial-gradient(circle at 84% 72%, rgba(230, 210, 194, 0.34) 0, rgba(230, 210, 194, 0) 42%),
-		linear-gradient(110deg, #fff8ef 0%, #e6d2c2 52%, #fffbf7 100%);
-	color: #111111;
+	background: #840436;
+	color: #fff;
 }
 
 body[data-site-theme="default"] .header__announcement-text {
-	color: #111111;
+	color: #fff;
 }
 
 body[data-site-theme="default"] .header__promo-title::before {
@@ -182,7 +178,7 @@ body[data-site-theme="default"] .header__promo-controls {
 }
 
 body[data-site-theme="default"] .header__promo-controls button {
-	color: #111111;
+	color: #fff;
 }
 
 body[data-site-theme="default"] .header__promo-controls button:hover {
@@ -191,7 +187,7 @@ body[data-site-theme="default"] .header__promo-controls button:hover {
 
 body[data-site-theme="default"] .header__promo-controls button:focus-visible,
 body[data-site-theme="default"] .header__promo-link:focus-visible {
-	outline-color: #111111;
+	outline-color: #fff;
 }
 
 body[data-site-theme="default"] .header__announcement-container {
@@ -483,6 +479,22 @@ body[data-site-theme="default"] .header__announcement-container {
 	font-weight: 300;
 	line-height: 1;
 	transform: translate(-50%, -54%);
+}
+
+.header__desktop .header-actions__button .header-search-close-icon {
+	display: none;
+}
+
+.header.is-search-open .header__desktop .header-actions__button--search img {
+	display: none;
+}
+
+.header.is-search-open .header__desktop .header-actions__button .header-search-close-icon {
+	display: block;
+}
+
+.header.is-search-open .header__desktop .header-actions__button--search::after {
+	content: none;
 }
 
 .header-actions__badge {
@@ -3296,6 +3308,33 @@ body:has(.search-actions-main-header.is-open) [id*='jivo'] {
 	pointer-events: auto;
 
 	transform: translateY(0);
+}
+
+@media (min-width: 992px) {
+	.search-actions-main-header,
+	.search-actions-main-header.is-open {
+		opacity: 1;
+		transform: none;
+	}
+
+	.search-actions-main-header {
+		clip-path: inset(0 0 100% 0);
+		transition: clip-path 340ms cubic-bezier(.76, 0, .24, 1) 80ms,
+			visibility 0s linear 420ms;
+	}
+
+	.search-actions-main-header.is-open {
+		clip-path: inset(0);
+		transition: clip-path 480ms cubic-bezier(.76, 0, .24, 1),
+			visibility 0s;
+	}
+}
+
+@media (min-width: 992px) and (prefers-reduced-motion: reduce) {
+	.search-actions-main-header,
+	.search-actions-main-header.is-open {
+		transition: none;
+	}
 }
 
 .search-actions-main-header__form {

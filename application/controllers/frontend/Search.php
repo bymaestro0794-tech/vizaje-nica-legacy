@@ -769,15 +769,21 @@ class Search extends FrontEndController
                         $popularIds,
                         true,
                         0,
-                        50
+                        10
                     );
 
                 if (!empty($popularProducts)) {
-                    $products = $popularProducts;
-                    $this->data['search_section_title'] = ($this->clang === 'RO'
-                        ? 'Cele mai vândute de la '
-                        : 'Популярное у бренда ') . $matchedBrand->title;
-                    $this->data['search_exact_brand_id'] = (int) $matchedBrand->id;
+                    $rankedProducts = array();
+                    foreach (array_merge($popularProducts, (array) $products) as $product) {
+                        $productId = (int) $product->id;
+                        if (!isset($rankedProducts[$productId])) {
+                            $rankedProducts[$productId] = $product;
+                        }
+                        if (count($rankedProducts) === 10) {
+                            break;
+                        }
+                    }
+                    $products = array_values($rankedProducts);
                 }
             }
 
@@ -938,13 +944,7 @@ class Search extends FrontEndController
             return false;
         }
 
-        $queries = array($query);
-        $layoutVariant = $this->getSearchLayoutVariant($query);
-        if ($layoutVariant !== '' && $layoutVariant !== $query) {
-            $queries[] = $layoutVariant;
-        }
-
-        foreach ($queries as $candidateQuery) {
+        foreach ($this->getSearchQueryVariants($query) as $candidateQuery) {
             $brands = (array) $this->brands_model->get_exact_search_brands($candidateQuery);
             $categories = (array) $this->categories_model->get_exact_search_categories(
                 $this->clang,
@@ -1413,11 +1413,14 @@ class Search extends FrontEndController
         return $normalize($corrected) !== $normalize($query) ? $corrected : '';
     }
 
-    /** Original input first, followed by known spelling and keyboard-layout variants. */
+    /** Try the original query before spelling, transliteration and layout variants. */
     private function getSearchQueryVariants($query)
     {
         $queries = array();
         $baseQueries = array((string) $query);
+        if (preg_match('/\p{Cyrillic}/u', (string) $query) === 1) {
+            $baseQueries[] = switcher_syntax_en($query);
+        }
         $layoutVariant = $this->getSearchLayoutVariant($query);
         if ($layoutVariant !== '') $baseQueries[] = $layoutVariant;
 

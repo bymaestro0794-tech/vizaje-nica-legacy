@@ -304,6 +304,13 @@ document.addEventListener('DOMContentLoaded', function () {
 	 * после завершения ввода.
 	 */
 	if (searchInput) {
+		searchForm?.querySelector('[data-brand-search-clear]')?.addEventListener('click', function () {
+			window.clearTimeout(searchTimer)
+			searchInput.value = ''
+			filterBrands()
+			searchInput.focus()
+		})
+
 		searchInput.addEventListener('input', function () {
 			scheduleSearch()
 		})

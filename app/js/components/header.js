@@ -1359,6 +1359,7 @@
 				header.classList.remove('is-scrolling-up')
 			}
 
+			updateSearchTop()
 			search.classList.add('is-open')
 			header.classList.add('is-search-open')
 
@@ -1404,7 +1405,6 @@
 
 			search.classList.remove('is-open')
 			header.classList.remove('is-search-open')
-			search.style.removeProperty('--header-search-top')
 
 			search.setAttribute('aria-hidden', 'true')
 

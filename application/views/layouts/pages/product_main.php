@@ -229,7 +229,10 @@ $notificationPriceText =
         'UTF-8'
     ) ?>"
 >
-    <div class="product__head head-product">
+    <div class="product__head head-product<?= !$isB2B && $salePercent > 0 ? ' head-product--has-discount-badge' : '' ?>">
+    <?php if (!$isB2B && $salePercent > 0) : ?>
+        <span class="head-product__discount-badge"><?= $salePercent ?>%</span>
+    <?php endif; ?>
     <a
         href="<?= $productUrl ?>"
         class="head-product__image"
@@ -278,18 +281,6 @@ $notificationPriceText =
             <p class="head-product__modificator_new">
                 <?= PRODUCTS_NEW ?>
             </p>
-        <?php } ?>
-
-        <?php if (!$isB2B && $hasDiscount && !$useDiscountCatalogCardStyle) { ?>
-            <p class="head-product__modificator_sale">
-                <?= PRODUCTS_SALE ?>
-            </p>
-
-            <?php if ($salePercent > 0) { ?>
-                <p class="head-product__modificator_sale">
-                    <?= $salePercent ?>%
-                </p>
-            <?php } ?>
         <?php } ?>
 
         <?php if (!empty($item->best_selling)) { ?>

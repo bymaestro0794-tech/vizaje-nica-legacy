@@ -487,6 +487,10 @@ $headerRouletteStateUrl = $headerWheelEligible
                             width="22"
                             height="22"
                         >
+                        <svg class="header-search-close-icon" viewBox="0 0 20 20" focusable="false" aria-hidden="true" fill="none" stroke="currentColor">
+                            <path stroke-width="1.5" d="m2 2 16 16"></path>
+                            <path stroke-width="1.5" d="M2 18 18 2"></path>
+                        </svg>
                     </button>
 
                     <a

@@ -45,7 +45,13 @@ class Account extends FrontEndController
         if (empty($page)) throw_on_404();
 
         if (empty($this->data['client_info'])) {
-            redirect('/' . $this->lclang . '/' . $this->data['menu']['all'][9]->uri);
+            header('Cache-Control: private, no-store');
+            $this->data['inner_view'] = 'pages/account/sign_in_required';
+            $this->data['meta_robots'] = 'noindex, follow';
+            $this->data['lang_urls'] = array('ro' => $page->uriRO, 'ru' => $page->uriRU);
+            $this->_init_seo_data($page);
+            $this->_render();
+            return;
         }
 
         if (isset($_SESSION['creator_application_return_locale'])) {

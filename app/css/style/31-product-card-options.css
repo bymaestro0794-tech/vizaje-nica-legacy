@@ -85,3 +85,37 @@
 	line-height: 1;
 	white-space: nowrap;
 }
+.head-product--has-discount-badge {
+	position: relative;
+}
+
+@font-face {
+	font-family: 'Oswald';
+	src: url('../../fonts/Oswald-SemiBold.woff2') format('woff2');
+	font-style: normal;
+	font-weight: 600;
+	font-display: swap;
+	unicode-range: U+0025, U+0030-0039;
+}
+
+.head-product__discount-badge {
+	position: absolute;
+	top: 0;
+	left: 0;
+	z-index: 3;
+	display: grid;
+	width: 30px;
+	height: 30px;
+	place-items: center;
+	background: #94053d;
+	color: #fff;
+	font-family: 'Oswald', 'Arial Narrow', sans-serif;
+	font-size: 13px;
+	font-weight: 600;
+	line-height: 1;
+	pointer-events: none;
+}
+
+.head-product--has-discount-badge > .head-product__modificator {
+	margin-left: 30px;
+}

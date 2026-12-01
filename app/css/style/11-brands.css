@@ -92,8 +92,8 @@ body._brands-page .breacrums {
 
 .brands__favorites-title {
 	margin: 0 0 14px;
-	font-size: 48px;
-	font-weight: 600;
+	font-size: 30px;
+	font-weight: 500;
 	line-height: 1.2;
 }
 
@@ -113,7 +113,8 @@ body._brands-page .breacrums {
 
 .brands__favorite-link {
 	color: #111;
-	font-size: 15px;
+	font-size: 17px;
+	font-weight: 400;
 	line-height: 1.4;
 }
 
@@ -158,7 +159,7 @@ body._brands-page .breacrums {
 	outline: 0;
 	background: transparent;
 	font: inherit;
-	font-size: clamp(28px, 3.2vw, 48px);
+	font-size: 48px;
 	font-weight: 600;
 	line-height: 1.15;
 	letter-spacing: -0.035em;
@@ -171,26 +172,49 @@ body._brands-page .breacrums {
 }
 
 .search-head-brands__input::-webkit-search-cancel-button {
-	cursor: pointer;
+	display: none;
 }
 
 .search-head-brands__btn {
 	display: grid;
-	flex: 0 0 28px;
+	flex: 0 0 37px;
 	place-items: center;
-	width: 28px;
-	height: 32px;
+	width: 37px;
+	height: 37px;
 	padding: 0;
 	border: 0;
 	background: transparent;
+	color: #e5e5e5;
 	cursor: pointer;
 }
 
-.search-head-brands__btn img {
+.search-head-brands__btn svg {
 	display: block;
-	width: 24px;
-	height: 24px;
+	width: 37px;
+	height: 37px;
 	object-fit: contain;
+}
+
+.search-head-brands__btn.search-head-brands__clear {
+	display: none;
+	border-radius: 50%;
+	background: #f5f5f5;
+	color: #111;
+	aspect-ratio: 1;
+	height: auto;
+}
+
+.search-head-brands__input:not(:placeholder-shown) ~ .search-head-brands__btn {
+	display: none;
+}
+
+.search-head-brands__input:not(:placeholder-shown) ~ .search-head-brands__clear {
+	display: grid;
+}
+
+.search-head-brands .search-head-brands__clear svg {
+	width: 10px;
+	height: 10px;
 }
 
 /* Brand rows */
@@ -212,7 +236,7 @@ body._brands-page .breacrums {
 .brands__letter {
 	margin: 0 0 24px;
 	font-size: 30px;
-	font-weight: 600;
+	font-weight: 500;
 	line-height: 1.1;
 	letter-spacing: -0.035em;
 }
@@ -235,7 +259,7 @@ body._brands-page .breacrums {
 	flex: 1 1 auto;
 	min-width: 0;
 	color: #111;
-	font-size: 15px;
+	font-size: 17px;
 	font-weight: 400;
 	line-height: 1.35;
 	transition: color 160ms ease;
@@ -421,7 +445,7 @@ body._brands-page .breacrums {
 	}
 
 	.search-head-brands__input {
-		font-size: 25px;
+		font-size: 30px;
 		line-height: 1.25;
 		letter-spacing: -0.035em;
 	}
@@ -432,9 +456,9 @@ body._brands-page .breacrums {
 		height: 28px;
 	}
 
-	.search-head-brands__btn img {
-		width: 21px;
-		height: 21px;
+	.search-head-brands__btn svg {
+		width: 23px;
+		height: 23px;
 	}
 
 	.brands .brands__content {
@@ -453,7 +477,7 @@ body._brands-page .breacrums {
 
 	.brands__letter {
 		margin-bottom: 22px;
-		font-size: 24px;
+		font-size: 25px;
 		line-height: 1.15;
 	}
 
@@ -479,7 +503,8 @@ body._brands-page .breacrums {
 		height: 18px;
 	}
 
-	.brands__link {
+	.brands__link,
+	.brands__favorite-link {
 		font-size: 16px;
 		line-height: 1.3;
 	}

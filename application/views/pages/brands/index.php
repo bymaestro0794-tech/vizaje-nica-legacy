@@ -86,11 +86,16 @@
                                 class="search-head-brands__btn"
                                 aria-label="<?= $lclang === 'ro' ? 'Caută' : 'Найти' ?>"
                             >
-                                <img
-                                    src="/app/img/icons/search.svg"
-                                    alt=""
-                                    aria-hidden="true"
-                                >
+                                <svg viewBox="0 0 25 25" stroke="currentColor" aria-hidden="true">
+                                    <path fill="none" stroke-width="1.5" d="m18 18 5 5"></path>
+                                    <circle cx="11.5" cy="11.5" r="8.5" fill="none" stroke-width="1.5"></circle>
+                                </svg>
+                            </button>
+                            <button type="button" class="search-head-brands__btn search-head-brands__clear"
+                                    data-brand-search-clear aria-label="<?= $lclang === 'ro' ? 'Șterge căutarea' : 'Очистить поиск' ?>">
+                                <svg viewBox="0 0 10 10" fill="none" stroke="currentColor" aria-hidden="true">
+                                    <path stroke-width="1.25" d="m1 1 8 8m0-8L1 9"></path>
+                                </svg>
                             </button>
                         </form>
                     </div>

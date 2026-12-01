@@ -1467,10 +1467,7 @@ body[data-site-theme="new_year"] .header__announcement {
 	position: relative;
 	isolation: isolate;
 
-	background:
-		radial-gradient(ellipse at 14% 130%, rgba(224, 241, 255, .28), transparent 42%),
-		radial-gradient(ellipse at 82% -25%, rgba(190, 217, 246, .2), transparent 38%),
-		linear-gradient(108deg, #182943 0%, #30496b 48%, #17243b 100%);
+	background: #840436;
 	color: #fff;
 }
 

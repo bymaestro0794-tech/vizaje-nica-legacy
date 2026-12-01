@@ -1593,6 +1593,8 @@
 
 			setPhone: setCodePhone
 		}
+
+		document.querySelector('[data-account-auth-auto-open]')?.click()
 	}
 
 	if (document.readyState === 'loading') {

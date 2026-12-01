@@ -955,7 +955,7 @@ if (!empty($is_legal_document_page)) {
     ></script>
     <script src="https://cdn.jsdelivr.net/npm/swiper@9/swiper-bundle.min.js"></script>
     <script src="/app/js/vendors.min.js"></script>
-    <script src="/app/js/components/brands.js?v=2" defer></script>
+    <script src="/app/js/components/brands.js?v=3" defer></script>
     <script src="/app/js/analytics/ga4-ecommerce.js" defer></script>
     <script>
         window.VN_ANALYTICS_CONSENT =
@@ -968,7 +968,7 @@ if (!empty($is_legal_document_page)) {
         src="<?= asset_url('app/js/components/site-feedback.js') ?>"
         defer
     ></script> -->
-    <script src="/app/js/components/auth-drawer.js?v=20261019-bonus-register" defer></script>
+    <script src="/app/js/components/auth-drawer.js?v=20261201-account-entry" defer></script>
     <script src="<?= asset_url('app/js/components/site-dialog-manager.js?v=20261113-1') ?>" defer></script>
     <script src="<?= asset_url('app/js/components/welcome-offer.js') ?>" defer></script>
     <?php if (!empty($site_dialogs)) { ?><script src="<?= asset_url('app/js/components/site-dialogs.js?v=20261113-1') ?>" defer></script><?php } ?>
