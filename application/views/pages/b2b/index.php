@@ -16,6 +16,8 @@ $b2bIconCss = function_exists('base_url')
 		<meta charset="UTF-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
 		<title>Vizaje-Nica — B2B</title>
+		<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/keen-slider@6.8.6/keen-slider.min.css" />
+		<script defer src="https://cdn.jsdelivr.net/npm/keen-slider@6.8.6/keen-slider.min.js"></script>
 		<link rel="stylesheet" href="<?= $b2bAsset('main.css'); ?>" />
 		<link rel="stylesheet" href="<?= htmlspecialchars($b2bIconCss, ENT_QUOTES, 'UTF-8'); ?>" />
 		<!-- Прячем элементы до анимации появления; если скрипты не запустились за 4 с, показываем всё как есть -->
@@ -49,7 +51,6 @@ $b2bIconCss = function_exists('base_url')
 		></script>
 	</head>
 	<body>
-		<div class="scroll-progress" aria-hidden="true"></div>
 		<header class="nav">
 			<div class="nav__backdrop" aria-hidden="true"></div>
 			<div class="nav__inner">
@@ -69,7 +70,7 @@ $b2bIconCss = function_exists('base_url')
 		<section class="hero" aria-labelledby="hero-title">
 			<div class="hero__intro">
 				<p class="hero__eyebrow">WELCOME TO VIZAJE-NICA</p>
-				<h1 class="hero__title" id="hero-title">Beauty brings people together.</h1>
+				<h1 class="hero__title" id="hero-title">Moldova’s #1 in Beauty</h1>
 				<p class="hero__description">
 					A family-owned beauty retail and distribution partner, connecting global brands with people across Moldova since 1989.
 				</p>
@@ -88,7 +89,7 @@ $b2bIconCss = function_exists('base_url')
 				>
 					<source data-src="<?= $b2bAsset('img/videos/welcome.mp4'); ?>" type="video/mp4" />
 				</video>
-				<button class="hero__video-trigger" type="button" data-video-open aria-haspopup="dialog">
+				<button class="hero__video-trigger" type="button" data-media-01-open="b2b-story" aria-haspopup="dialog" aria-expanded="false">
 					<span class="hero__video-trigger-copy">
 						<span>Watch our story</span>
 						<small>1 minute</small>
@@ -192,15 +193,7 @@ $b2bIconCss = function_exists('base_url')
 		</section>
 
 		<section class="stores" id="stores" aria-label="Our stores">
-			<div class="stores__track" id="storesTrack"></div>
-			<div class="stores__arrows">
-				<button type="button" class="stores__arrow stores__arrow--prev" aria-label="Previous store">
-					<img src="<?= $b2bAsset('img/arrow-left.svg'); ?>" alt="" />
-				</button>
-				<button type="button" class="stores__arrow stores__arrow--next" aria-label="Next store">
-					<img src="<?= $b2bAsset('img/arrow-right.svg'); ?>" alt="" />
-				</button>
-			</div>
+			<div class="keen-slider" id="storesTrack" data-parallax-carousel data-drag-speed="0.502" data-lenis-prevent-wheel tabindex="0" role="group" aria-roledescription="carousel" aria-label="Vizaje-Nica stores"></div>
 		</section>
 
 		<section class="offer">
@@ -275,7 +268,6 @@ $b2bIconCss = function_exists('base_url')
 			<div class="faq__inner">
 				<div class="faq__heading">
 					<h2 class="faq__title">Frequently asked questions</h2>
-					<p class="faq__lead">Answers for brands considering a partnership with Vizaje-Nica.</p>
 					<a href="mailto:marketing@vizaje-nica.com" class="faq__link">Contact us ›</a>
 				</div>
 
@@ -444,20 +436,367 @@ $b2bIconCss = function_exists('base_url')
 			</div>
 		</dialog>
 
-		<dialog class="video-modal" data-video-modal aria-labelledby="video-modal-title" data-lenis-prevent>
-			<div class="video-modal__surface">
-				<h2 class="visually-hidden" id="video-modal-title">Watch the Vizaje-Nica story</h2>
-				<button class="video-modal__close" type="button" data-video-close aria-label="Close video">
-					<img src="<?= $b2bAsset('img/close.svg'); ?>" alt="" />
-				</button>
-				<div class="video-modal__mount" data-video-mount></div>
-			</div>
-		</dialog>
+		<dialog
+  class="media-01" data-lenis-prevent
+  data-media-01-player="b2b-story"
+  data-media-modal
+  role="dialog"
+  aria-modal="true"
+  aria-label="Watch the Vizaje-Nica story"
+  hidden
+>
+  <div
+    class="backdrop"
+    data-media-close
+    aria-hidden="true"></div>
+
+  <div class="frame">
+    <button
+      class="close"
+      type="button"
+      data-media-close
+      aria-label="Close video player"
+    >
+      <svg viewBox="0 0 20 20" aria-hidden="true">
+        <path stroke-width="1.5" d="m2 2 16 16"></path>
+        <path stroke-width="1.5" d="M2 18 18 2"></path>
+      </svg>
+    </button>
+
+    <section class="shell" data-media-shell>
+      <div class="stage" data-media-stage>
+        <video
+          class="video"
+          data-media-video
+          data-default-speed="1"
+          data-src="<?= $b2bAsset('img/videos/welcome.mp4'); ?>"
+          preload="none"
+          playsinline></video>
+
+        <div class="loader" aria-hidden="true">
+          <svg viewBox="0 0 19 19">
+            <path
+              d="M9.5 2.938v2.625
+                m0 7.875v2.624
+                M2.938 9.5h2.625
+                m7.875 0h2.624
+                M4.86 4.86l1.856 1.856
+                m5.569 5.568 1.856 1.856
+                m-9.28 0 1.855-1.856
+                m5.569-5.568L14.14 4.86"
+              stroke-linecap="round"
+              stroke-width="1.875"></path>
+          </svg>
+        </div>
+
+        <div class="shade" aria-hidden="true"></div>
+        <div class="pulse" data-media-pulse aria-hidden="true">
+          <svg class="pulse-play" viewBox="0 0 36 36">
+            <path
+              d="M11.45 8.68C9.7 7.78 7.7 9 7.7 10.96V25.04C7.7 27 9.7 28.22 11.45 27.32L23.95 20.86C25.96 19.82 27.9 19.12 27.9 18C27.9 16.88 25.96 16.18 23.95 15.14L11.45 8.68Z"
+            ></path>
+          </svg>
+          <svg class="pulse-pause" viewBox="0 0 36 36">
+            <rect
+              x="10"
+              y="8"
+              width="6.5"
+              height="20"
+              rx="1.75"></rect>
+            <rect
+              x="19.5"
+              y="8"
+              width="6.5"
+              height="20"
+              rx="1.75"></rect>
+          </svg>
+        </div>
+
+        <button
+          class="center-toggle"
+          type="button"
+          data-media-center-toggle
+          aria-label="Play video"
+        >
+          <svg
+            class="center-play"
+            viewBox="0 0 36 36"
+            aria-hidden="true"
+          >
+            <path
+              d="M11.45 8.68C9.7 7.78 7.7 9 7.7 10.96V25.04C7.7 27 9.7 28.22 11.45 27.32L23.95 20.86C25.96 19.82 27.9 19.12 27.9 18C27.9 16.88 25.96 16.18 23.95 15.14L11.45 8.68Z"
+            ></path>
+          </svg>
+          <svg
+            class="center-pause"
+            viewBox="0 0 36 36"
+            aria-hidden="true"
+          >
+            <rect
+              x="10"
+              y="8"
+              width="6.5"
+              height="20"
+              rx="1.75"></rect>
+            <rect
+              x="19.5"
+              y="8"
+              width="6.5"
+              height="20"
+              rx="1.75"></rect>
+          </svg>
+        </button>
+
+        <div class="seek">
+          <div
+            class="preview"
+            data-media-preview-card
+            aria-hidden="true"
+          >
+            <video
+              class="thumb"
+              data-media-preview-video
+              data-src="<?= $b2bAsset('img/videos/welcome.mp4'); ?>"
+              preload="none"
+              playsinline
+              muted></video>
+            <div class="meta">
+              <span data-media-preview-time>0:00</span>
+              <span data-media-preview-title>Vizaje-Nica story</span
+              >
+            </div>
+          </div>
+
+          <div
+            class="timeline"
+            data-media-timeline
+            role="slider"
+            tabindex="0"
+            aria-label="Seek video"
+            aria-valuemin="0"
+            aria-valuemax="0"
+            aria-valuenow="0"
+            aria-valuetext="0:00"
+          >
+            <div class="track" data-media-chapter-track>
+            </div>
+            <div class="scrubber" data-media-scrubber></div>
+          </div>
+        </div>
+
+        <div class="controls">
+          <button
+            class="control play"
+            type="button"
+            data-media-play
+            aria-label="Play video"
+          >
+            <svg
+              class="morph"
+              viewBox="0 0 36 36"
+              aria-hidden="true"
+            >
+              <defs>
+                <filter
+                  id="media-01-round-icon"
+                  data-media-round-filter
+                  x="-18%"
+                  y="-18%"
+                  width="136%"
+                  height="136%"
+                  color-interpolation-filters="sRGB"
+                >
+                  <feGaussianBlur
+                    in="SourceGraphic"
+                    stdDeviation="0.7"
+                    result="blur"></feGaussianBlur>
+                  <feColorMatrix
+                    in="blur"
+                    mode="matrix"
+                    values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 22 -10"
+                  ></feColorMatrix>
+                </filter>
+              </defs>
+              <path
+                data-media-play-path
+                filter="url(#media-01-round-icon)"
+                d="M 11 10 L 18 13.74 L 18 22.28 L 11 26 Z M 18 13.74 L 26 18 L 26 18 L 18 22.28 Z"
+              ></path>
+            </svg>
+          </button>
+
+          <div class="volume">
+            <button
+              class="control mute"
+              type="button"
+              data-media-mute
+              aria-label="Mute video"
+            >
+              <svg
+                class="volume-icon volume-low"
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+              >
+                <path
+                  d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"
+                ></path>
+              </svg>
+              <svg
+                class="volume-icon volume-mid"
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+              >
+                <path
+                  d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"
+                ></path>
+                <path d="M16 9a5 5 0 0 1 0 6"></path>
+              </svg>
+              <svg
+                class="volume-icon volume-high"
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+              >
+                <path
+                  d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"
+                ></path>
+                <path d="M16 9a5 5 0 0 1 0 6"></path>
+                <path
+                  d="M19.364 18.364a9 9 0 0 0 0-12.728"
+                ></path>
+              </svg>
+              <svg
+                class="volume-icon muted"
+                viewBox="0 0 24 24"
+                aria-hidden="true"
+              >
+                <path
+                  d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z"
+                ></path>
+                <line x1="22" x2="16" y1="9" y2="15"
+                ></line>
+                <line x1="16" x2="22" y1="9" y2="15"
+                ></line>
+              </svg>
+            </button>
+            <input
+              class="range"
+              data-media-volume
+              type="range"
+              min="0"
+              max="1"
+              step="0.01"
+              value="1"
+              aria-label="Volume"
+            />
+          </div>
+
+          <div class="time" aria-live="off">
+            <span data-media-current>0:00</span>
+            <span aria-hidden="true">/</span>
+            <span data-media-duration>0:00</span>
+          </div>
+
+          <div class="speed" data-media-speed>
+            <button
+              class="control speed-toggle"
+              type="button"
+              data-media-speed-toggle
+              aria-label="Playback speed"
+              aria-expanded="false"
+            >
+              <span data-media-speed-label>1x</span>
+            </button>
+            <div
+              class="speed-menu"
+              data-media-speed-menu
+              hidden
+            >
+              <button
+                type="button"
+                data-media-speed-option
+                data-speed="1">1x</button
+              >
+              <button
+                type="button"
+                data-media-speed-option
+                data-speed="1.25">1.25x</button
+              >
+              <button
+                type="button"
+                data-media-speed-option
+                data-speed="1.5">1.5x</button
+              >
+              <button
+                type="button"
+                data-media-speed-option
+                data-speed="1.75">1.75x</button
+              >
+              <button
+                type="button"
+                data-media-speed-option
+                data-speed="2">2x</button
+              >
+            </div>
+          </div>
+
+          <button
+            class="control pip"
+            type="button"
+            data-media-pip
+            aria-label="Enter picture in picture"
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                d="M21 9V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v10c0 1.1.9 2 2 2h4"
+              ></path>
+              <rect
+                width="10"
+                height="7"
+                x="12"
+                y="13"
+                rx="2"></rect>
+            </svg>
+          </button>
+
+          <button
+            class="control full"
+            type="button"
+            data-media-fullscreen
+            aria-label="Enter fullscreen"
+          >
+            <svg
+              class="enter"
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+            >
+              <path d="M8 3H5a2 2 0 0 0-2 2v3"></path>
+              <path d="M21 8V5a2 2 0 0 0-2-2h-3"></path>
+              <path d="M3 16v3a2 2 0 0 0 2 2h3"></path>
+              <path d="M16 21h3a2 2 0 0 0 2-2v-3"></path>
+            </svg>
+            <svg
+              class="exit"
+              viewBox="0 0 24 24"
+              aria-hidden="true"
+            >
+              <path
+                d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"
+              ></path>
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <ul class="chapters" hidden><li data-media-chapter data-start="0" data-title="Vizaje-Nica story"></li></ul>
+    </section>
+  </div>
+</dialog>
 
 		<script>
 			window.B2B_ASSET_BASE = <?= json_encode($b2bAssetBase, JSON_UNESCAPED_SLASHES); ?>;
 			window.B2B_ASSET_URL = (path) => new URL(path.replace(/^\.\//, ''), window.B2B_ASSET_BASE).href;
 		</script>
+		<script defer src="<?= $b2bAsset('sections/video/media-01.js'); ?>"></script>
 		<script type="module" src="<?= $b2bAsset('main.js'); ?>"></script>
 	</body>
 </html>

@@ -1,12 +1,3 @@
-import {
-	canHover,
-	interactive,
-	reducedMotion,
-	springs
-} from '../../js/lib/motion.js'
-
-const { animate, inView, stagger } = Motion
-
 const stores = [
 	{
 		name: 'Malldova',
@@ -40,257 +31,275 @@ const stores = [
 	}
 ]
 
-const mapsUrl = ({ address }) =>
-	`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`Vizaje-Nica, ${address}, Chisinau`)}`
+function createCard(store, index) {
+	const card = document.createElement('figure');
+	card.className = 'card';
+	card.setAttribute('role', 'group');
+	card.setAttribute('aria-roledescription', 'slide');
+	card.setAttribute('aria-label', `${index + 1} of ${stores.length}`);
 
-function createCard(store) {
-	const img = document.createElement('img')
-	img.src = store.image
-	img.alt = `Vizaje-Nica store at ${store.name}`
-	img.loading = 'lazy'
-	img.draggable = false
-	img.addEventListener('error', () => img.remove())
+	const image = new Image();
+	image.loading = 'eager';
+	image.fetchPriority = 'high';
+	image.decoding = 'async';
+	image.draggable = false;
+	image.alt = `Vizaje-Nica store at ${store.name}`;
+	image.src = store.image;
 
-	const media = document.createElement('div')
-	media.className = 'store-card__media'
-	media.append(img)
+	const frame = document.createElement('div');
+	frame.className = 'frame';
+	const media = document.createElement('div');
+	media.className = 'media';
+	media.append(image);
+	frame.append(media);
 
-	const name = document.createElement('strong')
-	name.textContent = `${store.name}.`
-	const text = document.createElement('p')
-	text.className = 'store-card__text'
-	text.append(name, ' One of our 12 beauty stores in Chisinau.')
-
-	const link = document.createElement('a')
-	link.className = 'store-card__link'
-	link.href = mapsUrl(store)
-	link.target = '_blank'
-	link.rel = 'noopener'
-	link.textContent = 'Visit the store ›'
-
-	const caption = document.createElement('div')
-	caption.className = 'store-card__caption'
-	caption.append(text, link)
-
-	// Карточка ведёт активное состояние (scale, opacity), внутренний слой — появление (x, opacity)
-	const inner = document.createElement('div')
-	inner.className = 'store-card__inner'
-	inner.append(media, caption)
-
-	const card = document.createElement('article')
-	card.className = 'store-card'
-	card.append(inner)
-	return card
-}
-
-function initSlider(track, prev, next) {
-	const cards = [...track.children]
-	let scrollAnimation = null
-	let activeIndex = -1
-
-	const inset = () => parseFloat(getComputedStyle(track).paddingLeft)
-	const maxScroll = () => track.scrollWidth - track.clientWidth
-	// offsetLeft не зависит от scale карточки, в отличие от getBoundingClientRect
-	const targetOf = i =>
-		Math.min(
-			maxScroll(),
-			Math.max(0, Math.round(cards[i].offsetLeft - inset()))
-		)
-	const nearestIndex = x => {
-		let best = 0
-		cards.forEach((_, i) => {
-			if (Math.abs(targetOf(i) - x) < Math.abs(targetOf(best) - x)) best = i
-		})
-		return best
-	}
-
-	// Пока трек анимируется, scroll-snap выключен, иначе браузер тянет его к своей точке
-	const scrollToX = (x, options) => {
-		scrollAnimation?.stop()
-		if (reducedMotion) {
-			track.scrollLeft = x
-			return
-		}
-		track.classList.add('is-animating')
-		scrollAnimation = animate(track.scrollLeft, x, {
-			...options,
-			onUpdate: value => (track.scrollLeft = value),
-			onComplete: () => track.classList.remove('is-animating')
-		})
-	}
-
-	const go = direction => {
-		const index = Math.min(
-			cards.length - 1,
-			Math.max(0, nearestIndex(track.scrollLeft) + direction)
-		)
-		scrollToX(targetOf(index), springs.responsive)
-	}
-
-	const setActive = index => {
-		if (index === activeIndex) return
-		activeIndex = index
-		cards.forEach((card, i) =>
-			animate(
-				card,
-				{ scale: i === index ? 1 : 0.96, opacity: i === index ? 1 : 0.6 },
-				reducedMotion ? { duration: 0 } : springs.responsive
-			)
-		)
-	}
-
-	// Фото сдвигается на ±5% ширины, пока карточка проходит через центр экрана
-	const parallax = () => {
-		const center = window.innerWidth / 2
-		cards.forEach(card => {
-			const img = card.querySelector('.store-card__media img')
-			if (!img) return
-			const rect = card.getBoundingClientRect()
-			const progress = gsap.utils.clamp(
-				-1,
-				1,
-				(rect.left + rect.width / 2 - center) / window.innerWidth
-			)
-			gsap.set(img, { x: -progress * rect.width * 0.05 })
-		})
-	}
-
-	const updateArrows = () => {
-		prev.disabled = track.scrollLeft <= 1
-		next.disabled = track.scrollLeft >= maxScroll() - 1
-	}
-
-	let frameRequested = false
-	const onScroll = () => {
-		if (frameRequested) return
-		frameRequested = true
-		requestAnimationFrame(() => {
-			frameRequested = false
-			setActive(nearestIndex(track.scrollLeft))
-			if (!reducedMotion) parallax()
-			updateArrows()
-		})
-	}
-
-	prev.addEventListener('click', () => go(-1))
-	next.addEventListener('click', () => go(1))
-	interactive(prev)
-	interactive(next)
-
-	track.tabIndex = 0
-	track.addEventListener('keydown', event => {
-		if (event.key !== 'ArrowRight' && event.key !== 'ArrowLeft') return
-		event.preventDefault()
-		go(event.key === 'ArrowRight' ? 1 : -1)
-	})
-
-	track.addEventListener('scroll', onScroll, { passive: true })
-	window.addEventListener('resize', onScroll)
-	onScroll()
-
-	if (canHover)
-		initDrag(track, {
-			scrollToX,
-			targetOf,
-			nearestIndex,
-			stop: () => scrollAnimation?.stop()
-		})
-}
-
-// Desktop: перетаскивание мышью с инерцией, после отпускания пружина 400/40 к ближайшей карточке
-function initDrag(track, { scrollToX, targetOf, nearestIndex, stop }) {
-	let dragging = false
-	let moved = false
-	let startX = 0
-	let startScroll = 0
-	let lastX = 0
-	let lastTime = 0
-	let velocity = 0
-
-	track.addEventListener('pointerdown', event => {
-		if (event.pointerType !== 'mouse' || event.button !== 0) return
-		stop()
-		track.classList.remove('is-animating')
-		dragging = true
-		moved = false
-		startX = lastX = event.clientX
-		startScroll = track.scrollLeft
-		lastTime = performance.now()
-		velocity = 0
-	})
-
-	track.addEventListener('pointermove', event => {
-		if (!dragging) return
-		if (!moved && Math.abs(event.clientX - startX) > 5) {
-			// захват только после реального сдвига, чтобы обычный клик по ссылке работал
-			moved = true
-			track.classList.add('is-dragging')
-			track.setPointerCapture(event.pointerId)
-		}
-		if (!moved) return
-		const now = performance.now()
-		velocity = ((event.clientX - lastX) / Math.max(now - lastTime, 1)) * 1000
-		lastX = event.clientX
-		lastTime = now
-		track.scrollLeft = startScroll - (event.clientX - startX)
-	})
-
-	const end = () => {
-		if (!dragging) return
-		dragging = false
-		if (!moved) return
-		track.classList.remove('is-dragging')
-		const projected = track.scrollLeft - velocity * 0.25
-		scrollToX(targetOf(nearestIndex(projected)), {
-			...springs.precise,
-			velocity: -velocity
-		})
-	}
-
-	track.addEventListener('pointerup', end)
-	track.addEventListener('pointercancel', end)
-
-	// После перетаскивания клик по ссылке «Visit the store» не должен срабатывать
-	track.addEventListener(
-		'click',
-		event => {
-			if (!moved) return
-			event.preventDefault()
-			event.stopPropagation()
-			moved = false
-		},
-		true
-	)
-}
-
-function reveal(track) {
-	const inners = track.querySelectorAll('.store-card__inner')
-	const stop = inView(
-		track,
-		() => {
-			stop()
-			if (reducedMotion) animate(inners, { opacity: 1 }, { duration: 0.15 })
-			else
-				animate(
-					inners,
-					{ opacity: [0, 1], x: [80, 0] },
-					{ ...springs.responsive, delay: stagger(0.1) }
-				)
-		},
-		{ margin: '0px 0px -10% 0px' }
-	)
+	const caption = document.createElement('figcaption');
+	caption.className = 'caption';
+	const address = document.createElement('span');
+	address.className = 'eyebrow';
+	address.textContent = store.address;
+	const name = document.createElement('span');
+	name.className = 'title';
+	name.textContent = store.name;
+	caption.append(address, name);
+	card.append(frame, caption);
+	return card;
 }
 
 export function initStores() {
-	const track = document.querySelector('#storesTrack')
-	if (!track) return
+	const track = document.getElementById('storesTrack');
+	if (!track || track.childElementCount) return;
 
-	track.append(...stores.map(createCard))
+	track.append(...stores.map(createCard));
+	if (typeof window.KeenSlider === 'function' && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+		track.classList.add('is-parallax');
+		parallaxCarousel(track);
+	}
+}
 
-	initSlider(
-		track,
-		document.querySelector('.stores__arrow--prev'),
-		document.querySelector('.stores__arrow--next')
-	)
-	reveal(track)
+function parallaxCarousel(scope = document) {
+  const selector = "[data-parallax-carousel]";
+  const roots = scope.matches?.(selector) ? [scope] : scope.querySelectorAll(selector);
+
+  roots.forEach((root) => {
+    root.parallaxCarouselCleanup?.();
+
+    const cards = [...root.querySelectorAll(":scope > .card")];
+    const media = cards.map((card) => card.querySelector(".media"));
+    if (cards.length < 2 || media.some((layer) => !layer)) return;
+
+    const styles = getComputedStyle(root);
+    const gap = Number.parseFloat(styles.getPropertyValue("--gap")) || 0;
+    const dragSpeed = Number.parseFloat(root.dataset.dragSpeed) || 0.502;
+    const lineHeight = Number.parseFloat(styles.lineHeight) || 16;
+    const dragGlide = 0.7;
+    const wheelResponse = 130;
+    const positions = [];
+    const offsets = [];
+    const events = new AbortController();
+    let renderFrame = 0;
+    let wheelRemaining = 0;
+    let wheelTime = 0;
+    let dragged = false;
+    let travel = Number.parseFloat(styles.getPropertyValue("--parallax")) || 0;
+
+    media.forEach((layer) => {
+      const image = layer.querySelector("img");
+      if (!image) return;
+
+      const reveal = async () => {
+        try {
+          // Decode every card, including offscreen ones, before revealing pixels.
+          await image.decode();
+          if (!events.signal.aborted) image.setAttribute("data-ready", "");
+        } catch {
+          // Keep the placeholder; a later source load can retry decoding.
+        }
+      };
+
+      image.addEventListener("load", reveal, { signal: events.signal });
+      if (image.complete && image.naturalWidth > 0) reveal();
+    });
+
+    const stopWheel = () => {
+      wheelRemaining = 0;
+      wheelTime = 0;
+    };
+
+    const render = (instance) => {
+      const details = instance.track.details;
+      if (!details) return;
+
+      let origin = 0;
+      details.slides.forEach((slide, index) => {
+        // Keen owns motion and looping; this callback only renders its geometry.
+        const position = slide.distance * instance.size - origin;
+        origin += slide.size * instance.size;
+        if (positions[index] !== position) {
+          positions[index] = position;
+          cards[index].style.transform = `translate3d(${position}px, 0, 0)`;
+        }
+
+        if (slide.portion === 0) return;
+
+        // Both distance and size are relative to the carousel width.
+        const progress = Math.max(0, Math.min(1, (1 - slide.distance) / (1 + slide.size)));
+        const offset = travel * progress;
+        if (offsets[index] === offset) return;
+
+        offsets[index] = offset;
+        media[index].style.transform = `translate3d(${offset}px, 0, 0)`;
+      });
+    };
+
+    const flush = (instance, time) => {
+      if (wheelRemaining !== 0) {
+        const elapsed = wheelTime ? Math.min(time - wheelTime, 64) : 1000 / 60;
+        wheelTime = time;
+        const step = Math.abs(wheelRemaining) < 0.1
+          ? wheelRemaining
+          : wheelRemaining * (1 - Math.exp(-elapsed / wheelResponse));
+        wheelRemaining -= step;
+        // Keep renderFrame set while track.add emits detailsChanged.
+        const { position, min, max } = instance.track.details;
+        const next = Math.min(max, Math.max(min, position + step / instance.size));
+        instance.track.to(next);
+        if (next === min || next === max) stopWheel();
+      }
+
+      render(instance);
+      renderFrame = 0;
+      if (wheelRemaining !== 0) {
+        renderFrame = requestAnimationFrame((nextTime) => flush(instance, nextTime));
+      } else {
+        wheelTime = 0;
+      }
+    };
+
+    const scheduleRender = (instance) => {
+      // Render within Keen's inertia frame; coalesce raw pointer/wheel events.
+      if (instance.animator.active) {
+        cancelAnimationFrame(renderFrame);
+        renderFrame = 0;
+        render(instance);
+      } else if (!renderFrame) {
+        renderFrame = requestAnimationFrame((time) => flush(instance, time));
+      }
+    };
+
+    const slider = new window.KeenSlider(root, {
+      selector: cards,
+      loop: false,
+      mode: "free",
+      dragSpeed,
+      renderMode: "custom",
+      slides: { perView: "auto", spacing: gap, origin: "auto" },
+      created: scheduleRender,
+      detailsChanged: scheduleRender,
+      updated(instance) {
+        stopWheel();
+        travel = Number.parseFloat(getComputedStyle(root).getPropertyValue("--parallax")) || 0;
+        scheduleRender(instance);
+      },
+      dragStarted() {
+        stopWheel();
+        dragged = false;
+        root.setAttribute("data-dragging", "");
+      },
+      dragChecked() {
+        dragged = true;
+      },
+      dragEnded(instance) {
+        root.removeAttribute("data-dragging");
+        if (!dragged) return;
+
+        const velocity = instance.track.velocity();
+        const speed = Math.abs(velocity);
+        if (!speed) return;
+
+        // Scale Keen's free-mode distance and duration together, keeping its ease.
+        const decay = 147e-9 + speed / 1000;
+        const { position, min, max } = instance.track.details;
+        if (position < min || position > max) return;
+        const distance = velocity * speed / decay * dragGlide;
+        const boundedDistance = Math.min(max - position, Math.max(min - position, distance));
+        if (!boundedDistance) return;
+        instance.animator.start([{
+          distance: boundedDistance,
+          duration: 2 * speed / decay * dragGlide * Math.abs(boundedDistance / distance),
+          easing: (progress) => 1 - (1 - progress) ** 3,
+        }]);
+      },
+      animationStarted: stopWheel,
+    });
+
+    root.addEventListener("wheel", (event) => {
+      if (event.defaultPrevented || event.ctrlKey || event.metaKey) return;
+      if (root.hasAttribute("data-dragging") || !slider.track.details) return;
+
+      const horizontal = Math.abs(event.deltaX) > Math.abs(event.deltaY);
+      if (!horizontal) return;
+      const delta = event.deltaX;
+      if (!delta) return;
+      const { position, min, max } = slider.track.details;
+      const tolerance = 0.5 / slider.size;
+      if (delta < 0 ? position <= min + tolerance : position >= max - tolerance) {
+        stopWheel();
+        return;
+      }
+
+      const unit = event.deltaMode === 1 ? lineHeight
+        : event.deltaMode === 2 ? slider.size : 1;
+
+      event.preventDefault();
+      event.stopPropagation();
+      slider.animator.stop();
+      // Add wheel distance without restarting a tween or synthesizing a fling.
+      wheelRemaining += delta * unit * dragSpeed;
+      scheduleRender(slider);
+    }, { passive: false, signal: events.signal });
+
+    root.addEventListener("keydown", (event) => {
+      if (event.target !== root || event.altKey || event.ctrlKey || event.metaKey) return;
+      if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+      event.preventDefault();
+      event.stopPropagation();
+      stopWheel();
+      event.key === "ArrowRight" ? slider.next() : slider.prev();
+    }, { signal: events.signal });
+
+    const stop = () => {
+      stopWheel();
+      slider.animator.stop();
+      cancelAnimationFrame(renderFrame);
+      renderFrame = 0;
+    };
+    const visibility = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) stop();
+    });
+    const resize = new ResizeObserver(([entry]) => {
+      const width = entry.contentRect.width;
+      if (width > 0 && Math.abs(width - slider.size) > 0.5) slider.update();
+    });
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) stop();
+    }, { signal: events.signal });
+
+    visibility.observe(root);
+    resize.observe(root);
+
+    root.parallaxCarouselCleanup = () => {
+      events.abort();
+      visibility.disconnect();
+      resize.disconnect();
+      cancelAnimationFrame(renderFrame);
+      stop();
+      slider.destroy();
+      cards.forEach((card) => card.style.removeProperty("transform"));
+      media.forEach((layer) => layer.style.removeProperty("transform"));
+      root.removeAttribute("data-dragging");
+      delete root.parallaxCarouselCleanup;
+    };
+  });
 }

@@ -13,7 +13,7 @@
 
 .brands__title {
 	font-size: 48px;
-	font-weight: 600;
+	font-weight: 500;
 	color: var(--text-primary);
 }
 
@@ -78,13 +78,13 @@
 
 .brand-card__eyebrow {
 	font-size: 15px;
-	font-weight: 600;
+	font-weight: 500;
 	color: var(--text-secondary);
 }
 
 .brand-card__headline {
 	font-size: 28px;
-	font-weight: 600;
+	font-weight: 500;
 	line-height: 1.1;
 	color: var(--text-primary);
 }
@@ -179,7 +179,7 @@
 
 .brand-tile__name {
 	font-size: 13px;
-	font-weight: 600;
+	font-weight: 500;
 	color: var(--brand-tile-text);
 	text-align: center;
 	text-transform: uppercase;

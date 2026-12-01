@@ -4,6 +4,8 @@
 		<meta charset="UTF-8" />
 		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
 		<title>Document</title>
+		<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/keen-slider@6.8.6/keen-slider.min.css" />
+		<script defer src="https://cdn.jsdelivr.net/npm/keen-slider@6.8.6/keen-slider.min.js"></script>
 		<link rel="stylesheet" href="./main.css" />
 		<!-- Прячем элементы до анимации появления; если скрипты не запустились за 4 с, показываем всё как есть -->
 		<script>
@@ -36,7 +38,6 @@
 		></script>
 	</head>
 	<body>
-		<div class="scroll-progress" aria-hidden="true"></div>
 		<header class="nav">
 			<div class="nav__backdrop" aria-hidden="true"></div>
 			<div class="nav__inner">
@@ -175,15 +176,7 @@
 		</section>
 
 		<section class="stores" id="stores" aria-label="Our stores">
-			<div class="stores__track" id="storesTrack"></div>
-			<div class="stores__arrows">
-				<button type="button" class="stores__arrow stores__arrow--prev" aria-label="Previous store">
-					<img src="./img/arrow-left.svg" alt="" />
-				</button>
-				<button type="button" class="stores__arrow stores__arrow--next" aria-label="Next store">
-					<img src="./img/arrow-right.svg" alt="" />
-				</button>
-			</div>
+			<div class="keen-slider" id="storesTrack" data-parallax-carousel data-drag-speed="0.502" data-lenis-prevent-wheel tabindex="0" role="group" aria-roledescription="carousel" aria-label="Vizaje-Nica stores"></div>
 		</section>
 
 		<section class="offer">
@@ -258,7 +251,6 @@
 			<div class="faq__inner">
 				<div class="faq__heading">
 					<h2 class="faq__title">Frequently asked questions</h2>
-					<p class="faq__lead">Answers for brands considering a partnership with Vizaje-Nica.</p>
 					<a href="#contact" class="faq__link">Contact us ›</a>
 				</div>
 

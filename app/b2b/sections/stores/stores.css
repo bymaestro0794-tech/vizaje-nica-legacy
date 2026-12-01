@@ -1,166 +1,150 @@
-.stores {
-	--stores-inset: max(20px, calc((100% - 1000px) / 2));
-	background: var(--bg-dark);
-	padding: 35px 0 60px;
-	display: flex;
-	flex-direction: column;
-	gap: 28px;
+[data-parallax-carousel] {
+  --card-width: 47.6%;
+  --gap: 10px;
+  --parallax: 596px;
+  display: flex;
+  position: relative;
+  width: 100%;
+  min-height: 100vh;
+  align-items: center;
+  overflow: hidden;
+  cursor: grab;
+  touch-action: pan-y;
+  user-select: none;
 }
-
-.stores__track {
-	position: relative;
-	display: flex;
-	gap: 20px;
-	padding-inline: var(--stores-inset);
-	scroll-padding-inline: var(--stores-inset);
-	overflow-x: auto;
-	scroll-snap-type: x mandatory;
-	overscroll-behavior-x: contain;
-	scrollbar-width: none;
+[data-parallax-carousel],
+[data-parallax-carousel] *,
+[data-parallax-carousel] *::before,
+[data-parallax-carousel] *::after {
+  box-sizing: border-box;
 }
-
-.stores__track::-webkit-scrollbar {
-	display: none;
+[data-parallax-carousel][data-dragging] {
+  cursor: grabbing;
 }
-
-/* Во время перетаскивания и анимации стрелок scroll-snap мешает, выключаем */
-.stores__track.is-dragging,
-.stores__track.is-animating {
-	scroll-snap-type: none;
+[data-parallax-carousel]:focus,
+[data-parallax-carousel]:focus-visible {
+  outline: none;
 }
-
-.stores__track.is-dragging {
-	cursor: grabbing;
-	user-select: none;
+[data-parallax-carousel] > .card {
+  flex: 0 0 auto;
+  width: var(--card-width);
+  min-width: 0;
+  margin: 0;
+  position: relative;
+  will-change: transform;
 }
-
-@media (hover: hover) and (pointer: fine) {
-	.stores__track {
-		cursor: grab;
-	}
+@media (max-width: 1024px) {
+  [data-parallax-carousel] > .card {
+    --card-width: 67.2%;
+    max-width: 588px;
+  }
 }
-
-.store-card {
-	flex: 0 0 1000px;
-	scroll-snap-align: start;
-	will-change: transform, opacity;
-}
-
-/* Стартовое состояние до появления по скроллу */
-.js .store-card__inner {
-	opacity: 0;
-}
-
-.store-card__media {
-	position: relative;
-	height: 540px;
-	border-radius: var(--radius-card);
-	overflow: hidden;
-	background: var(--text-primary);
-}
-
-/* Фото шире слота на 5% с каждой стороны — запас для параллакса ±5% */
-.store-card__media img {
-	position: absolute;
-	top: 0;
-	left: -5%;
-	width: 110%;
-	max-width: none;
-	height: 100%;
-	object-fit: cover;
-}
-
-.store-card__badge {
-	position: absolute;
-	top: 32px;
-	left: 32px;
-	padding: 6px 9px;
-	border-radius: 8px;
-	background: var(--text-secondary);
-	color: var(--text-inverse);
-	font-size: 15px;
-	font-weight: 600;
-}
-
-.store-card__caption {
-	display: flex;
-	flex-direction: column;
-	align-items: flex-start;
-	gap: 18px;
-	padding: 20px 0 0 14px;
-	font-size: 21px;
-	font-weight: 600;
-	color: var(--text-inverse);
-}
-
-.store-card__text {
-	max-width: 760px;
-	font-weight: 400;
-	color: var(--text-secondary);
-}
-
-.store-card__text strong {
-	font-weight: 600;
-	color: var(--text-inverse);
-}
-
-.stores__arrows {
-	display: flex;
-	justify-content: flex-end;
-	gap: 18px;
-	padding-inline: var(--stores-inset);
-}
-
-.stores__arrow {
-	width: 36px;
-	height: 36px;
-	border-radius: 18px;
-	background: var(--text-primary);
-}
-
-.stores__arrow img {
-	width: 36px;
-	height: 36px;
-	filter: invert(1);
-}
-
-.stores__arrow:disabled {
-	opacity: 0.4;
-	cursor: default;
-}
-
 @media (max-width: 767px) {
-	.stores {
-		--stores-inset: 20px;
-		padding: 56px 0;
-		gap: 20px;
-	}
+  [data-parallax-carousel] > .card {
+    --card-width: 85%;
+    max-width: 360px;
+  }
+}
+[data-parallax-carousel] > .card .frame {
+  position: relative;
+  overflow: hidden;
+  aspect-ratio: 28/15;
+  background: rgb(243, 242, 241);
+}
+@media (max-width: 767px) {
+  [data-parallax-carousel] > .card .frame {
+    aspect-ratio: 4/3;
+  }
+}
+[data-parallax-carousel] > .card .frame .media {
+  position: absolute;
+  top: 0;
+  left: calc(-1 * var(--parallax));
+  width: calc(100% + var(--parallax));
+  height: 100%;
+  background: rgb(243, 242, 241);
+  transform: translate3d(var(--parallax), 0, 0);
+  pointer-events: none;
+  will-change: transform;
+}
+[data-parallax-carousel] > .card .frame .media img,
+[data-parallax-carousel] > .card .frame .media picture {
+  display: block;
+  width: 100%;
+  height: 100%;
+  max-width: 100%;
+  object-fit: cover;
+}
+[data-parallax-carousel] > .card .frame .media img {
+  opacity: 0;
+}
+[data-parallax-carousel] > .card .frame .media img[data-ready] {
+  opacity: 1;
+  animation: parallax-carousel-image-reveal 500ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+[data-parallax-carousel] > .card .caption {
+  display: grid;
+  gap: 0;
+  padding-top: 12px;
+}
+[data-parallax-carousel] > .card .caption .eyebrow,
+[data-parallax-carousel] > .card .caption .title {
+  margin: 0;
+  font-size: 17px;
+  line-height: 1.25;
+}
+[data-parallax-carousel] > .card .caption .eyebrow {
+  color: rgb(107, 104, 102);
+}
+[data-parallax-carousel] > .card .caption .title {
+  color: rgb(15, 15, 15);
+}
 
-	.stores__track {
-		gap: 12px;
-	}
+@keyframes parallax-carousel-image-reveal {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
 
-	.store-card {
-		flex-basis: 310px;
-	}
+.stores {
+  background: var(--bg-page);
+  color: var(--text-primary);
+}
 
-	.store-card__media {
-		height: 210px;
-		border-radius: 24px;
-	}
+[data-parallax-carousel] > .card .frame {
+  border-radius: var(--radius-card);
+  background: var(--bg-section);
+}
 
-	.store-card__badge {
-		top: 16px;
-		left: 16px;
-	}
+[data-parallax-carousel] > .card .caption .eyebrow {
+  color: var(--text-secondary);
+}
 
-	.store-card__caption {
-		gap: 12px;
-		padding: 16px 0 0 4px;
-		font-size: 17px;
-	}
+[data-parallax-carousel] > .card .caption .title {
+  color: var(--text-primary);
+}
 
-	.stores__arrows {
-		display: none;
-	}
+[data-parallax-carousel]:focus-visible {
+  outline: 2px solid var(--accent-text);
+  outline-offset: -2px;
+}
+
+[data-parallax-carousel]:not(.is-parallax) {
+  overflow-x: auto;
+  gap: var(--gap);
+  touch-action: auto;
+  cursor: auto;
+}
+
+[data-parallax-carousel]:not(.is-parallax) > .card .frame .media {
+  inset: 0;
+  width: 100%;
+  transform: none;
+}
+
+[data-parallax-carousel]:not(.is-parallax) > .card .frame .media img {
+  opacity: 1;
 }

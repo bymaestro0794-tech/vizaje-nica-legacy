@@ -1,6 +1,5 @@
 import { initLenis } from "./js/lib/lenis.js";
 import { initModal } from "./js/lib/modal.js";
-import { initProgress } from "./js/lib/progress.js";
 import { initNav } from "./sections/nav/nav.js";
 import { initHero } from "./sections/hero/hero.js";
 import { initVideo } from "./sections/video/video.js";
@@ -17,9 +16,8 @@ document.documentElement.dataset.motion = "ready";
 
 const lenis = initLenis();
 initModal(lenis);
-initProgress(lenis);
 initHero();
-initVideo(lenis);
+initVideo();
 initOurBusiness();
 initNumbers();
 initBrands();

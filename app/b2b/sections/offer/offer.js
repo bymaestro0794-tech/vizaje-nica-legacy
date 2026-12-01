@@ -31,7 +31,7 @@ function assemble(section) {
 	// GSAP интерполирует только настоящие цвета, не var(--…)
 	const tokens = getComputedStyle(document.documentElement);
 	const numFrom = tokens.getPropertyValue("--text-secondary").trim();
-	const numTo = tokens.getPropertyValue("--accent-blue").trim();
+	const numTo = tokens.getPropertyValue("--accent-text").trim();
 
 	gsap.set(card.querySelector(".offer-card__whole"), { opacity: 0 });
 

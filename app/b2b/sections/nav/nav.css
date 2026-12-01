@@ -19,6 +19,8 @@
 .nav__link,
 .nav__partner {
 	color: #fff;
+	font-size: 15px;
+	font-weight: 400;
 }
 
 .nav__link .nav__underline,
@@ -39,7 +41,7 @@
 }
 
 .nav--solid .nav__partner {
-	color: var(--accent-blue);
+	color: var(--accent-text);
 }
 
 .nav--solid .nav__link .nav__underline {
@@ -125,7 +127,6 @@
 	position: relative;
 	display: block;
 	padding: 4px 10px;
-	font-size: 12px;
 	color: var(--text-primary);
 }
 
@@ -144,8 +145,7 @@
 	position: relative;
 	display: inline-block;
 	padding: 4px 0;
-	font-size: 12px;
-	color: var(--accent-blue);
+	color: var(--accent-text);
 }
 
 .nav__partner .nav__underline {

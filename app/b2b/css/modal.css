@@ -101,12 +101,12 @@
 
 .modal__eyebrow {
 	font-size: 15px;
-	font-weight: 600;
+	font-weight: 500;
 }
 
 .modal__title {
 	font-size: 48px;
-	font-weight: 600;
+	font-weight: 500;
 	line-height: 1.08;
 	letter-spacing: -0.48px;
 }
@@ -128,7 +128,7 @@
 
 .modal__panel strong {
 	color: var(--text-inverse);
-	font-weight: 600;
+	font-weight: 500;
 }
 
 .modal__panel--columns {
@@ -151,7 +151,7 @@
 
 .modal__column p {
 	font-size: 17px;
-	font-weight: 600;
+	font-weight: 500;
 	color: var(--text-inverse);
 }
 

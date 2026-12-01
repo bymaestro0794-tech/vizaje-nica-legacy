@@ -21,7 +21,7 @@
 
 .faq__title {
 	font-size: 48px;
-	font-weight: 600;
+	font-weight: 500;
 	color: var(--text-primary);
 }
 
@@ -32,7 +32,7 @@
 
 .faq__link {
 	font-size: 17px;
-	color: var(--accent-blue);
+	color: var(--accent-text);
 }
 
 .faq__items {
@@ -57,7 +57,7 @@
 	flex: 1;
 	min-width: 0;
 	font-size: 24px;
-	font-weight: 600;
+	font-weight: 400;
 	color: var(--text-primary);
 }
 
@@ -65,6 +65,7 @@
 	flex-shrink: 0;
 	width: 18px;
 	height: 18px;
+	filter: brightness(0);
 }
 
 /* Без JS иконку поворачивает CSS, с JS — пружина Motion */

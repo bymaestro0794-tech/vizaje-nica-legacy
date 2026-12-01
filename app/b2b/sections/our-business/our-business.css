@@ -13,7 +13,7 @@
 
 .our-business__title {
 	font-size: 48px;
-	font-weight: 600;
+	font-weight: 500;
 	color: var(--text-primary);
 }
 
@@ -55,13 +55,13 @@
 
 .business-card__eyebrow {
 	font-size: 15px;
-	font-weight: 600;
+	font-weight: 500;
 	color: var(--text-secondary);
 }
 
 .business-card__title {
 	font-size: 28px;
-	font-weight: 600;
+	font-weight: 500;
 	line-height: 1.1;
 	color: var(--text-primary);
 }
@@ -87,7 +87,6 @@
 .business-card__plus img {
 	width: 16px;
 	height: 16px;
-	filter: invert(1);
 }
 
 @media (min-width: 1024px) and (max-width: 1279px) {
