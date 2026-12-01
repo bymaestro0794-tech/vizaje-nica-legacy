@@ -11,6 +11,7 @@ $feedback_count = $new_feedback_count > 0
 $creator_program_pending_count = max(0, (int) ($creator_program_pending_count ?? 0));
 $creator_payout_pending_count = max(0, (int) ($creator_payout_pending_count ?? 0));
 $creator_feedback_pending_count = max(0, (int) ($creator_feedback_pending_count ?? 0));
+$creator_program_total = $creator_program_pending_count + $creator_payout_pending_count + $creator_feedback_pending_count;
 
 $sidebar_menu = array(
     'menu' => array('name' => lang("Menu"), 'ico' => '<i class="fa fa-bars"></i>'),
@@ -45,6 +46,7 @@ $sidebar_menu = array(
     'creator_program' => array(
         'name' => 'Партнёрская программа',
         'ico' => '<i class="fa fa-users"></i>',
+        'badge_value' => $creator_program_total,
         'childs' => array(
             'creator_program' => array(
                 'name' => 'Заявки креаторов',
@@ -188,6 +190,9 @@ if (($admin_role ?? 'admin') === 'operator') {
                 <a href="javascript:;" class="nav-link nav-toggle">
                     <?= $val['ico'] ?>
                     <span class="title"><?= $val['name'] ?></span>
+                    <?php if (!empty($val['badge_value'])): ?>
+                        <span class="label label-sm label-danger"><?= (int) $val['badge_value'] ?></span>
+                    <?php endif; ?>
                     <?php if ($flag) : ?>
                         <span class="selected"></span>
                     <?php endif; ?>

@@ -71,12 +71,6 @@ class Pages extends FrontEndController
                 ->get_front_items($this->clang);
 
         $this->load->model('articles_model');
-        $this->data['home_blog_articles'] =
-            $this->articles_model->get_blog_articles(
-                $this->clang,
-                0,
-                5
-            );
 
         $this->load->model(
             'home_brand_sections_model'

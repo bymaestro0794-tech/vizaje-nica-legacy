@@ -13,7 +13,6 @@ $this->load->view(
 		'products_sale' => $products_sale ?? [],
 		'products_order' => $products_order ?? [],
 		'products_new' => $products_new ?? [],
-		'home_blog_articles' => $home_blog_articles ?? [],
 		'is_authenticated' => !empty($client_info->id),
 	]
 );

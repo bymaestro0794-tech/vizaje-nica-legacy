@@ -396,7 +396,7 @@ $criticalCss = [
     'app/css/style/01-base.css',
     'app/css/style/31-product-card-options.css',
     'app/css/style/02-cookie.css',
-    'app/css/style/03-header.css?v=20261030-mobile-header-refresh',
+    'app/css/style/03-header.css?v=20261201-desktop-checkout',
     'static/assets/global/plugins/simple-line-icons/simple-line-icons.min.css',
     'app/css/style/04-footer.css',
     'app/css/style/05-breadcrumbs.css',
@@ -454,7 +454,7 @@ $rouletteShouldRender = !empty($client_info->id)
 
 switch ($currentView) {
     case 'pages/main/index':
-	$pageCss[] = '/app/css/pages/home/home.css?v=20261027-b2c-foundation';
+	$pageCss[] = '/app/css/pages/home/home.css?v=20261201-brand-story';
 	$pageCss[] = '/app/css/pages/home/catalog-slider-card.css?v=20261022-catalog-cards';
         break;
     case 'pages/beauty_selections/index':

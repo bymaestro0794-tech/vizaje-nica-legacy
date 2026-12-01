@@ -110,15 +110,6 @@ $this->load->view(
 <?php $this->load->view('layouts/pages/home/stores-teaser', ['lclang' => $lclang, 'menu' => $menu]); ?>
 <?php
 $this->load->view(
-	'layouts/pages/home/blog-teaser',
-	[
-		'articles' => $home_blog_articles ?? [],
-		'lclang' => $lclang,
-	]
-);
-?>
-<?php
-$this->load->view(
 	'layouts/pages/home/bonus-program',
 	[
 		'lclang' => $lclang,

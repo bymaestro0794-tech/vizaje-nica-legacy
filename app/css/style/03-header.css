@@ -5,9 +5,9 @@
 
 :root {
 	--header-announcement-height: 30px;
-	--header-main-height: 62px;
-	--header-navigation-height: 44px;
-	--header-desktop-height: 136px;
+	--header-main-height: 74px;
+	--header-navigation-height: 46px;
+	--header-desktop-height: 150px;
 	--header-mobile-height: 64px;
 	--mobile-tabbar-height: 72px;
 
@@ -4890,5 +4890,124 @@ body:has(.search-actions-main-header.is-open) [id*='jivo'] {
 		border: 1px solid rgba(255, 255, 255, 0.7);
 		font-size: 20px;
 		pointer-events: auto;
+	}
+}
+
+/* Desktop storefront and checkout headers */
+.header-language-picker {
+	position: relative;
+	z-index: 2;
+	font: 500 13px/17px Geist, sans-serif;
+	color: #000;
+}
+
+.header-language-picker summary {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	gap: 7px;
+	box-sizing: border-box;
+	width: 66px;
+	height: 31px;
+	padding: 0;
+	border: 1px solid currentColor;
+	border-radius: 999px;
+	cursor: pointer;
+	list-style: none;
+}
+
+.header-language-picker summary::-webkit-details-marker {
+	display: none;
+}
+
+.header-language-picker__options {
+	position: absolute;
+	top: calc(100% + 6px);
+	left: 0;
+	display: flex;
+	flex-direction: column;
+	min-width: 66px;
+	padding: 4px;
+	border: 1px solid #e5e5e5;
+	border-radius: 8px;
+	background: #fff;
+}
+
+.header-language-picker__options .language-main-header__item {
+	justify-content: center;
+}
+
+.checkout-desktop-header {
+	display: none;
+}
+
+@media (min-width: 992px) {
+	.header__desktop-main._container,
+	.checkout-desktop-header {
+		box-sizing: border-box;
+		width: min(100%, 1440px);
+		max-width: 1440px;
+		margin-inline: auto;
+		padding-inline: clamp(24px, calc((100vw - 1184px) / 2), 128px);
+	}
+
+	.header__desktop {
+		background: #fff;
+		border-bottom: 0;
+	}
+
+	.header__logo {
+		width: 196px;
+		height: 27px;
+		padding: 0;
+	}
+
+	.header__desktop .header-actions {
+		gap: 3px;
+		margin-right: -12px;
+	}
+
+	.header__desktop .header-actions__button img,
+	.header__desktop .header-actions__button svg {
+		width: 20px;
+		height: 20px;
+	}
+
+	.header[data-site-header] .header-navigation__list {
+		gap: clamp(10px, calc((100vw - 990px) / 18), 25px);
+	}
+
+	.header[data-site-header] .header-navigation__link {
+		padding: 0;
+		font: 500 16px/21px Geist, sans-serif;
+		color: #000;
+	}
+
+	.header[data-site-header] .header-navigation__link--discount {
+		color: #c90020;
+	}
+
+	body.order_page .mini-header {
+		padding: 0;
+		border-bottom: 0;
+	}
+
+	.mini-header > .mini-header__container {
+		display: none;
+	}
+
+	.checkout-desktop-header {
+		display: flex;
+		height: 55px;
+		align-items: center;
+		justify-content: space-between;
+	}
+
+	.checkout-desktop-header__close {
+		display: grid;
+		width: 40px;
+		height: 40px;
+		place-items: center;
+		color: #000;
 	}
 }

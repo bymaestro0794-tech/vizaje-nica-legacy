@@ -320,9 +320,22 @@ foreach ($desktopNavItems as $navItem) {
 $desktopNavItems = array_values(array_filter(
     $desktopNavItems,
     static function (array $item) use ($isHeaderPromotionItem, $isHeaderBeautySelectionsItem): bool {
-        return !$isHeaderPromotionItem($item) && !$isHeaderBeautySelectionsItem($item);
+        return !$isHeaderPromotionItem($item)
+            && !$isHeaderBeautySelectionsItem($item)
+            && !in_array($item['uri'], ['novosti', 'noutati'], true);
     }
 ));
+
+$certificateIndex = array_search($giftCertificateDirectItem->uri ?? '', array_column($desktopNavItems, 'uri'), true);
+if ($certificateIndex !== false) {
+    foreach ($desktopNavItems as $brandIndex => $item) {
+        if ($certificateIndex < $brandIndex && in_array($item['uri'], ['brendyi', 'brands'], true)) {
+            $certificateItem = array_splice($desktopNavItems, $certificateIndex, 1);
+            array_splice($desktopNavItems, $brandIndex, 0, $certificateItem);
+            break;
+        }
+    }
+}
 
 $makeMobileScreenId = static function (string $level, string $uri): string {
     return 'mobile-' . $level . '-' . md5($uri);
@@ -433,9 +446,7 @@ $headerRouletteStateUrl = $headerWheelEligible
     <div class="header__desktop">
         <div class="header__desktop-main _container">
             <div class="header__desktop-side header__desktop-side--left">
-                <div class="header-language language-main-header">
-                    <?php select_language($clang, $lang_urls); ?>
-                </div>
+                <?php $this->load->view('layouts/pages/header_language_picker'); ?>
             </div>
 
             <a
@@ -471,7 +482,7 @@ $headerRouletteStateUrl = $headerWheelEligible
                         data-search-close-label="<?= $isRomanian ? 'Închide căutarea' : 'Закрыть поиск' ?>"
                     >
                         <img
-                            src="/app/img/icons/search.svg"
+                            src="/app/img/icons/header-search.svg"
                             alt=""
                             width="22"
                             height="22"
@@ -544,36 +555,7 @@ $wishlistUrl = $isRomanian
 			aria-haspopup="menu"
 			data-header-user-toggle
 		>
-			<svg
-				width="22"
-				height="22"
-				viewBox="0 0 24 24"
-				fill="none"
-				aria-hidden="true"
-			>
-				<circle
-					cx="12"
-					cy="7"
-					r="4.5"
-					stroke="currentColor"
-					stroke-width="1.6"
-				/>
-
-				<path
-					d="
-						M3.75 22
-						C4.25 17.65
-						7.08 15.25
-						12 15.25
-						C16.92 15.25
-						19.75 17.65
-						20.25 22
-					"
-					stroke="currentColor"
-					stroke-width="1.6"
-					stroke-linecap="round"
-				/>
-			</svg>
+			<img src="/app/img/icons/header-profile.svg" alt="" width="20" height="20">
 		</button>
 
 		<div
@@ -1016,36 +998,7 @@ $wishlistUrl = $isRomanian
 			aria-haspopup="dialog"
 			data-auth-trigger="login"
 		>
-			<svg
-				width="22"
-				height="22"
-				viewBox="0 0 24 24"
-				fill="none"
-				aria-hidden="true"
-			>
-				<circle
-					cx="12"
-					cy="7"
-					r="4.5"
-					stroke="currentColor"
-					stroke-width="1.6"
-				/>
-
-				<path
-					d="
-						M3.75 22
-						C4.25 17.65
-						7.08 15.25
-						12 15.25
-						C16.92 15.25
-						19.75 17.65
-						20.25 22
-					"
-					stroke="currentColor"
-					stroke-width="1.6"
-					stroke-linecap="round"
-				/>
-			</svg>
+			<img src="/app/img/icons/header-profile.svg" alt="" width="20" height="20">
 		</button>
 	<?php endif; ?>
 </div>
@@ -1056,7 +1009,7 @@ $wishlistUrl = $isRomanian
                         aria-label="<?= $isRomanian ? 'Coș' : 'Корзина' ?>"
                         data-cart-drawer-open
                     >
-                        <img src="/app/img/icons/cart.svg" alt="" width="22" height="22">
+                        <img src="/app/img/icons/header-cart.svg" alt="" width="22" height="22">
                         <span
                             class="header-actions__badge"
                             data-cart-count
