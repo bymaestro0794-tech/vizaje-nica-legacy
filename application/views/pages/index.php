@@ -396,7 +396,7 @@ $criticalCss = [
     'app/css/style/01-base.css',
     'app/css/style/31-product-card-options.css',
     'app/css/style/02-cookie.css',
-    'app/css/style/03-header.css?v=20261201-desktop-checkout',
+    'app/css/style/03-header.css?v=20261201-language-toggle',
     'static/assets/global/plugins/simple-line-icons/simple-line-icons.min.css',
     'app/css/style/04-footer.css',
     'app/css/style/05-breadcrumbs.css',

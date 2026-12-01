@@ -356,7 +356,7 @@ if (!function_exists('get_language_for_admin')) {
 }
 
 if (!function_exists('select_language')) {
-    function select_language($lang = FALSE, $langs_array = FALSE)
+    function select_language($lang = FALSE, $langs_array = FALSE, $direct_toggle = false)
     {
         if (empty($lang) || empty($langs_array)) {
             throw_on_404();
@@ -389,7 +389,8 @@ if (!function_exists('select_language')) {
                 'host' => $host,
                 'get_data' => $get_data,
                 'lang_title' => $lang_title,
-                'current_lang' => $current_lang));
+                'current_lang' => $current_lang,
+                'direct_toggle' => $direct_toggle));
     }
 }
 
@@ -1433,6 +1434,9 @@ if (!function_exists('siteMapGenerator')) {
             $langs
             as $lang
         ) {
+            if ($lang === 'ro') {
+                continue;
+            }
             $addUrl(
                 $urls,
                 $host

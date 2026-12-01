@@ -6,12 +6,20 @@ RewriteBase /
 # Never expose the local/hosting Meilisearch credentials file.
 RewriteRule ^site-meilisearch\.env$ - [F,L,NC]
 
-RewriteRule ^certificates$ /ro/certificate [R=301,L]
+# Use one public hostname for storefront URLs and browser sessions.
+RewriteCond %{HTTP_HOST} ^www\.vizaje-nica\.com$ [NC]
+RewriteRule ^ https://vizaje-nica.com%{REQUEST_URI} [R=301,L]
 
 # Force HTTPS only on production
-RewriteCond %{HTTP_HOST} ^(www\.)?vizaje\-nica\.com$ [NC]
+RewriteCond %{HTTP_HOST} ^vizaje-nica\.com$ [NC]
 RewriteCond %{HTTPS} !=on
-RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [R=301,L]
+RewriteRule ^ https://vizaje-nica.com%{REQUEST_URI} [R=301,L]
+
+RewriteRule ^certificates$ /ro/certificate [R=301,L]
+
+# Canonical Romanian homepage. Leave all /ro/... routes intact.
+RewriteCond %{REQUEST_METHOD} ^(GET|HEAD)$
+RewriteRule ^ro/?$ / [R=301,L]
 
 # Remove trailing slash
 RewriteCond %{REQUEST_URI} !\?

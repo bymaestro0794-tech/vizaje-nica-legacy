@@ -146,7 +146,8 @@ class Catalog extends FrontEndController
 
     public function index()
     {
-        if (in_array($this->uri2, ['katalog-categories', 'catalog-categories'], true)) {
+        $isCategoriesPage = in_array($this->uri2, ['katalog-categories', 'catalog-categories'], true);
+        if ($isCategoriesPage) {
             $this->data['body_class'] = 'mobile_catalog_list_page';
         }
 
@@ -203,7 +204,10 @@ class Catalog extends FrontEndController
 
         $this->data['brands'] = $this->brands_model->get_brands();
 
-        $this->data['lang_urls'] = array(
+        $this->data['lang_urls'] = $isCategoriesPage ? array(
+            'ro' => 'catalog-categories',
+            'ru' => 'katalog-categories',
+        ) : array(
             'ro' => '/' . $page->uriRO,
             'ru' => '/' . $page->uriRU,
         );

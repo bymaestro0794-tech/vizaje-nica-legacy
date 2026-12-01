@@ -93,6 +93,14 @@ class Pages extends FrontEndController
         $this->loadOGImgData($page);
         $this->_init_seo_data($page);
 
+        $homepageHost = ENVIRONMENT === 'production' ? 'https://vizaje-nica.com' : $this->site_url;
+        $this->data['hreflang_urls'] = array(
+            'ro' => $homepageHost . '/',
+            'ru' => $homepageHost . '/ru',
+            'x-default' => $homepageHost . '/',
+        );
+        $this->data['canonical_url'] = $this->data['hreflang_urls'][$this->lclang === 'ru' ? 'ru' : 'ro'];
+
         $this->data['inner_view'] = 'pages/main/index';
         $this->data['page'] = $page;
         $this->data['body_class'] = 'home_page';

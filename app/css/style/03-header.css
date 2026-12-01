@@ -4899,9 +4899,6 @@ body:has(.search-actions-main-header.is-open) [id*='jivo'] {
 	z-index: 2;
 	font: 500 13px/17px Geist, sans-serif;
 	color: #000;
-}
-
-.header-language-picker summary {
 	display: flex;
 	align-items: center;
 	justify-content: center;
@@ -4914,27 +4911,6 @@ body:has(.search-actions-main-header.is-open) [id*='jivo'] {
 	border-radius: 999px;
 	cursor: pointer;
 	list-style: none;
-}
-
-.header-language-picker summary::-webkit-details-marker {
-	display: none;
-}
-
-.header-language-picker__options {
-	position: absolute;
-	top: calc(100% + 6px);
-	left: 0;
-	display: flex;
-	flex-direction: column;
-	min-width: 66px;
-	padding: 4px;
-	border: 1px solid #e5e5e5;
-	border-radius: 8px;
-	background: #fff;
-}
-
-.header-language-picker__options .language-main-header__item {
-	justify-content: center;
 }
 
 .checkout-desktop-header {
