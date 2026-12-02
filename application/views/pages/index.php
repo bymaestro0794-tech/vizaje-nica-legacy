@@ -482,7 +482,6 @@ switch ($currentView) {
     case 'pages/cart/checkout':
         $pageCss[] = 'app/css/style/09-checkout.css';
         $pageCss[] = 'app/css/style/28-pickup.css';
-        $pageCss[] = 'app/css/style/29-checkout-v2.css';
         break;
 
     case 'pages/catalog/item':
@@ -620,6 +619,10 @@ if (!empty($is_legal_document_page)) {
     >
 <?php } ?>
 
+<?php if ($currentView === 'pages/cart/checkout') { ?>
+    <link rel="stylesheet" href="<?= asset_url('app/css/style/29-checkout-v2.css') ?>">
+<?php } ?>
+
     <script src="https://code.jquery.com/jquery-3.3.1.min.js"></script>
 
     <!--
@@ -667,7 +670,7 @@ if (!empty($is_legal_document_page)) {
             src="https://www.facebook.com/tr?id=1534298674427845&ev=PageView&noscript=1" /></noscript>
     <!-- End Meta Pixel Code -->
 <?php endif; ?>
-<?php if (!empty($consent['functional'])) : ?>
+<?php if ($currentView !== 'pages/cart/checkout' && !empty($consent['functional'])) : ?>
 
     <!-- Jivo temporarily disabled; kept here for a quick rollback.
     <script src="//code.jivo.ru/widget/NdUaPxVHnN" async></script>
@@ -765,9 +768,21 @@ if (!empty($is_legal_document_page)) {
 </head>
 
 <body
-    class="_webp <?= !empty($body_class) ? $body_class : '' ?>"
+    class="_webp is-loading <?= !empty($body_class) ? $body_class : '' ?>"
     data-site-theme="<?= htmlspecialchars((string) ($site_theme_key ?? 'default'), ENT_QUOTES, 'UTF-8') ?>"
 >
+<?php if ($currentView === 'pages/main/index') : ?>
+    <script>
+        if (document.referrer) {
+            const previousPage = new URL(document.referrer);
+            if (previousPage.origin === location.origin
+                && /^\/(?:(?:ro|ru)\/)?(?:oformlenie-zakaza|checkout)\/?$/.test(previousPage.pathname)) {
+                document.body.classList.remove('is-loading');
+                document.body.classList.add('skip-app-loader');
+            }
+        }
+    </script>
+<?php endif; ?>
 <?php if (($site_theme_key ?? 'default') === 'new_year') : ?>
     <div class="vn-new-year-snow" aria-hidden="true"></div>
 <?php endif; ?>
@@ -812,7 +827,7 @@ if (!empty($is_legal_document_page)) {
         <?php $this->load->view($inner_view); ?>
         <?php if (!empty($minimal_page)) {
             $this->load->view('/layouts/pages/gift_card_footer');
-        } else {
+        } elseif ($currentView !== 'pages/cart/checkout') {
             $this->load->view('/layouts/pages/footer');
         } ?>
     </div>

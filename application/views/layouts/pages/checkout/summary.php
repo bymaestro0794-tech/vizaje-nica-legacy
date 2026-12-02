@@ -309,7 +309,8 @@ if (
 		disabled
 	>
 		<span data-checkout-submit-text>
-			<?= FINESH_CLEARANCE ?>
+			<span class="vn-checkout-summary__submit-desktop"><?= $isRomanian ? 'Achită' : 'Оплатить' ?></span>
+			<span class="vn-checkout-summary__submit-mobile"><?= FINESH_CLEARANCE ?></span>
 		</span>
 	</button>
 
@@ -322,61 +323,6 @@ if (
 			: 'Выберите способ доставки' ?>
 	</p>
 
-		<div class="vn-checkout-summary__payments">
-
-			<p class="vn-checkout-summary__payments-label">
-				<?= $isRomanian
-					? 'Metode de plată'
-					: 'Способы оплаты' ?>
-			</p>
-
-			<div class="vn-checkout-summary__payment-icons">
-
-				<div class="vn-checkout-summary__payment-icon">
-					<img
-						src="/app/img/checkout/google-pay.png"
-						alt="Google Pay"
-						loading="lazy"
-						decoding="async"
-					>
-				</div>
-
-				<div class="vn-checkout-summary__payment-icon">
-					<img
-						src="/app/img/checkout/apple-pay.png"
-						alt="Apple Pay"
-						loading="lazy"
-						decoding="async"
-					>
-				</div>
-
-				<div class="vn-checkout-summary__payment-icon">
-					<img
-						src="/app/img/checkout/mastercard.png"
-						alt="Mastercard"
-						loading="lazy"
-						decoding="async"
-					>
-				</div>
-
-				<div class="vn-checkout-summary__payment-icon">
-					<img
-						src="/app/img/checkout/visa.png"
-						alt="Visa"
-						loading="lazy"
-						decoding="async"
-					>
-				</div>
-
-			</div>
-
-			<p class="vn-checkout-summary__secure">
-				<?= $isRomanian
-					? 'Plată sigură și protejată'
-					: 'Безопасная и защищённая оплата' ?>
-			</p>
-
-		</div>
 
 	</div>
 </aside>

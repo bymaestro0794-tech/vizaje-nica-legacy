@@ -9,7 +9,7 @@ $checkoutHeaderLogo = $isHalloweenTheme
     <div class="checkout-desktop-header">
         <?php $this->load->view('layouts/pages/header_language_picker'); ?>
         <a class="checkout-desktop-header__close"
-           href="/<?= htmlspecialchars($lclang, ENT_QUOTES, 'UTF-8') ?>"
+           href="<?= $lclang === 'ro' ? '/' : '/ru' ?>"
            aria-label="<?= $lclang === 'ro' ? 'Închide finalizarea comenzii' : 'Закрыть оформление заказа' ?>">
             <svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" aria-hidden="true">
                 <path d="m2 2 16 16M18 2 2 18"/>

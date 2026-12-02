@@ -1103,9 +1103,6 @@ if (
                 href="/<?= $lclang ?>/<?= $menu['all'][19]->uri ?>"
                 class="cart-drawer-summary__checkout"
                 data-cart-checkout
-                data-auth-required="<?= empty($client_info)
-                    ? 'true'
-                    : 'false' ?>"
             >
                 <?= $isRomanian
                     ? 'Finalizează comanda'
@@ -1115,50 +1112,4 @@ if (
 
     </div>
 
-<?php endif; ?> 
-<template data-cart-checkout-gate-template>
-	<section
-		class="cart-checkout-gate"
-		data-cart-checkout-gate
-	>
-		<div class="cart-checkout-gate__content">
-
-			<h2 class="cart-checkout-gate__title">
-				<?= $isRomanian
-					? 'Cumpărați cu avantaje'
-					: 'Покупайте с выгодой' ?>
-			</h2>
-
-			<p class="cart-checkout-gate__text">
-				<?= $isRomanian
-                    ? 'Autentificați-vă sau creați un cont pentru a primi bonusuri și oferte personalizate.'
-                    : 'Войдите или зарегистрируйтесь, чтобы получать бонусы и персональные предложения.' ?>
-			</p>
-
-			<div class="cart-checkout-gate__actions">
-
-				<button
-					type="button"
-					class="cart-checkout-gate__primary"
-					data-cart-checkout-auth
-				>
-					<?= $isRomanian
-						? 'Intră / Înregistrează-te'
-						: 'Войти / Зарегистрироваться' ?>
-				</button>
-
-				<a
-					href="/<?= $lclang ?>/<?= $menu['all'][19]->uri ?>"
-					class="cart-checkout-gate__secondary"
-					data-cart-checkout-guest
-				>
-					<?= $isRomanian
-						? 'Continuă ca vizitator'
-						: 'Продолжить как гость' ?>
-				</a>
-
-			</div>
-
-		</div>
-	</section>
-</template>
+<?php endif; ?>

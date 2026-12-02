@@ -155,7 +155,11 @@ class Cart extends FrontEndController
                 && (int) $order->pay_success === 1
             );
 
-        if ($isOnlinePayment && $isPurchaseConfirmed) {
+        if ($isOnlinePayment && $isPurchaseConfirmed
+            && (int) ($_SESSION['pending_online_order_id'] ?? 0) === (int) $order->id
+        ) {
+            $this->load->model('checkout_draft_model');
+            $this->checkout_draft_model->clear();
             unset($_SESSION['cart_promo']);
             unset($_SESSION['cart_discount_choice']);
             unset($_SESSION['pending_online_order_id']);
@@ -429,16 +433,44 @@ class Cart extends FrontEndController
     {
         if (!empty($_GET['id'])) {
             $failedOrder = $this->db
-                ->select('payment, pay_success')
+                ->select('id, payment, pay_success')
                 ->where('ExternalID', (string) $_GET['id'])
                 ->get('orders')
                 ->row();
 
             if (!empty($failedOrder)
                 && (int) $failedOrder->payment === 2
-                && (int) $failedOrder->pay_success !== 1
+                && (int) ($_SESSION['pending_online_order_id'] ?? 0) === (int) $failedOrder->id
             ) {
-                unset($_SESSION['pending_online_order_id']);
+                if ((int) $failedOrder->pay_success === 1) {
+                    redirect('/' . $this->lclang . '/success?order=' . rawurlencode(ilabCrypt($failedOrder->id)));
+                }
+                require_once APPPATH . 'libraries/paynet/paynet/PaynetAPI.php';
+                require_once APPPATH . 'libraries/paynet/paynet/PaynetConfig.php';
+                $api = new PaynetEcomAPI(MERCHANT_CODE, MERCHANT_SEC_KEY, MERCHANT_USER, MERCHANT_USER_PASS);
+                try {
+                    $payment = $api->PaymentGet((string) $_GET['id']);
+                    $status = $payment->IsOk()
+                        ? ($payment->Data['status'] ?? $payment->Data[0]['Status'] ?? null)
+                        : null;
+                } catch (Throwable $error) {
+                    $status = null;
+                }
+                if (is_numeric($status) && (int) $status === 4) {
+                    redirect('/' . $this->lclang . '/success?order=' . rawurlencode(ilabCrypt($failedOrder->id)));
+                }
+                if (is_numeric($status)) {
+                    // LinkCancel is used for an explicit return from this payment attempt.
+                    unset($_SESSION['pending_online_order_id']);
+                    $_SESSION['checkout_error'] = $this->lclang === 'ro'
+                        ? 'Plata nu a fost finalizată. Încercați din nou sau alegeți o altă metodă de plată.'
+                        : 'Оплата не завершена. Попробуйте ещё раз или выберите другой способ оплаты.';
+                } else {
+                    $_SESSION['checkout_error'] = $this->lclang === 'ro'
+                        ? 'Nu am putut verifica plata anterioară. Reveniți din Paynet pentru a încerca din nou.'
+                        : 'Не удалось проверить предыдущий платёж. Вернитесь из Paynet ещё раз, чтобы повторить попытку.';
+                }
+                redirect('/' . $this->lclang . '/' . $this->data['menu']['all'][19]->uri);
             }
         }
 
@@ -468,6 +500,56 @@ public function checkout()
         $page = $this->menu_model->get_page_data_by_id($this->clang, 19);
         if (empty($page)) throw_on_404();
 
+        $this->output->set_header('Cache-Control: private, no-store');
+        $this->load->model('checkout_draft_model');
+        $draftAvailable = $this->checkout_draft_model->available();
+        $draftClientId = (int) ($this->data['client_info']->id ?? 0);
+        $draftAction = $this->input->post('checkout_draft_action');
+        if ($draftAction !== null) {
+            $draft = $draftAvailable
+                ? $this->checkout_draft_model->context($draftClientId, false)
+                : array();
+            $token = $this->input->post('checkout_draft_token');
+            $ok = false;
+            if ($draft && is_string($token) && hash_equals($draft['token'], $token)) {
+                if ($draftAction === 'clear') {
+                    $this->checkout_draft_model->clear();
+                    $ok = true;
+                } elseif ($draftAction === 'save' && $this->cart->total_items() > 0
+                    && empty($_SESSION['pending_online_order_id'])
+                ) {
+                    $ok = $this->checkout_draft_model->save($draft, $this->input->post());
+                }
+            }
+            $this->output->set_status_header($ok ? 204 : 409);
+            return;
+        }
+
+        $draft = $draftAvailable
+            ? $this->checkout_draft_model->context($draftClientId, $_SERVER['REQUEST_METHOD'] !== 'POST')
+            : array();
+        $this->data['checkout_draft_token'] = $draft['token'] ?? '';
+        $this->data['checkout_draft_fields'] = $draftAvailable
+            ? $this->checkout_draft_model->read($draft)
+            : array();
+
+        $this->config->load('checkout_cities');
+        $checkoutCities = $this->config->item('checkout_cities');
+        $this->data['checkout_cities'] = $checkoutCities;
+
+        $pickupStore = null;
+        foreach ($this->stores_model->get_stores_delivery($this->clang) as $store) {
+            $storeName = preg_replace('/[^a-z]/', '', strtolower((string) $store->title));
+            if (
+                strpos($storeName, 'malldova') !== false
+                || strpos($storeName, 'mallmoldova') !== false
+                || preg_match('/(?:шопп?инг\s+молдова|моллдова)/iu', (string) $store->title)
+            ) {
+                $pickupStore = $store;
+                break;
+            }
+        }
+
         $expressDelivery =
             $this->db
                 ->select('isShown')
@@ -483,6 +565,27 @@ public function checkout()
             redirect('/' . $this->lclang . '/' . $this->data['menu']['all'][3]->uri);
         }
         if ($_SERVER['REQUEST_METHOD'] == 'POST') {
+            $pendingOrderId = (int) ($_SESSION['pending_online_order_id'] ?? 0);
+            if ($pendingOrderId > 0) {
+                $pendingOrder = $this->db->select('id, pay_success')
+                    ->where('id', $pendingOrderId)->where('payment', 2)->get('orders')->row();
+                if ($pendingOrder && (int) $pendingOrder->pay_success === 1) {
+                    redirect('/' . $this->lclang . '/success?order=' . rawurlencode(ilabCrypt($pendingOrderId)));
+                }
+                if ($pendingOrder) {
+                    $_SESSION['checkout_error'] = $this->lclang === 'ro'
+                        ? 'Așteptăm confirmarea plății anterioare. Verificați plata în Paynet înainte de a continua.'
+                        : 'Ожидаем подтверждения предыдущей оплаты. Проверьте платёж в Paynet перед повторной попыткой.';
+                    redirect('/' . $this->lclang . '/' . $page->uri);
+                }
+                unset($_SESSION['pending_online_order_id']);
+            }
+
+            $token = $this->input->post('checkout_draft_token');
+            if ($draft && is_string($token) && hash_equals($draft['token'], $token)) {
+                $this->checkout_draft_model->save($draft, $this->input->post());
+            }
+
             foreach ($this->cart->contents() as $cartItem) {
                 $cartProduct = $this->products_model->findFirstCart($cartItem['id']);
                 if (!empty($cartProduct->is_order_blocked)) {
@@ -889,6 +992,20 @@ public function checkout()
                         ? trim((string) $post['city'])
                         : '';
 
+                foreach ($checkoutCities as $canonicalCity => $aliases) {
+                    $cityNames = array_merge(array($canonicalCity), $aliases);
+                    $cityPattern = implode('|', array_map(
+                        static function ($name) {
+                            return preg_quote($name, '/');
+                        },
+                        $cityNames
+                    ));
+                    if (preg_match('/\A(?:' . $cityPattern . ')\z/iu', $city)) {
+                        $city = $canonicalCity;
+                        break;
+                    }
+                }
+
                 $street =
                     !empty($post['address'])
                         ? trim((string) $post['address'])
@@ -908,6 +1025,8 @@ public function checkout()
                     !empty($post['apartament'])
                         ? trim((string) $post['apartament'])
                         : '';
+
+                $floor = trim((string) ($post['floor'] ?? ''));
 
                 $addressParts = array();
 
@@ -934,6 +1053,10 @@ public function checkout()
                 if ($apartment !== '') {
                     $addressParts[] =
                         'ap. ' . $apartment;
+                }
+
+                if ($floor !== '') {
+                    $addressParts[] = 'et. ' . $floor;
                 }
 
                 $post['address'] =
@@ -1122,12 +1245,12 @@ public function checkout()
 
             if (
                 (int) $post['delivery'] === 1
-                && empty($post['stores'])
+                && (!$pickupStore || (int) ($post['stores'] ?? 0) !== (int) $pickupStore->id)
             ) {
                 $_SESSION['checkout_error'] =
                     $this->lclang === 'ro'
-                        ? 'Selectați magazinul pentru ridicare.'
-                        : 'Выберите магазин для самовывоза.';
+                        ? 'Ridicarea comenzilor este disponibilă momentan doar la Shopping MallDova.'
+                        : 'Самовывоз пока доступен только в Shopping MallDova.';
 
                 redirect(
                     '/'
@@ -1805,6 +1928,7 @@ public function checkout()
                     );
 
                     $this->cart->destroy();
+                    $this->checkout_draft_model->clear();
                 }
 
             }
@@ -2109,12 +2233,7 @@ public function checkout()
 
         $this->data['page'] = $page;
 
-        $stores = $this->stores_model->get_stores_delivery($this->clang);
-        foreach ($stores as $key => $store) {
-            $store->img = $this->db->where('stores_id', $store->id)->get('stores_img')->result();
-            $stores[$key] = $store;
-        }
-        $this->data['stores'] = $stores;
+        $this->data['stores'] = $pickupStore ? array($pickupStore) : array();
 
 
         $this->data['inner_view'] = 'pages/cart/checkout';

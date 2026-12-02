@@ -40,7 +40,7 @@ $deliveryIcons = array(
 	>
 		<div class="vn-checkout-step__heading">
 			<span class="vn-checkout-step__number">
-				02 / 03
+				2/3
 			</span>
 
 			<h2 class="vn-checkout-step__title">
@@ -94,14 +94,14 @@ $deliveryIcons = array(
 			<div class="vn-checkout-delivery__options">
 
 				<!-- PICKUP -->
-				<label class="vn-checkout-option">
+				<label class="vn-checkout-option vn-checkout-option--pickup">
 					<input
 						type="radio"
 						name="delivery"
 						value="1"
 						class="vn-checkout-option__input"
 						data-delivery-option
-						checked
+						<?= $defaultStore ? 'checked' : 'disabled' ?>
 					>
 
 					<span class="vn-checkout-option__content">
@@ -119,13 +119,13 @@ $deliveryIcons = array(
 							<span class="vn-checkout-option__title">
 								<?= $isRomanian
 									? 'Ridicare din magazin'
-									: 'Самовывоз из магазина' ?>
+									: 'Самовывоз' ?>
 							</span>
 
 							<span class="vn-checkout-option__description">
 								<?= $isRomanian
-									? 'Ridicare gratuită din magazinele Vizaje-Nica'
-									: 'Бесплатно из магазинов Vizaje-Nica' ?>
+									? 'Din magazinul VIZAJE NICA'
+									: 'Из магазина VIZAJE NICA' ?>
 							</span>
 						</span>
 
@@ -162,13 +162,14 @@ $deliveryIcons = array(
 				</label>
 
 				<!-- COURIER -->
-				<label class="vn-checkout-option">
+				<label class="vn-checkout-option vn-checkout-option--courier">
 					<input
 						type="radio"
 						name="delivery"
 						value="2"
 						class="vn-checkout-option__input"
 						data-delivery-option
+						<?= $defaultStore ? '' : 'checked' ?>
 					>
 
 					<span class="vn-checkout-option__content">
@@ -190,12 +191,7 @@ $deliveryIcons = array(
 							</span>
 
 							<span class="vn-checkout-option__description">
-								<?= $isRomanian
-									? 'Livrare gratuită de la '
-									: 'Бесплатно при заказе от ' ?>
-
-								<?= (int) FREE_SHIPPING_VALUE ?>
-								<?= MDL ?>
+								<?= $isRomanian ? 'La adresa indicată' : 'По указанному адресу' ?>
 							</span>
 						</span>
 
@@ -240,7 +236,7 @@ $deliveryIcons = array(
 				</label>
 			<?php if (!empty($express_delivery_enabled)) : ?>
 				<!-- EXPRESS -->
-				<label class="vn-checkout-option">
+				<label class="vn-checkout-option vn-checkout-option--express">
 					<input
 						type="radio"
 						name="delivery"
@@ -302,79 +298,30 @@ $deliveryIcons = array(
 
 					</span>
 				</label>
+				<button type="button" class="vn-checkout-express" role="switch" aria-checked="false" data-checkout-express hidden>
+					<span>
+						<strong><?= $isRomanian ? 'Livrare expres' : 'Быстрая доставка' ?></strong>
+						<small><?= $isRomanian ? 'În decurs de 3 ore' : 'В течение 3 часов' ?></small>
+					</span>
+					<span>100 <?= MDL ?></span>
+					<span class="vn-checkout-express__track" aria-hidden="true"></span>
+				</button>
 			<?php endif; ?>
 			</div>
 
 			<?php if ($defaultStore) : ?>
-
-					<div
-						class="vn-checkout-delivery__pickup"
-						data-delivery-pickup
-						data-pickup-open
-						role="button"
-						tabindex="0"
-						hidden
-					>
-					<div class="vn-checkout-delivery__pickup-head">
-
-						<div class="vn-checkout-delivery__pickup-content">
-
-							<p class="vn-checkout-delivery__label">
-								<?= $isRomanian
-									? 'Magazin selectat'
-									: 'Выбранный магазин' ?>
-							</p>
-
-							<p
-								class="
-									vn-checkout-delivery__pickup-title
-									stores_title
-								"
-								data-selected-store-title
-							>
-								<?= htmlspecialchars(
-									(string) $defaultStore->title,
-									ENT_QUOTES,
-									'UTF-8'
-								) ?>
-							</p>
-
-							<p
-								class="
-									vn-checkout-delivery__pickup-address
-									stores_address
-								"
-								data-selected-store-address
-							>
-								<?= htmlspecialchars(
-									(string) $defaultStore->text,
-									ENT_QUOTES,
-									'UTF-8'
-								) ?>
-							</p>
-
-						</div>
-
-						<button
-							type="button"
-							class="vn-checkout-delivery__change"
-							data-pickup-open
-						>
-							<?= $isRomanian
-								? 'Schimbă'
-								: 'Изменить' ?>
-						</button>
-
+				<div class="vn-checkout-pickup-inline" data-delivery-pickup hidden>
+					<p class="vn-checkout-delivery__label"><?= $isRomanian ? 'Magazin pentru ridicare' : 'Магазин для самовывоза' ?></p>
+					<div class="vn-checkout-pickup-inline__store">
+						<span class="vn-checkout-pickup-inline__indicator" aria-hidden="true"></span>
+						<span>
+							<strong class="stores_title" data-selected-store-title><?= htmlspecialchars((string) $defaultStore->title, ENT_QUOTES, 'UTF-8') ?></strong>
+							<small class="stores_address" data-selected-store-address><?= htmlspecialchars((string) $defaultStore->text, ENT_QUOTES, 'UTF-8') ?></small>
+						</span>
 					</div>
-
-					<input
-						type="hidden"
-						name="stores"
-						class="stores_id"
-						value="<?= (int) $defaultStore->id ?>"
-					>
+					<p class="vn-checkout-delivery__note"><?= $isRomanian ? 'Ridicarea comenzilor este disponibilă momentan doar la Shopping MallDova.' : 'Самовывоз пока доступен только в Shopping MallDova.' ?></p>
+					<input type="hidden" name="stores" class="stores_id" value="<?= (int) $defaultStore->id ?>">
 				</div>
-
 			<?php endif; ?>
 
 			<div
@@ -396,7 +343,8 @@ $deliveryIcons = array(
 						<span class="vn-checkout-field__label">
 							<?= $isRomanian
 								? 'Localitate'
-								: 'Населённый пункт' ?>
+								: 'Город' ?>
+							<span class="vn-checkout-delivery__required" aria-hidden="true">*</span>
 						</span>
 
 						<span class="vn-checkout-field__control">
@@ -412,6 +360,8 @@ $deliveryIcons = array(
 								name="city"
 								class="vn-checkout-field__input"
 								autocomplete="address-level2"
+								list="checkout-delivery-cities"
+								placeholder="<?= $isRomanian ? 'Introduceți localitatea' : 'Введите населённый пункт' ?>"
 							>
 						</span>
 
@@ -421,12 +371,20 @@ $deliveryIcons = array(
 							hidden
 						></p>
 					</label>
+					<datalist id="checkout-delivery-cities">
+						<?php foreach ($checkout_cities as $canonicalCity => $aliases) : ?>
+							<?php foreach (array_merge(array($canonicalCity), $aliases) as $cityName) : ?>
+								<option value="<?= htmlspecialchars($cityName, ENT_QUOTES, 'UTF-8') ?>"></option>
+							<?php endforeach; ?>
+						<?php endforeach; ?>
+					</datalist>
 
 					<label class="vn-checkout-field vn-checkout-field--wide">
 						<span class="vn-checkout-field__label">
 							<?= $isRomanian
 								? 'Stradă'
 								: 'Улица' ?>
+							<span class="vn-checkout-delivery__required" aria-hidden="true">*</span>
 						</span>
 
 							<span class="vn-checkout-field__control">
@@ -443,6 +401,7 @@ $deliveryIcons = array(
 									name="address"
 									class="vn-checkout-field__input"
 									autocomplete="address-line1"
+									placeholder="<?= $isRomanian ? 'Numele străzii' : 'Название улицы' ?>"
 								>
 							</span>
 
@@ -458,6 +417,7 @@ $deliveryIcons = array(
 								<?= $isRomanian
 									? 'Casă'
 									: 'Дом' ?>
+								<span class="vn-checkout-delivery__required" aria-hidden="true">*</span>
 							</span>
 
 							<span class="vn-checkout-field__control">
@@ -471,6 +431,7 @@ $deliveryIcons = array(
 								<input
 									type="text"
 									name="house"
+									placeholder="<?= $isRomanian ? 'Numărul casei' : 'Номер дома' ?>"
 									class="vn-checkout-field__input"
 								>
 							</span>
@@ -487,6 +448,7 @@ $deliveryIcons = array(
 								<?= $isRomanian
 									? 'Scară'
 									: 'Подъезд' ?>
+								<small><?= $isRomanian ? '(opțional)' : '(необязательно)' ?></small>
 							</span>
 
 							<span class="vn-checkout-field__control">
@@ -499,6 +461,7 @@ $deliveryIcons = array(
 								<input
 									type="text"
 									name="porch"
+									placeholder="<?= $isRomanian ? 'Numărul scării' : 'Номер подъезда' ?>"
 									class="vn-checkout-field__input"
 								>
 							</span>
@@ -515,6 +478,7 @@ $deliveryIcons = array(
 							<?= $isRomanian
 								? 'Apartament'
 								: 'Квартира' ?>
+							<small><?= $isRomanian ? '(opțional)' : '(необязательно)' ?></small>
 						</span>
 
 						<span class="vn-checkout-field__control">
@@ -528,12 +492,19 @@ $deliveryIcons = array(
 							<input
 								type="text"
 								name="apartament"
+								placeholder="<?= $isRomanian ? 'Numărul apartamentului' : 'Номер квартиры' ?>"
 								class="vn-checkout-field__input"
 							>
 						</span>
 					</label>
 
+					<label class="vn-checkout-field">
+						<span class="vn-checkout-field__label"><?= $isRomanian ? 'Etaj' : 'Этаж' ?> <small><?= $isRomanian ? '(opțional)' : '(необязательно)' ?></small></span>
+						<input type="text" name="floor" class="vn-checkout-field__input"
+							placeholder="<?= $isRomanian ? 'Numărul etajului' : 'Номер этажа' ?>">
+					</label>
 				</div>
+				<p class="vn-checkout-delivery__note"><?= $isRomanian ? 'Costul și termenul de livrare se confirmă după alegerea adresei.' : 'Стоимость и срок доставки уточняются после выбора адреса.' ?></p>
 			</div>
 
 			<p

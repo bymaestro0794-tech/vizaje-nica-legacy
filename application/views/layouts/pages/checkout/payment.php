@@ -27,7 +27,7 @@ $paymentIcons = array(
 	>
 		<div class="vn-checkout-step__heading">
 			<span class="vn-checkout-step__number">
-				03 / 03
+				3/3
 			</span>
 
 			<h2 class="vn-checkout-step__title">
@@ -72,200 +72,85 @@ $paymentIcons = array(
 	>
 		<div class="vn-checkout-payment">
 
-			<p class="vn-checkout-payment__eyebrow">
-				<?= $isRomanian
-					? 'Metoda de plată'
-					: 'Способ оплаты' ?>
-			</p>
-
-			<div class="vn-checkout-payment__options">
-
-				<!-- CASH -->
-				<label class="vn-checkout-payment-option">
-					<input
-						type="radio"
-						name="pay"
-						value="1"
-						class="vn-checkout-payment-option__input"
-						data-payment-option
-						checked
-					>
-
-					<span class="vn-checkout-payment-option__content">
-
-						<span class="vn-checkout-payment-option__icon">
-							<img
-								src="<?= $paymentIcons['cash'] ?>"
-								alt=""
-								decoding="async"
-							>
-						</span>
-
-						<span class="vn-checkout-payment-option__body">
-							<span class="vn-checkout-payment-option__title">
-								<?= $isRomanian
-									? 'Numerar la primire'
-									: 'Наличными при получении' ?>
-							</span>
-
-							<span class="vn-checkout-payment-option__description">
-								<?= $isRomanian
-									? 'Achitați comanda la primire'
-									: 'Оплатите заказ при получении' ?>
-							</span>
-						</span>
-
-						<span
-							class="vn-checkout-payment-option__check"
-							aria-hidden="true"
-						>
-							<svg
-								width="14"
-								height="14"
-								viewBox="0 0 14 14"
-								fill="none"
-							>
-								<path
-									d="M3 7.2L5.55 9.75L11 4.3"
-									stroke="currentColor"
-									stroke-width="1.5"
-									stroke-linecap="round"
-									stroke-linejoin="round"
-								/>
-							</svg>
-						</span>
-
-					</span>
-				</label>
-
-				<!-- CARD ON DELIVERY -->
-				<label class="vn-checkout-payment-option">
-					<input
-						type="radio"
-						name="pay"
-						value="3"
-						class="vn-checkout-payment-option__input"
-						data-payment-option
-					>
-
-					<span class="vn-checkout-payment-option__content">
-
-						<span class="vn-checkout-payment-option__icon">
-							<img
-								src="<?= $paymentIcons['terminal'] ?>"
-								alt=""
-								decoding="async"
-							>
-						</span>
-
-						<span class="vn-checkout-payment-option__body">
-							<span class="vn-checkout-payment-option__title">
-								<?= $isRomanian
-									? 'Cu cardul la curier'
-									: 'Картой при получении' ?>
-							</span>
-
-							<span class="vn-checkout-payment-option__description">
-								<?= $isRomanian
-									? 'Plată prin terminal la primirea comenzii'
-									: 'Оплата через терминал при получении заказа' ?>
-							</span>
-						</span>
-
-						<span
-							class="vn-checkout-payment-option__check"
-							aria-hidden="true"
-						>
-							<svg
-								width="14"
-								height="14"
-								viewBox="0 0 14 14"
-								fill="none"
-							>
-								<path
-									d="M3 7.2L5.55 9.75L11 4.3"
-									stroke="currentColor"
-									stroke-width="1.5"
-									stroke-linecap="round"
-									stroke-linejoin="round"
-								/>
-							</svg>
-						</span>
-
-					</span>
-				</label>
-
-				<!-- ONLINE -->
-				<label class="vn-checkout-payment-option">
-					<input
-						type="radio"
-						name="pay"
-						value="2"
-						class="vn-checkout-payment-option__input"
-						data-payment-option
-					>
-
-					<span class="vn-checkout-payment-option__content">
-
-						<span class="vn-checkout-payment-option__icon">
-							<img
-								src="<?= $paymentIcons['online'] ?>"
-								alt=""
-								decoding="async"
-							>
-						</span>
-
-						<span class="vn-checkout-payment-option__body">
-							<span class="vn-checkout-payment-option__title">
-								<?= $isRomanian
-									? 'Plată online'
-									: 'Оплата онлайн' ?>
-							</span>
-
-							<span class="vn-checkout-payment-option__description">
-								<?= $isRomanian
-									? 'Plată securizată online'
-									: 'Безопасная онлайн-оплата' ?>
-							</span>
-						</span>
-
-						<span
-							class="vn-checkout-payment-option__check"
-							aria-hidden="true"
-						>
-							<svg
-								width="14"
-								height="14"
-								viewBox="0 0 14 14"
-								fill="none"
-							>
-								<path
-									d="M3 7.2L5.55 9.75L11 4.3"
-									stroke="currentColor"
-									stroke-width="1.5"
-									stroke-linecap="round"
-									stroke-linejoin="round"
-								/>
-							</svg>
-						</span>
-
-					</span>
-				</label>
-
-			</div>
-
 			<?php
-			$this->load->view(
-				'partials/telegram-support',
-				array('class' => 'vn-telegram-support--checkout')
+			$paymentGroups = array(
+				array(
+					'label' => $isRomanian ? 'La primire' : 'При получении',
+					'options' => array(
+						array(3, 'terminal', $isRomanian ? 'Cu cardul la curier' : 'Картой курьеру', ''),
+						array(1, 'cash', $isRomanian ? 'Numerar la curier' : 'Наличными курьеру', ''),
+					),
+				),
+				array(
+					'label' => $isRomanian ? 'Online' : 'Онлайн',
+					'options' => array(
+						array(2, 'online', $isRomanian ? 'Plată cu cardul' : 'Оплата картой', 'Visa, Mastercard, Apple Pay, Google Pay'),
+					),
+				),
 			);
 			?>
+			<?php foreach ($paymentGroups as $group) : ?>
+				<fieldset class="vn-checkout-payment__group">
+					<legend class="vn-checkout-payment__eyebrow"><?= $group['label'] ?></legend>
+					<div class="vn-checkout-payment__options">
+						<?php foreach ($group['options'] as list($value, $icon, $title, $description)) : ?>
+							<label class="vn-checkout-payment-option">
+								<input type="radio" name="pay" value="<?= $value ?>"
+									class="vn-checkout-payment-option__input" data-payment-option <?= $value === 2 ? 'checked' : '' ?>>
+								<span class="vn-checkout-payment-option__content<?= $description !== '' ? ' vn-checkout-payment-option__content--detailed' : '' ?>">
+									<span class="vn-checkout-payment-option__check" aria-hidden="true"></span>
+									<span class="vn-checkout-payment-option__body">
+										<span class="vn-checkout-payment-option__title"><?= $title ?></span>
+										<?php if ($description !== '') : ?>
+											<span class="vn-checkout-payment-option__description"><?= $description ?></span>
+										<?php endif; ?>
+									</span>
+									<span class="vn-checkout-payment-option__icon" aria-hidden="true">
+										<img src="<?= $paymentIcons[$icon] ?>" alt="" decoding="async">
+									</span>
+								</span>
+							</label>
+							<?php if ($value === 2) : ?>
+								<div class="vn-checkout-payment__networks">
+									<img src="/app/img/checkout/mastercard.png" alt="Mastercard">
+									<img src="/app/img/checkout/visa.png" alt="Visa">
+									<img src="/app/img/checkout/google-pay.png" alt="Google Pay">
+									<img src="/app/img/checkout/apple-pay.png" alt="Apple Pay">
+								</div>
+							<?php endif; ?>
+						<?php endforeach; ?>
+					</div>
+				</fieldset>
+			<?php endforeach; ?>
+
+			<p class="vn-checkout-payment__availability">
+				<?= $isRomanian
+					? 'Disponibilitatea unor metode de plată depinde de dispozitiv și de livrarea aleasă.'
+					: 'Доступность некоторых способов оплаты зависит от устройства и выбранной доставки.' ?>
+			</p>
+			<p class="vn-checkout-payment__helper">
+				<?= $isRomanian
+					? 'Pentru a continua, completați câmpurile obligatorii, acceptați prelucrarea datelor și alegeți metoda de livrare.'
+					: 'Чтобы продолжить оформление, заполните обязательные поля, подтвердите согласие на обработку данных и выберите способ доставки.' ?>
+			</p>
+			<p class="vn-checkout-payment__provider-note">
+				<?= $isRomanian
+					? 'La plata cu cardul bancar, veți fi redirecționați către pagina Paynet pentru finalizarea plății.'
+					: 'При оплате банковской картой вы будете перенаправлены на страницу Paynet для завершения оплаты.' ?>
+			</p>
+
 
 			<p
 				class="vn-checkout-step__error"
 				data-payment-error
 				hidden
 			></p>
+
+			<div class="vn-checkout-payment__actions">
+				<button type="submit" class="vn-checkout-summary__submit vn-checkout-payment__submit order_send" data-checkout-submit disabled>
+					<span data-checkout-submit-text><?= $isRomanian ? 'Achită' : 'Оплатить' ?></span>
+				</button>
+			</div>
 
 		</div>
 	</div>

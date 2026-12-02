@@ -43,15 +43,19 @@ $recipientPrivacyTitle = !empty($privacy_title) ? (string) $privacy_title : '';
 	>
 		<div class="vn-checkout-step__heading">
 			<span class="vn-checkout-step__number">
-				01 / 03
+				1/3
 			</span>
 
 			<h2 class="vn-checkout-step__title">
 				<?= $isRomanian
-					? 'Date de contact'
-					: 'Контактные данные' ?>
+					? 'Destinatar'
+					: 'Получатель' ?>
 			</h2>
 		</div>
+
+		<span class="vn-checkout-recipient__required-note">
+			<?= $isRomanian ? '* Obligatoriu' : '* Обязательно' ?>
+		</span>
 
 		<button
 			type="button"
@@ -95,6 +99,7 @@ $recipientPrivacyTitle = !empty($privacy_title) ? (string) $privacy_title : '';
 						<?= $isRomanian
 							? 'Prenume'
 							: 'Имя' ?>
+						<span class="vn-checkout-recipient__required-mark" aria-hidden="true">*</span>
 					</span>
 
 					<span class="vn-checkout-field__control">
@@ -115,6 +120,7 @@ $recipientPrivacyTitle = !empty($privacy_title) ? (string) $privacy_title : '';
 							) ?>"
 							class="vn-checkout-field__input"
 							autocomplete="given-name"
+							placeholder="<?= $isRomanian ? 'Introduceți prenumele' : 'Введите имя' ?>"
 							data-recipient-input
 						>
 					</span>
@@ -131,6 +137,7 @@ $recipientPrivacyTitle = !empty($privacy_title) ? (string) $privacy_title : '';
 						<?= $isRomanian
 							? 'Nume'
 							: 'Фамилия' ?>
+						<span class="vn-checkout-recipient__required-mark" aria-hidden="true">*</span>
 					</span>
 
 					<span class="vn-checkout-field__control">
@@ -151,6 +158,7 @@ $recipientPrivacyTitle = !empty($privacy_title) ? (string) $privacy_title : '';
 							) ?>"
 							class="vn-checkout-field__input"
 							autocomplete="family-name"
+							placeholder="<?= $isRomanian ? 'Introduceți numele' : 'Введите фамилию' ?>"
 							data-recipient-input
 						>
 					</span>
@@ -173,6 +181,7 @@ $recipientPrivacyTitle = !empty($privacy_title) ? (string) $privacy_title : '';
 						<?= $isRomanian
 							? 'Telefon'
 							: 'Телефон' ?>
+						<span class="vn-checkout-recipient__required-mark" aria-hidden="true">*</span>
 					</label>
 
 					<div class="vn-checkout-phone__control">
@@ -223,7 +232,8 @@ $recipientPrivacyTitle = !empty($privacy_title) ? (string) $privacy_title : '';
 
 				<label class="vn-checkout-field vn-checkout-field--wide">
 					<span class="vn-checkout-field__label">
-						Email
+						<?= $isRomanian ? 'E-mail' : 'Почта' ?>
+						<span class="vn-checkout-recipient__required-mark" aria-hidden="true">*</span>
 					</span>
 
 					<span class="vn-checkout-field__control">
@@ -245,9 +255,7 @@ $recipientPrivacyTitle = !empty($privacy_title) ? (string) $privacy_title : '';
 							class="vn-checkout-field__input"
 							autocomplete="email"
 							data-recipient-input
-							placeholder="<?= $isRomanian
-								? 'Introduceți emailul dvs.'
-								: 'Введите ваш email' ?>"
+							placeholder="<?= $isRomanian ? 'Introduceți adresa de e-mail' : 'Введите вашу почту' ?>"
 						>
 					</span>
 
@@ -261,8 +269,11 @@ $recipientPrivacyTitle = !empty($privacy_title) ? (string) $privacy_title : '';
 				<label class="vn-checkout-field vn-checkout-field--wide">
 					<span class="vn-checkout-field__label">
 						<?= $isRomanian
-							? 'Comentariu la comandă'
-							: 'Комментарий к заказу' ?>
+							? 'Comentariu'
+							: 'Комментарий' ?>
+						<span class="vn-checkout-recipient__optional">
+							<?= $isRomanian ? '(opțional)' : '(необязательно)' ?>
+						</span>
 					</span>
 
 					<span class="vn-checkout-field__control vn-checkout-field__control--textarea">
@@ -277,8 +288,8 @@ $recipientPrivacyTitle = !empty($privacy_title) ? (string) $privacy_title : '';
 							class="vn-checkout-field__textarea"
 							rows="4"
 							placeholder="<?= $isRomanian
-								? 'De exemplu: sunați înainte de livrare'
-								: 'Например: позвоните перед доставкой' ?>"
+								? 'Comentariu la comandă'
+								: 'Комментарий к заказу' ?>"
 						></textarea>
 					</span>
 				</label>
@@ -294,6 +305,7 @@ $recipientPrivacyTitle = !empty($privacy_title) ? (string) $privacy_title : '';
 						value="1"
 						class="vn-checkout-check__input"
 						data-recipient-required-check
+						aria-required="true"
 					>
 
 					<span class="vn-checkout-check__box"></span>
@@ -302,6 +314,7 @@ $recipientPrivacyTitle = !empty($privacy_title) ? (string) $privacy_title : '';
 						<?= $isRomanian
 							? 'Sunt de acord cu termenii și condițiile.'
 							: 'Я согласен с условиями и правилами.' ?>
+						<span class="vn-checkout-recipient__required-mark" aria-hidden="true">*</span>
 					</span>
 				</label>
 

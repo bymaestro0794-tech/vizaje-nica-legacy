@@ -8,11 +8,20 @@ body.is-loading {
 
 body.is-loading .wrapper {
 	opacity: 0;
+	filter: blur(5px);
 	pointer-events: none;
 }
 
 .wrapper {
-	transition: opacity 0.45s ease;
+	transition:
+		opacity 1s cubic-bezier(0.25, 0.46, 0.45, 0.94),
+		filter 1s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.wrapper {
+		transition: none;
+	}
 }
 
 .app-loader {
@@ -39,6 +48,10 @@ body.is-loading .wrapper {
 	opacity: 0;
 	visibility: hidden;
 	pointer-events: none;
+}
+
+body.skip-app-loader .app-loader {
+	display: none;
 }
 
 .app-loader__logo {

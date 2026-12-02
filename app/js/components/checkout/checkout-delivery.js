@@ -20,6 +20,8 @@
 		return
 	}
 
+	const expressSwitch = root.querySelector('[data-checkout-express]')
+
 	const lang = document.documentElement.lang === 'ro' ? 'ro' : 'ru'
 
 	const translations = {
@@ -284,6 +286,11 @@
 			pickupBlock.hidden = !isPickup
 		}
 
+		if (expressSwitch) {
+			expressSwitch.hidden = !needsAddress
+			expressSwitch.setAttribute('aria-checked', String(isUrgent))
+		}
+
 		if (addressBlock) {
 			addressBlock.hidden = !needsAddress
 		}
@@ -448,6 +455,12 @@
 	deliveryInputs.forEach(function (input) {
 		input.addEventListener('change', updateDeliveryState)
 	})
+
+	expressSwitch?.addEventListener('click', function () {
+		const nextDelivery = getDelivery() === '3' ? '2' : '3'
+		deliveryInputs.find(input => input.value === nextDelivery)?.click()
+	})
+
 	;['city', 'address', 'house', 'porch'].forEach(function (name) {
 		const input = root.querySelector('[name="' + name + '"]')
 

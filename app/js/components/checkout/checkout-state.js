@@ -30,9 +30,9 @@
 
 	const paymentStep = form.querySelector('[data-checkout-step="payment"]')
 
-	const submitButton = form.querySelector('[data-checkout-submit]')
+	const submitButtons = form.querySelectorAll('[data-checkout-submit]')
 
-	const submitText = form.querySelector('[data-checkout-submit-text]')
+	const submitLabels = form.querySelectorAll('[data-checkout-submit-text]')
 
 	const submitHint = form.querySelector('[data-checkout-submit-hint]')
 
@@ -56,6 +56,7 @@
 			recipient: 'Заполните данные получателя',
 
 			payment: 'Выберите способ оплаты',
+			payLabels: { 1: 'Оформить заказ', 2: 'Оплатить', 3: 'Заказать с оплатой картой курьеру' },
 
 			ready: 'Все данные заполнены',
 
@@ -72,6 +73,7 @@
 			recipient: 'Completați datele destinatarului',
 
 			payment: 'Selectați metoda de plată',
+			payLabels: { 1: 'Plasează comanda', 2: 'Achită', 3: 'Comandă cu plată prin card la curier' },
 
 			ready: 'Toate datele sunt completate',
 
@@ -170,19 +172,24 @@
 	   ====================================================================== */
 
 	function updateSubmitState() {
-		if (!submitButton) {
+		if (!submitButtons.length) {
 			return
 		}
 
 		const state = getCheckoutState()
 
 		if (submitting) {
-			submitButton.disabled = true
+			submitButtons.forEach(button => { button.disabled = true })
 
 			return
 		}
 
-		submitButton.disabled = !state.complete
+		submitButtons.forEach(button => { button.disabled = !state.complete })
+		const paymentMethod = form.querySelector('input[name="pay"]:checked')?.value
+		const paymentLabel = text.payLabels[paymentMethod]
+		if (paymentLabel) submitLabels.forEach(label => {
+			if (label.textContent !== paymentLabel) label.textContent = paymentLabel
+		})
 
 		if (!submitHint) {
 			return
@@ -367,15 +374,11 @@
 		 * Очистим draft только
 		 * после success page.
 		 */
-		if (submitButton) {
-			submitButton.disabled = true
-
-			submitButton.classList.add('is-loading')
-		}
-
-		if (submitText) {
-			submitText.textContent = text.submitting
-		}
+		submitButtons.forEach(button => {
+			button.disabled = true
+			button.classList.add('is-loading')
+		})
+		submitLabels.forEach(label => { label.textContent = text.submitting })
 
 		if (submitHint) {
 			submitHint.hidden = true

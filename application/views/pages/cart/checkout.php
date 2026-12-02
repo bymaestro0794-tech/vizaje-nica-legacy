@@ -136,12 +136,24 @@ if ($checkoutErrorMessage === '' && $promoCheckoutError) {
         <div class="order__container _container-mini">
             <h2 class="order__title"><?= $page_title ?></h2>
             <form action="/<?= $lclang ?>/<?= $uri2 ?>" class="order__body" method="post" data-checkout>
+                <?php if (!empty($checkout_draft_token)) : ?>
+                    <input type="hidden" name="checkout_draft_token" value="<?= htmlspecialchars($checkout_draft_token, ENT_QUOTES, 'UTF-8') ?>">
+                    <script type="application/json" data-checkout-draft-data><?= json_encode(
+                        $checkout_draft_fields,
+                        JSON_HEX_TAG | JSON_HEX_AMP | JSON_HEX_APOS | JSON_HEX_QUOT | JSON_INVALID_UTF8_SUBSTITUTE
+                    ) ?></script>
+                <?php endif; ?>
                 <?php if ($checkoutErrorMessage !== '') : ?>
                     <p class="vn-checkout-error" role="alert">
                         <?= htmlspecialchars($checkoutErrorMessage, ENT_QUOTES, 'UTF-8') ?>
                     </p>
                 <?php endif; ?>
                 <div class="order__main main-order">
+                    <?php if (!empty($checkout_draft_token)) : ?>
+                        <button type="button" class="vn-checkout-draft-clear" data-checkout-draft-clear>
+                            <?= $lclang === 'ro' ? 'Șterge datele de finalizare' : 'Очистить данные оформления' ?>
+                        </button>
+                    <?php endif; ?>
                     <?php
                         $this->load->view(
                             'layouts/pages/checkout/recipient',
@@ -172,6 +184,9 @@ if ($checkoutErrorMessage === '' && $promoCheckoutError) {
 
                             'delivery_price' =>
                                 $delivery_price,
+
+                            'checkout_cities' =>
+                                $checkout_cities,
                         )
                     );
                     ?>
@@ -273,19 +288,6 @@ if ($checkoutErrorMessage === '' && $promoCheckoutError) {
     </section>
 </main>
 
-
-<?php
-$this->load->view(
-	'layouts/pages/checkout/pickup-picker',
-	array(
-		'stores' =>
-			$stores,
-
-		'lclang' =>
-			$lclang,
-	)
-);
-?>
 
 <?php if (
 	!empty($ga4_checkout)
