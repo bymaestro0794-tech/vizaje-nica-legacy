@@ -714,7 +714,7 @@ class Account extends FrontEndController
         if (empty($page)) throw_on_404();
 
         if (!empty($this->data['client_info'])) {
-            redirect('/' . $this->lclang . '/' . $this->data['menu']['all'][12]->uri);
+            redirect('/' . $this->lclang . '/' . $this->data['menu']['all'][$this->page_id]->uri);
         }
 
         if ($_SERVER['REQUEST_METHOD'] == 'POST') {
@@ -735,7 +735,7 @@ class Account extends FrontEndController
                         if (!empty($_GET['checkout'])) {
                             redirect('/' . $this->lclang . '/' . $this->data['menu']['all'][4]->uri);
                         } else {
-                            redirect('/' . $this->lclang . '/' . $this->data['menu']['all'][12]->uri);
+                            redirect('/' . $this->lclang . '/' . $this->data['menu']['all'][$this->page_id]->uri);
                         }
                     } else {
                         $this->data['error'] = LOGIN_ERROR_ACTIVE;
@@ -1078,7 +1078,7 @@ class Account extends FrontEndController
         $_SESSION['usr_key'] = hash('sha512', $user->email . $user->password);
         $_SESSION['isb2b'] = (bool) $user->isb2b;
         sync_creator_session_preferences($user);
-        $accountUri = $language === $this->lclang ? ($this->data['menu']['all'][12]->uri ?? '') : '';
+        $accountUri = $language === $this->lclang ? ($this->data['menu']['all'][$this->page_id]->uri ?? '') : '';
         if ($accountUri === '') $accountUri = $language === 'ro' ? 'contul-meu' : 'lichnyiy-kabinet';
         redirect('/' . $language . '/' . $accountUri . '?cabinet');
     }
@@ -1169,7 +1169,7 @@ class Account extends FrontEndController
         if (empty($page)) throw_on_404();
 
         if (!empty($this->data['client_info'])) {
-            redirect('/' . $this->lclang . '/' . $this->data['menu']['all'][12]->uri);
+            redirect('/' . $this->lclang . '/' . $this->data['menu']['all'][$this->page_id]->uri);
         }
 
         if ($_SERVER['REQUEST_METHOD'] == 'POST') {
@@ -1411,7 +1411,7 @@ class Account extends FrontEndController
     public function reset_password()
     {
         if (!empty($this->data['client_info'])) {
-            redirect('/' . $this->lclang . '/' . $this->data['menu']['all'][12]->uri);
+            redirect('/' . $this->lclang . '/' . $this->data['menu']['all'][$this->page_id]->uri);
         }
 
         $page = $this->menu_model->get_page_data_by_id($this->clang, 14);
@@ -1490,7 +1490,7 @@ class Account extends FrontEndController
     {
 
         if (!empty($this->data['client_info'])) {
-            redirect('/' . $this->lclang . '/' . $this->data['menu']['all'][12]->uri);
+            redirect('/' . $this->lclang . '/' . $this->data['menu']['all'][$this->page_id]->uri);
         }
 
         if ($_SERVER['REQUEST_METHOD'] != 'GET') {
