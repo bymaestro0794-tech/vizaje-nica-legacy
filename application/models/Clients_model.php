@@ -137,7 +137,7 @@ class Clients_model extends BaseModel
             : '0';
         $avatarField = $this->db->field_exists('avatar_id', $this->tblname)
             ? 'avatar_id'
-            : '0';
+            : '1';
         $creatorPreferencesSupported = $this->db->field_exists('creator_widget_enabled', $this->tblname)
             && $this->db->field_exists('creator_b2c_mode', $this->tblname);
         $this->db->select("

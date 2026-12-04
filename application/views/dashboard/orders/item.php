@@ -1,4 +1,16 @@
 <!-- BEGIN PAGE HEADER-->
+<?php
+$orderProductDiscountTotal = 0.0;
+$orderLinePromoDiscountTotal = 0.0;
+foreach ((array) $products as $discountProduct) {
+    $orderProductDiscountTotal += max(0, (float) ($discountProduct->product_discount ?? 0));
+    $orderLinePromoDiscountTotal += max(0, (float) ($discountProduct->promo_discount ?? 0));
+}
+$orderPromoDiscountTotal = max(
+    max(0, (float) ($item->promo_discount ?? 0)),
+    $orderLinePromoDiscountTotal
+);
+?>
 <!-- BEGIN PAGE BAR -->
 <div class="page-bar">
     <ul class="page-breadcrumb">
@@ -114,11 +126,17 @@
                                                             $currentStatus = 'new';
                                                         }
                                                         ?>
-                                                        <select name="status" id="status" class="form-control" <?= !empty($is_assigned_to_other_operator) ? 'disabled' : '' ?>>
-                                                            <? foreach ($status as $key => $title) { ?>
-                                                                <option value="<?= $key ?>" <?= ($currentStatus == $key) ? 'selected' : '' ?>><?= $title ?></option>
-                                                            <? } ?>
-                                                        </select>
+                                                        <?php if (($admin_role ?? 'admin') === 'accountant'): ?>
+                                                            <span class="form-control" style="display:block;height:auto;min-height:34px;background:#f5f5f5;">
+                                                                <?= html_escape($status[$currentStatus]) ?>
+                                                            </span>
+                                                        <?php else: ?>
+                                                            <select name="status" id="status" class="form-control" <?= !empty($is_assigned_to_other_operator) ? 'disabled' : '' ?>>
+                                                                <? foreach ($status as $key => $title) { ?>
+                                                                    <option value="<?= $key ?>" <?= ($currentStatus == $key) ? 'selected' : '' ?>><?= $title ?></option>
+                                                                <? } ?>
+                                                            </select>
+                                                        <?php endif; ?>
                                                     </div>
                                                 </div>
                                                 <div class="row static-info">
@@ -169,22 +187,42 @@
                                                         </div>
                                                     </div>
                                                 <?php } ?>
-                                                <?php if (!empty($item->promo_code) && (float) $item->promo_discount > 0) { ?>
+                                                <?php if (!empty($item->promo_code) || $orderPromoDiscountTotal > 0) { ?>
                                                     <div class="row static-info">
                                                         <div class="col-md-5 name">
                                                             Промокод
                                                         </div>
 
                                                         <div class="col-md-7 value">
-                                                            <?= html_escape($item->promo_code) ?>
-                                                            <strong>
-                                                                −<?= number_format(
-                                                                    (float) $item->promo_discount,
-                                                                    2,
-                                                                    '.',
-                                                                    ''
-                                                                ) ?> MDL
-                                                            </strong>
+                                                            <?php if (!empty($item->promo_code)) { ?>
+                                                                <?= html_escape((string) $item->promo_code) ?>
+                                                            <?php } ?>
+                                                            <?php if ($orderPromoDiscountTotal > 0) { ?>
+                                                                <strong>
+                                                                    −<?= number_format(
+                                                                        $orderPromoDiscountTotal,
+                                                                        2,
+                                                                        '.',
+                                                                        ''
+                                                                    ) ?> MDL
+                                                                </strong>
+                                                            <?php } ?>
+                                                        </div>
+                                                    </div>
+                                                <?php } ?>
+                                                <?php if ($orderProductDiscountTotal > 0) { ?>
+                                                    <div class="row static-info">
+                                                        <div class="col-md-5 name">Скидка на товары</div>
+                                                        <div class="col-md-7 value">
+                                                            <strong>−<?= number_format($orderProductDiscountTotal, 2, '.', '') ?> MDL</strong>
+                                                        </div>
+                                                    </div>
+                                                <?php } ?>
+                                                <?php if ($orderProductDiscountTotal + $orderPromoDiscountTotal > 0) { ?>
+                                                    <div class="row static-info">
+                                                        <div class="col-md-5 name">Общая скидка</div>
+                                                        <div class="col-md-7 value">
+                                                            <strong>−<?= number_format($orderProductDiscountTotal + $orderPromoDiscountTotal, 2, '.', '') ?> MDL</strong>
                                                         </div>
                                                     </div>
                                                 <?php } ?>
@@ -267,16 +305,52 @@
                                                                 <th><?= lang('Barcode') ?></th>
                                                                 <th>WarehouseName</th>
                                                                 <th><?= lang('Product') ?></th>
-                                                                <th><?= lang('Price') ?></th>
-                                                                <th width="80"><?= lang('Qty') ?></th>
-                                                                <th width="120">Промокод</th>
-                                                                <th width="120"><?= lang('Total price') ?></th>
+                                                                <th width="150">Цена без скидки / шт.</th>
+                                                                <th width="70"><?= lang('Qty') ?></th>
+                                                                <th width="190">Скидка товара / промокод</th>
+                                                                <th width="140">Сумма после скидки</th>
                                                             </tr>
                                                         </thead>
 
+                                                        <?php
+                                                        $storedLinePromoDiscount = 0.0;
+                                                        foreach ($products as $orderProduct) {
+                                                            $storedLinePromoDiscount += max(
+                                                                0,
+                                                                (float) ($orderProduct->promo_discount ?? 0)
+                                                            );
+                                                        }
+                                                        $orderPromoDiscountFallback = $storedLinePromoDiscount <= 0
+                                                            ? max(0, (float) ($item->promo_discount ?? 0))
+                                                            : 0;
+                                                        $orderPromoDiscountFallbackShown = false;
+                                                        ?>
                                                         <tbody>
                                                             <?php foreach ($products as $product) { ?>
                                                                 <?php $isRouletteGift = !empty($product->roulette_gift_id); $isPromotionGift = !empty($product->gift_promotion_id); $isGift = $isRouletteGift || $isPromotionGift; ?>
+                                                                <?php
+                                                                $productPromoDiscount = max(
+                                                                    0,
+                                                                    (float) ($product->promo_discount ?? 0)
+                                                                );
+                                                                if (
+                                                                    $productPromoDiscount <= 0
+                                                                    && $orderPromoDiscountFallback > 0
+                                                                    && !$orderPromoDiscountFallbackShown
+                                                                    && !$isGift
+                                                                ) {
+                                                                    $productPromoDiscount = $orderPromoDiscountFallback;
+                                                                    $orderPromoDiscountFallbackShown = true;
+                                                                }
+                                                                $productSaleDiscount = max(
+                                                                    0,
+                                                                    (float) ($product->product_discount ?? 0)
+                                                                );
+                                                                $productQuantity = max(1, (int) ($product->qty ?? 1));
+                                                                $unitPriceBeforeDiscounts =
+                                                                    (float) ($product->price ?? 0)
+                                                                    + ($productSaleDiscount / $productQuantity);
+                                                                ?>
                                                                 <tr>
                                                                     <td>
                                                                         <?php if ($isRouletteGift) { ?>
@@ -343,7 +417,7 @@
 
                                                                     <td>
                                                                         <?= number_format(
-                                                                            (float) $product->price,
+                                                                            $unitPriceBeforeDiscounts,
                                                                             2,
                                                                             '.',
                                                                             ''
@@ -355,18 +429,15 @@
                                                                     </td>
 
                                                                     <td>
-                                                                        <?php if ((float) $product->promo_discount > 0) { ?>
-                                                                            <span style="color: #b26f4a;">
-                                                                                −<?= number_format(
-                                                                                    (float) $product->promo_discount,
-                                                                                    2,
-                                                                                    '.',
-                                                                                    ''
-                                                                                ) ?> MDL
-                                                                            </span>
-                                                                        <?php } else { ?>
-                                                                            —
+                                                                        <?php if ($productSaleDiscount > 0) { ?>
+                                                                            <span style="display:block;color:#b26f4a;">Товар: −<?= number_format($productSaleDiscount, 2, '.', '') ?> MDL</span>
                                                                         <?php } ?>
+                                                                        <?php if ($productPromoDiscount > 0) { ?>
+                                                                            <span style="display:block;color:#b26f4a;">
+                                                                                <?= !empty($item->promo_code) ? 'Промокод ' . html_escape((string) $item->promo_code) : 'Промокод' ?>: −<?= number_format($productPromoDiscount, 2, '.', '') ?> MDL
+                                                                            </span>
+                                                                        <?php } ?>
+                                                                        <?php if ($productSaleDiscount <= 0 && $productPromoDiscount <= 0) { ?>—<?php } ?>
                                                                     </td>
 
                                                                     <td>

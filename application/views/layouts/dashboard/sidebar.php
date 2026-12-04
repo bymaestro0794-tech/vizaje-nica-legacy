@@ -144,7 +144,12 @@ $sidebar_menu = array(
 if (($admin_role ?? 'admin') === 'operator') {
     $sidebar_menu = array_intersect_key($sidebar_menu, array_flip(array('orders', 'feedback')));
 } elseif (($admin_role ?? 'admin') === 'accountant') {
-    $sidebar_menu = array_intersect_key($sidebar_menu, array_flip(array('creator_program')));
+    $sidebar_menu = array_intersect_key($sidebar_menu, array_flip(array('orders', 'creator_program')));
+    $sidebar_menu['creator_program']['badge_value'] = $creator_payout_pending_count;
+    $sidebar_menu['creator_program']['childs'] = array_intersect_key(
+        $sidebar_menu['creator_program']['childs'],
+        array_flip(array('creators', 'creator_payouts'))
+    );
 } elseif (($admin_role ?? 'admin') !== 'admin') {
     $sidebar_menu = array();
 }

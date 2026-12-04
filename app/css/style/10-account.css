@@ -136,7 +136,6 @@
 .account-hub__avatar img,
 .account-section-sidebar__avatar img { display: block; width: 100%; height: 100%; object-fit: contain; }
 .account-section-sidebar__avatar { overflow: hidden; }
-.account-hub__avatar-trigger { padding: 0; border: 0; cursor: pointer; }
 .account-avatar-notice { margin: 0 0 18px; color: #286844; font: 14px/1.45 Geist, sans-serif; }
 .account-avatar-notice--error { color: #a12626; }
 .account-avatar-picker {
@@ -173,7 +172,14 @@
 .account-avatar-picker__preview:hover { opacity: .9; filter: blur(1px); }
 .account-avatar-picker__preview--previous { left: 3.4vw; }
 .account-avatar-picker__preview--next { right: 3.4vw; }
-.account-avatar-picker__stage.is-changing .account-avatar-picker__current { opacity: .45; }
+.account-avatar-picker__stage.is-leaving-next .account-avatar-picker__current img { animation: account-avatar-out-left .18s ease-in both; }
+.account-avatar-picker__stage.is-leaving-previous .account-avatar-picker__current img { animation: account-avatar-out-right .18s ease-in both; }
+.account-avatar-picker__stage.is-entering-next .account-avatar-picker__current img { animation: account-avatar-in-right .26s ease-out both; }
+.account-avatar-picker__stage.is-entering-previous .account-avatar-picker__current img { animation: account-avatar-in-left .26s ease-out both; }
+@keyframes account-avatar-out-left { to { opacity: 0; transform: translateX(-48px) scale(.96); } }
+@keyframes account-avatar-out-right { to { opacity: 0; transform: translateX(48px) scale(.96); } }
+@keyframes account-avatar-in-right { from { opacity: 0; transform: translateX(48px) scale(.96); } to { opacity: 1; transform: translateX(0) scale(1); } }
+@keyframes account-avatar-in-left { from { opacity: 0; transform: translateX(-48px) scale(.96); } to { opacity: 1; transform: translateX(0) scale(1); } }
 .account-avatar-picker__arrow { position: absolute; z-index: 2; top: 50%; display: grid; width: 70px; height: 70px; place-items: center; padding: 0; border: 1px solid rgba(255,255,255,.65); border-radius: 50%; background: rgba(255,255,255,.42); color: #111; box-shadow: 0 8px 32px rgba(0,0,0,.08); backdrop-filter: blur(9px); transform: translateY(-50%); cursor: pointer; }
 .account-avatar-picker__arrow--previous { left: calc(50% - 353px); }
 .account-avatar-picker__arrow--next { right: calc(50% - 353px); }
@@ -696,9 +702,10 @@
 	.account-avatar-picker__title { top: 16.2%; width: calc(100% - 48px); font-size: 29px; line-height: 1.12; }
 	.account-avatar-picker__stage { top: 34.1%; height: 83vw; max-height: 380px; overflow: visible; }
 	.account-avatar-picker__current { top: 0; width: min(83vw, 323px); transform: translateX(-50%); }
-	.account-avatar-picker__preview { top: 16px; width: min(74.6vw, 291px); filter: blur(1.5px); }
-	.account-avatar-picker__preview--previous { left: -66.4vw; }
-	.account-avatar-picker__preview--next { right: auto; left: 88.7vw; }
+	.account-avatar-picker__preview { top: 16px; width: min(74.6vw, 291px); transform: none; filter: blur(1.5px); }
+	.account-avatar-picker__preview img { width: 140%; height: 140%; max-width: none; }
+	.account-avatar-picker__preview--previous { left: -60vw; }
+	.account-avatar-picker__preview--next { right: auto; left: 83vw; }
 	.account-avatar-picker__arrow { display: none; }
 	.account-avatar-picker__count { top: 76.5%; font-size: 21px; }
 	.account-avatar-picker__save { bottom: calc(14px + env(safe-area-inset-bottom, 0px)); width: calc(100% - 40px); min-height: 51px; font-size: 12px; }

@@ -20,7 +20,7 @@ class Auth extends BackEndController
                 if ($this->admins_model->try_login($login, $password)) {
                     $role_home = array(
                         'operator' => '/cp/orders/',
-                        'accountant' => '/cp/creator_program/',
+                        'accountant' => '/cp/creators/',
                     );
                     $destination = $role_home[$_SESSION['admin_role'] ?? 'admin'] ?? '/cp/menu/';
                     if (session_status() === PHP_SESSION_ACTIVE) {

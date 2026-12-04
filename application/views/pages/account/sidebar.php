@@ -3,14 +3,10 @@ defined('BASEPATH') or exit('No direct script access allowed');
 $ro = $lclang === 'ro';
 $activeAccountSection = $activeAccountSection ?? '';
 $parts = array_filter([trim((string) ($client_info->name ?? '')), trim((string) ($client_info->surname ?? ''))]);
-$avatarId = (int) ($client_info->avatar_id ?? 0);
-$avatarImage = $avatarId >= 1 && $avatarId <= 5
-    ? '/app/img/account/avatars/mascot-' . $avatarId . '.png'
-    : '';
-$initials = '';
-foreach ($parts as $part) {
-    $initials .= mb_strtoupper(mb_substr($part, 0, 1));
-}
+$avatarId = (int) ($client_info->avatar_id ?? 1);
+$avatarId = $avatarId >= 1 && $avatarId <= 5 ? $avatarId : 1;
+$avatarImageFiles = [1 => 1, 2 => 2, 3 => 3, 4 => 4, 5 => 5];
+$avatarImage = '/app/img/account/avatars/mascot-' . $avatarImageFiles[$avatarId] . '.png';
 $items = [
     ['profile', $ro ? 'Profil' : 'Профиль', '?profile'],
     ['orders', $ro ? 'Comenzile mele' : 'Мои заказы', '?orders'],
@@ -24,11 +20,7 @@ if ($isCreatorClient) {
 <aside class="account__sidebar account-section-sidebar">
     <a href="<?= html_escape($accountUri) ?>" class="account-section-sidebar__identity">
         <span class="account-section-sidebar__avatar" aria-hidden="true">
-            <?php if ($avatarImage !== '') : ?>
-                <img src="<?= html_escape($avatarImage) ?>" alt="" width="100" height="100">
-            <?php else : ?>
-                <?= html_escape($initials ?: 'VN') ?>
-            <?php endif; ?>
+            <img src="<?= html_escape($avatarImage) ?>" alt="" width="100" height="100">
         </span>
         <span><?= html_escape(implode(' ', $parts) ?: ($ro ? 'Contul meu' : 'Личный кабинет')) ?></span>
     </a>

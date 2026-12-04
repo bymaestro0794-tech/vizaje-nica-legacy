@@ -108,6 +108,28 @@
                                     </select>
                                 </div>
                             </div>
+                            <?php if (($admin_role ?? 'admin') === 'accountant'): ?>
+                                <div class="row" style="margin: 12px 0 18px; max-width: 560px;">
+                                    <div class="col-sm-4">
+                                        <label class="control-label" for="orders-filter-day">День месяца</label>
+                                        <select id="orders-filter-day" name="day" class="form-control">
+                                            <option value="">Любой день</option>
+                                            <?php for ($dayOption = 1; $dayOption <= 31; $dayOption++): ?>
+                                                <option value="<?= $dayOption ?>" <?= (int) ($orders_filter_day ?? 0) === $dayOption ? 'selected' : '' ?>><?= $dayOption ?></option>
+                                            <?php endfor; ?>
+                                        </select>
+                                    </div>
+                                    <div class="col-sm-4">
+                                        <label class="control-label" for="orders-filter-month">Месяц</label>
+                                        <select id="orders-filter-month" name="month" class="form-control">
+                                            <option value="">Любой месяц</option>
+                                            <?php for ($monthOption = 1; $monthOption <= 12; $monthOption++): ?>
+                                                <option value="<?= $monthOption ?>" <?= (int) ($orders_filter_month ?? 0) === $monthOption ? 'selected' : '' ?>><?= str_pad((string) $monthOption, 2, '0', STR_PAD_LEFT) ?></option>
+                                            <?php endfor; ?>
+                                        </select>
+                                    </div>
+                                </div>
+                            <?php endif; ?>
     
                         </div>
                     </form>
@@ -119,7 +141,7 @@
                             <thead>
                             <tr>
                                 <th width="120"> <?=lang('Date of creation')?></th>
-                                <th width="120"> <?=lang('Id order')?></th>
+                                <th width="120"><?= ($admin_role ?? 'admin') === 'accountant' ? 'Сумма заказа' : lang('Id order') ?></th>
                                 <th width="70"> Канал</th>
                                 <th width="80"> <?=lang('Payment')?></th>
                                 <th width="60"> <?=lang('Client')?></th>
@@ -157,7 +179,18 @@
                                         <span><?=date('d.m.Y H:i:s', strtotime($item->added))?></span>
                                     </td>
                                     <td class="align-middle">
-                                        <span><?=$item->order_id?></span>
+                                        <?php if (($admin_role ?? 'admin') === 'accountant'): ?>
+                                            <strong><?= number_format(
+                                                (float) $item->total
+                                                + (float) ($item->delivery_price ?? 0)
+                                                - (float) ($item->bonus_minus ?? 0),
+                                                2,
+                                                '.',
+                                                ' '
+                                            ) ?> MDL</strong>
+                                        <?php else: ?>
+                                            <span><?= html_escape((string) $item->order_id) ?></span>
+                                        <?php endif; ?>
                                     </td>
                                     <td class="align-middle">
                                         <?php
@@ -218,6 +251,10 @@
         if (query) params.set('query', query);
         let view = $('input[name="view"]').val();
         if (view) params.set('view', view);
+        let day = $('select[name="day"]').val();
+        let month = $('select[name="month"]').val();
+        if (day) params.set('day', day);
+        if (month) params.set('month', month);
         window.location.href = '/cp/orders/?' + params.toString();
 
     })

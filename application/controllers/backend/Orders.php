@@ -33,6 +33,24 @@ class Orders extends BackEndController
         init_load_img($this->main_page);
         $filters = $this->input->get(null, true) ?: array();
         $search = trim((string) ($filters['query'] ?? ''));
+        $selectedDay = isset($filters['day']) && preg_match('/^\d{1,2}$/', (string) $filters['day'])
+            ? (int) $filters['day']
+            : 0;
+        $selectedMonth = isset($filters['month']) && preg_match('/^\d{1,2}$/', (string) $filters['month'])
+            ? (int) $filters['month']
+            : 0;
+        $selectedDay = $selectedDay >= 1 && $selectedDay <= 31 ? $selectedDay : 0;
+        $selectedMonth = $selectedMonth >= 1 && $selectedMonth <= 12 ? $selectedMonth : 0;
+        if ($selectedDay) {
+            $filters['day'] = $selectedDay;
+        } else {
+            unset($filters['day']);
+        }
+        if ($selectedMonth) {
+            $filters['month'] = $selectedMonth;
+        } else {
+            unset($filters['month']);
+        }
         $view = $this->admin_role === 'operator'
             ? ((($filters['view'] ?? 'my') === 'all') ? 'all' : 'my')
             : 'all';
@@ -47,12 +65,17 @@ class Orders extends BackEndController
         $this->data['inner_view'] = $this->index_view;
         $this->data['objects'] = $objects;
         $this->data['orders_view'] = $view;
+        $this->data['orders_filter_day'] = $selectedDay;
+        $this->data['orders_filter_month'] = $selectedMonth;
         $this->load->vars($this->data);
         $this->load->view($this->main_layout);
     }
 
     public function put()
     {
+        if ($this->admin_role === 'accountant') {
+            show_error('Бухгалтеру запрещено создавать заказы.', 403, 'Доступ запрещён');
+        }
         check_if_POST();
 
         $post = array();
@@ -80,6 +103,9 @@ class Orders extends BackEndController
 
     public function update_order()
     {
+        if ($this->admin_role === 'accountant') {
+            show_error('Бухгалтеру запрещено менять порядок заказов.', 403, 'Доступ запрещён');
+        }
         check_if_POST();
 
         try {
@@ -126,6 +152,9 @@ class Orders extends BackEndController
                     $post[$index] = $this->input->post($index, TRUE);
                 }
                 unset($post['operator_admin_id']);
+                if ($this->admin_role === 'accountant') {
+                    unset($post['status']);
+                }
 
                 if (isset($post['status'])) {
                     $post['status'] = strtolower(trim((string) $post['status']));
@@ -222,6 +251,9 @@ class Orders extends BackEndController
 
     public function delete($id = false)
     {
+        if ($this->admin_role === 'accountant') {
+            show_error('Бухгалтеру запрещено удалять заказы.', 403, 'Доступ запрещён');
+        }
         $id = (int)$id;
 
         $item = $this->orders_model->find_first($id);

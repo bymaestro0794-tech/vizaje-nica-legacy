@@ -1448,6 +1448,10 @@ public function checkout()
                 $partnersAnalyticsExpectedRows = count($orderState['rows']);
                 $partnersAnalyticsSavedRows = 0;
                 $partnersAnalyticsAllRowsSaved = true;
+                $hasProductDiscountColumn = $this->db->field_exists(
+                    'product_discount',
+                    'orders_products'
+                );
 
                 foreach ($orderState['rows'] as $row) {
                     $productId =
@@ -1461,6 +1465,9 @@ public function checkout()
 
                     $promoRowDiscount =
                         (float) ceil(max(0, (float) $row['promo_discount']));
+
+                    $productRowDiscount =
+                        (float) ceil(max(0, (float) ($row['product_discount'] ?? 0)));
 
                     $finalRowTotal =
                         (float) ceil(max(0, (float) $row['final_total']));
@@ -1523,6 +1530,12 @@ public function checkout()
                         'total' =>
                             $finalRowTotal,
                     );
+
+                    // Older database installations can keep checkout working
+                    // until the order discount snapshot patch is applied.
+                    if ($hasProductDiscountColumn) {
+                        $product['product_discount'] = $productRowDiscount;
+                    }
 
                     if (
                         !$this->db->insert(

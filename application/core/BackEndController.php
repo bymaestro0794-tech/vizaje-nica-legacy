@@ -25,7 +25,7 @@ class BackEndController extends CI_Controller
 
         $controller = (string) uri(2);
         $operator_controllers = array('orders', 'feedback');
-        $accountant_controllers = array('creator_program', 'creators', 'creator_payouts', 'creator_feedback');
+        $accountant_controllers = array('orders', 'creators', 'creator_payouts');
 
         $allowed = $this->admin_role === 'operator'
             ? $operator_controllers

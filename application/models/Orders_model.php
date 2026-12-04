@@ -94,6 +94,20 @@ class Orders_model extends BaseModel
             $this->db->where('o.isb2b', $filters['isb2b'] === '1' ? 1 : 0);
         }
 
+        $day = isset($filters['day']) && preg_match('/^\d{1,2}$/', (string) $filters['day'])
+            ? (int) $filters['day']
+            : 0;
+        if ($day >= 1 && $day <= 31) {
+            $this->db->where('DAY(o.added) = ' . $day, null, false);
+        }
+
+        $month = isset($filters['month']) && preg_match('/^\d{1,2}$/', (string) $filters['month'])
+            ? (int) $filters['month']
+            : 0;
+        if ($month >= 1 && $month <= 12) {
+            $this->db->where('MONTH(o.added) = ' . $month, null, false);
+        }
+
         if ($role === 'operator' && $view !== 'all') {
             $this->db->group_start();
             $this->db->where('o.operator_admin_id', (int) $adminId);

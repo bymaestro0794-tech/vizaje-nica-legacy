@@ -6,14 +6,10 @@ $nameParts = array_values(array_filter([
     trim((string) ($client_info->surname ?? '')),
 ]));
 $name = implode(' ', $nameParts);
-$avatarId = (int) ($client_info->avatar_id ?? 0);
-$avatarImage = $avatarId >= 1 && $avatarId <= 5
-    ? '/app/img/account/avatars/mascot-' . $avatarId . '.png'
-    : '';
-$initials = '';
-foreach ($nameParts as $part) {
-    $initials .= mb_strtoupper(mb_substr($part, 0, 1));
-}
+$avatarId = (int) ($client_info->avatar_id ?? 1);
+$avatarId = $avatarId >= 1 && $avatarId <= 5 ? $avatarId : 1;
+$avatarImageFiles = [1 => 1, 2 => 2, 3 => 3, 4 => 4, 5 => 5];
+$avatarImage = '/app/img/account/avatars/mascot-' . $avatarImageFiles[$avatarId] . '.png';
 $items = [
     ['?profile', $ro ? 'Profilul meu' : 'Мой профиль', 'profile'],
     ['?orders', $ro ? 'Comenzile mele' : 'Мои заказы', 'orders'],
@@ -31,11 +27,7 @@ $items[] = ['/' . $lclang . '/logout', $ro ? 'Ieșire' : 'Выйти', 'secondar
 <section class="account-dashboard account-hub" aria-labelledby="account-hub-title">
     <div class="account-hub__identity">
         <div class="account-hub__avatar" aria-hidden="true">
-            <?php if ($avatarImage !== '') : ?>
-                <img src="<?= html_escape($avatarImage) ?>" alt="" width="150" height="150">
-            <?php else : ?>
-                <?= html_escape($initials ?: 'VN') ?>
-            <?php endif; ?>
+            <img src="<?= html_escape($avatarImage) ?>" alt="" width="150" height="150">
         </div>
         <div>
             <h1 id="account-hub-title"><?= html_escape($name ?: ($ro ? 'Profil' : 'Профиль')) ?></h1>
@@ -45,13 +37,7 @@ $items[] = ['/' . $lclang . '/logout', $ro ? 'Ieșire' : 'Выйти', 'secondar
             <a class="account-hub__edit" href="?profile" aria-label="<?= $ro ? 'Editează profilul' : 'Редактировать профиль' ?>">
                 <img src="/app/img/account/pencil.svg" alt="" width="21" height="21">
             </a>
-            <button class="account-hub__edit account-hub__avatar-trigger" type="button" data-account-avatar-open aria-haspopup="dialog" aria-controls="account-avatar-picker" aria-label="<?= $ro ? 'Alege avatarul' : 'Выбрать аватар' ?>">
-                <svg viewBox="0 0 24 24" width="21" height="21" fill="none" aria-hidden="true">
-                    <circle cx="9" cy="8" r="3.2" stroke="currentColor" stroke-width="1.6"/>
-                    <path d="M3.5 19c.5-3.1 2.3-4.7 5.5-4.7s5 1.6 5.5 4.7M18 7v8m-4-4h8" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
-                </svg>
-            </button>
-            <a class="account-hub__edit" href="?bonus" aria-label="<?= $ro ? 'Program de bonusuri' : 'Бонусная программа' ?>">
+            <button class="account-hub__edit" type="button" data-account-avatar-open aria-haspopup="dialog" aria-controls="account-avatar-picker" aria-label="<?= $ro ? 'Alege avatarul' : 'Выбрать аватар' ?>">
                 <svg width="22" height="21" fill="none" viewBox="0 0 22 21" aria-hidden="true">
                     <g clip-path="url(#loyalty-rabbit-a)" stroke="currentColor" stroke-width="1.25">
                         <path d="M18.5 13.3c0 3.259-3.358 5.9-7.5 5.9-2.516 0-4.743-.974-6.103-2.47-.88-.966-1.397-2.15-1.397-3.43 0-1.16.426-2.242 1.161-3.155C5.991 8.495 8.333 7.4 11 7.4c4.142 0 7.5 2.642 7.5 5.9Z"/>
@@ -64,7 +50,7 @@ $items[] = ['/' . $lclang . '/logout', $ro ? 'Ieșire' : 'Выйти', 'secondar
                     </g>
                     <defs><clipPath id="loyalty-rabbit-a"><path fill="currentColor" d="M0 0h22v21H0z"/></clipPath></defs>
                 </svg>
-            </a>
+            </button>
         </div>
     </div>
     <nav class="account-hub__nav" aria-label="<?= $ro ? 'Navigare cont' : 'Разделы кабинета' ?>">

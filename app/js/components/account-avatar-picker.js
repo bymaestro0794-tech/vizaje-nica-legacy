@@ -18,6 +18,15 @@
   if (!Number.isInteger(index) || index < 0 || index >= images.length) index = 0;
   let touchStartX = null;
   let ignoreStepClickUntil = 0;
+  let isTransitioning = false;
+  let exitTimer = 0;
+  let enterTimer = 0;
+  const transitionClasses = [
+    'is-leaving-next',
+    'is-leaving-previous',
+    'is-entering-next',
+    'is-entering-previous',
+  ];
 
   const render = () => {
     const previousIndex = (index + images.length - 1) % images.length;
@@ -36,10 +45,29 @@
   };
 
   const move = (direction) => {
-    index = (index + direction + images.length) % images.length;
-    stage.classList.add('is-changing');
-    render();
-    window.setTimeout(() => stage.classList.remove('is-changing'), 180);
+    if (isTransitioning) return;
+    const nextIndex = (index + direction + images.length) % images.length;
+    if (nextIndex === index) return;
+
+    if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      index = nextIndex;
+      render();
+      return;
+    }
+
+    isTransitioning = true;
+    const directionName = direction > 0 ? 'next' : 'previous';
+    stage.classList.add(`is-leaving-${directionName}`);
+    exitTimer = window.setTimeout(() => {
+      index = nextIndex;
+      render();
+      stage.classList.remove(`is-leaving-${directionName}`);
+      stage.classList.add(`is-entering-${directionName}`);
+      enterTimer = window.setTimeout(() => {
+        stage.classList.remove(`is-entering-${directionName}`);
+        isTransitioning = false;
+      }, 260);
+    }, 180);
   };
 
   openButton.addEventListener('click', () => {
@@ -48,11 +76,11 @@
   });
 
   dialog.querySelector('[data-account-avatar-close]')?.addEventListener('click', () => dialog.close());
-  dialog.addEventListener('click', (event) => {
-    if (event.target === dialog) dialog.close();
-  });
-  dialog.querySelector('.account-avatar-picker__content')?.addEventListener('click', (event) => {
-    if (event.target.classList.contains('account-avatar-picker__content')) dialog.close();
+  dialog.addEventListener('close', () => {
+    window.clearTimeout(exitTimer);
+    window.clearTimeout(enterTimer);
+    stage.classList.remove(...transitionClasses);
+    isTransitioning = false;
   });
 
   dialog.querySelectorAll('[data-account-avatar-step]').forEach((button) => {

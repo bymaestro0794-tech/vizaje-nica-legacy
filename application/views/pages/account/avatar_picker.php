@@ -1,8 +1,9 @@
 <?php
 defined('BASEPATH') or exit('No direct script access allowed');
 $ro = $lclang === 'ro';
-$avatarId = (int) ($accountAvatarId ?? 0);
-$startIndex = $avatarId >= 1 && $avatarId <= 5 ? $avatarId - 1 : 0;
+$avatarId = (int) ($accountAvatarId ?? 1);
+$avatarId = $avatarId >= 1 && $avatarId <= 5 ? $avatarId : 1;
+$startIndex = $avatarId - 1;
 $avatarNames = $ro
     ? ['Pisică', 'Mielușel', 'Iepuraș', 'Ursuleț', 'Vulpiță']
     : ['Котик', 'Овечка', 'Кролик', 'Мишка', 'Лисёнок'];
