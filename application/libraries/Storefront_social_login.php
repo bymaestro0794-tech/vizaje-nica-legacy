@@ -7,8 +7,23 @@ class Storefront_social_login
 
     public function __construct()
     {
-        $path = getenv('VIZAJE_SOCIAL_LOGIN_CONFIG') ?: dirname(rtrim(FCPATH, '/\\')) . '/.env.social-login';
-        $this->settings = is_readable($path) ? (parse_ini_file($path, false, INI_SCANNER_RAW) ?: []) : [];
+        $path = getenv('VIZAJE_SOCIAL_LOGIN_CONFIG') ?: '';
+        if ($path === '') {
+            $documentRoot = rtrim(FCPATH, '/\\');
+            $candidates = [
+                dirname($documentRoot) . DIRECTORY_SEPARATOR . '.env.social-login',
+                $documentRoot . DIRECTORY_SEPARATOR . '.env.social-login',
+            ];
+            foreach ($candidates as $candidate) {
+                if (is_readable($candidate)) {
+                    $path = $candidate;
+                    break;
+                }
+            }
+        }
+        $this->settings = $path !== '' && is_readable($path)
+            ? (parse_ini_file($path, false, INI_SCANNER_RAW) ?: [])
+            : [];
     }
 
     public function enabled($provider = 'google')

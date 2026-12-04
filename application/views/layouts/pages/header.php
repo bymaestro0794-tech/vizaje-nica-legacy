@@ -507,13 +507,27 @@ $headerRouletteStateUrl = $headerWheelEligible
                         <?php endif; ?>
                     </a>
 
-                    <a
-                        href="/<?= $lclang ?>/<?= htmlspecialchars($accountUri, ENT_QUOTES, 'UTF-8') ?>?cabinet"
-                        class="header-actions__button header-actions__button--user"
-                        aria-label="<?= $isRomanian ? 'Cont personal' : 'Личный кабинет' ?>"
-                    >
+                    <?php if (!empty($client_info)) : ?>
+                        <a
+                            href="/<?= $lclang ?>/<?= htmlspecialchars($accountUri, ENT_QUOTES, 'UTF-8') ?>?cabinet"
+                            class="header-actions__button header-actions__button--user"
+                            aria-label="<?= $isRomanian ? 'Cont personal' : 'Личный кабинет' ?>"
+                        >
+                    <?php else : ?>
+                        <button
+                            type="button"
+                            class="header-actions__button header-actions__button--user"
+                            data-auth-trigger="login"
+                            data-auth-return-url="/<?= $lclang ?>/<?= htmlspecialchars($accountUri, ENT_QUOTES, 'UTF-8') ?>?cabinet"
+                            aria-label="<?= $isRomanian ? 'Autentificare' : 'Войти в личный кабинет' ?>"
+                        >
+                    <?php endif; ?>
                         <img src="/app/img/icons/header-profile.svg" alt="" width="20" height="20">
-                    </a>
+                    <?php if (!empty($client_info)) : ?>
+                        </a>
+                    <?php else : ?>
+                        </button>
+                    <?php endif; ?>
 
                     <a
                         href="/<?= $lclang ?>/<?= htmlspecialchars($cartUri, ENT_QUOTES, 'UTF-8') ?>"

@@ -96,7 +96,7 @@ $paymentIcons = array(
 						<?php foreach ($group['options'] as list($value, $icon, $title, $description)) : ?>
 							<label class="vn-checkout-payment-option">
 								<input type="radio" name="pay" value="<?= $value ?>"
-									class="vn-checkout-payment-option__input" data-payment-option <?= $value === 2 ? 'checked' : '' ?>>
+									class="vn-checkout-payment-option__input" data-payment-option <?= $value === 3 ? 'checked' : '' ?>>
 								<span class="vn-checkout-payment-option__content<?= $description !== '' ? ' vn-checkout-payment-option__content--detailed' : '' ?>">
 									<span class="vn-checkout-payment-option__check" aria-hidden="true"></span>
 									<span class="vn-checkout-payment-option__body">
