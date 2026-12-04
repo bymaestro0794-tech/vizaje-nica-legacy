@@ -30,9 +30,7 @@ $challenge = $pending['challenge'] ?? null;
 			<input type="hidden" name="token" value="<?= html_escape($pending['token']) ?>">
 			<input type="hidden" name="action" value="link">
 			<?php if ($existing) : ?>
-				<p><?= $tr('Этот номер уже есть у нас. Подтвердите доступ к кабинету, чтобы сохранить заказы и бонусы.', 'Acest număr este deja înregistrat. Confirmați accesul la cont pentru a păstra comenzile și bonusurile.') ?></p>
-				<label for="social-password"><?= $tr('Пароль от личного кабинета', 'Parola contului') ?></label>
-				<input id="social-password" type="password" name="password" autocomplete="current-password">
+				<p><?= $tr('Номер подтверждён по SMS. Привяжите вход к существующему кабинету, чтобы сохранить заказы и бонусы.', 'Numărul a fost confirmat prin SMS. Asociați autentificarea cu contul existent pentru a păstra comenzile și bonusurile.') ?></p>
 			<?php else : ?>
 				<p><?= $tr('Телефон подтверждён. Создайте личный кабинет VIZAJE NICA.', 'Telefonul este confirmat. Creați un cont VIZAJE NICA.') ?></p>
 				<?php if ($pending['identity']['provider'] === 'telegram') : ?>
@@ -60,7 +58,7 @@ $challenge = $pending['challenge'] ?? null;
 			<input type="hidden" name="token" value="<?= html_escape($pending['token']) ?>">
 			<input type="hidden" name="action" value="send">
 			<label for="social-phone"><?= $tr('Телефон', 'Telefon') ?></label>
-			<input id="social-phone" type="tel" name="phone" autocomplete="tel" placeholder="+373 __ ___ ___" value="<?= html_escape($challenge['phone'] ?? '') ?>" maxlength="20" required>
+			<input id="social-phone" type="tel" name="phone" autocomplete="tel" placeholder="+373 __ ___ ___" value="<?= html_escape($pending['provider_phone'] ?? $challenge['phone'] ?? '') ?>" maxlength="20" <?= !empty($pending['provider_phone']) ? 'readonly' : 'required' ?>>
 			<button type="submit"><?= $challenge ? $tr('Отправить код повторно', 'Retrimite codul') : $tr('Получить код', 'Obține codul') ?></button>
 		</form>
 	<?php endif; ?>

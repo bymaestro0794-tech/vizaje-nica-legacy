@@ -908,7 +908,7 @@ class Account extends FrontEndController
             'expires_at' => time() + 900,
         ];
         if (preg_match('/^\+?373([0-9]{8})$/D', $identity['phone'], $matches)) {
-            $_SESSION['social_pending']['verified_phone'] = '+373' . $matches[1];
+            $_SESSION['social_pending']['provider_phone'] = '+373' . $matches[1];
         }
         redirect('/' . $language . '/auth/social/phone');
     }
@@ -922,6 +922,7 @@ class Account extends FrontEndController
     {
         $pending = $_SESSION['social_pending'] ?? null;
         if (!$pending || $pending['expires_at'] <= time()) redirect('/' . $this->lclang . '#login');
+        if (empty($pending['sms_verified'])) unset($pending['verified_phone']);
         $this->output->set_header('Cache-Control: no-store, private');
         $this->output->set_header('X-Robots-Tag: noindex');
         $error = false;
@@ -948,7 +949,7 @@ class Account extends FrontEndController
     private function sendSocialPhoneCode(array &$pending)
     {
         if (!empty($pending['verified_phone'])) return true;
-        $phone = preg_replace('/\s+/', '', (string) $this->input->post('phone'));
+        $phone = $pending['provider_phone'] ?? preg_replace('/\s+/', '', (string) $this->input->post('phone'));
         if (!preg_match('/^(?:\+373)?([0-9]{8})$/D', $phone, $matches)) return true;
         if (time() - ($_SESSION['sms_login_sent_at'] ?? 0) < 60
             || !$this->consumeSmsLoginQuota('ip:' . $this->input->ip_address(), 12, 3600)
@@ -977,6 +978,7 @@ class Account extends FrontEndController
         $code = (string) $this->input->post('code');
         if (!preg_match('/^[0-9]{6}$/D', $code) || !password_verify($code, $challenge['hash'])) return true;
         $pending['verified_phone'] = $challenge['phone'];
+        $pending['sms_verified'] = true;
         unset($pending['challenge']);
         return false;
     }
@@ -993,6 +995,7 @@ class Account extends FrontEndController
 
     private function linkSocialIdentity(array &$pending)
     {
+        if (empty($pending['sms_verified'])) return true;
         $identity = $pending['identity'];
         $phone = $pending['verified_phone'];
         $accounts = $this->socialPhoneAccounts($phone);
@@ -1000,16 +1003,7 @@ class Account extends FrontEndController
         $user = null;
         if ($accounts) {
             if (empty($accounts[0]->active)) return true;
-            $current = $this->data['client_info']->id ?? null;
-            if ((int) $current === (int) $accounts[0]->id) {
-                $user = $this->clients_model->get_client($current);
-            } else {
-                $pending['link_attempts'] = ($pending['link_attempts'] ?? 0) + 1;
-                $password = (string) $this->input->post('password');
-                if ($password === '' || $pending['link_attempts'] > 5
-                    || !$this->consumeSmsLoginQuota('social-password:' . $accounts[0]->id, 10, 3600)) return true;
-                $user = $this->clients_model->login($accounts[0]->phone, sha1($password));
-            }
+            $user = $this->clients_model->get_client($accounts[0]->id);
             if (!$user || (int) $user->id !== (int) $accounts[0]->id || empty($user->active)) return true;
         } else {
             if ($identity['provider'] === 'telegram') {
