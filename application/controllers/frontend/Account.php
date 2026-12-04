@@ -837,6 +837,7 @@ class Account extends FrontEndController
             'lclang' => $this->lclang,
             'providers' => $providers,
             'databaseReady' => $databaseReady,
+            'authError' => preg_replace('/[^a-z0-9_-]/i', '', (string) $this->input->get('auth_error')),
         ]);
     }
 
@@ -882,14 +883,26 @@ class Account extends FrontEndController
         $this->load->library('storefront_social_login');
         $flow = $_SESSION['social_login_flow'] ?? null;
         $state = (string) $this->input->get('state');
-        if (!$flow || $flow['provider'] !== $provider || !hash_equals($flow['state'], $state)) show_error('Invalid sign-in request.', 400);
+        if (!$flow || $flow['provider'] !== $provider || !hash_equals($flow['state'], $state)) {
+            log_message('error', 'Social login callback rejected: provider=' . $provider . ' reason=flow_or_state_invalid');
+            show_error('Invalid sign-in request.', 400);
+        }
         unset($_SESSION['social_login_flow']);
         $language = $flow['language'];
         $code = (string) $this->input->get('code');
-        if ($code === '' || $flow['expires_at'] <= time()) redirect('/' . $language . '/auth/social/test');
+        if ($code === '' || $flow['expires_at'] <= time()) {
+            $reason = $code === '' ? 'authorization_code_missing' : 'flow_expired';
+            $providerError = preg_replace('/[^a-zA-Z0-9_.-]/', '', substr((string) $this->input->get('error'), 0, 80));
+            log_message('error', 'Social login callback rejected: provider=' . $provider . ' reason=' . $reason
+                . ($providerError !== '' ? ' provider_error=' . $providerError : ''));
+            redirect('/' . $language . '/auth/social/test?auth_error=' . rawurlencode($reason));
+        }
         if (!$this->storefront_social_login->enabled($provider) || !$this->socialLoginReady()) show_404();
         $identity = $this->storefront_social_login->identity($code, $flow);
-        if (!$identity) show_error('Sign-in could not be verified. Please try again.', 400);
+        if (!$identity) {
+            log_message('error', 'Social login callback rejected: provider=' . $provider . ' reason=identity_verification_failed');
+            show_error('Sign-in could not be verified. Please try again.', 400);
+        }
 
         $linked = $this->db->get_where('client_social_identities', [
             'provider' => $identity['provider'],
