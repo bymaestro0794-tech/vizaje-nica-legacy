@@ -995,27 +995,31 @@ class Account extends FrontEndController
 
     private function linkSocialIdentity(array &$pending)
     {
-        if (empty($pending['sms_verified'])) return true;
+        $fail = static function ($reason) {
+            log_message('error', 'Social account linking failed: ' . $reason);
+            return true;
+        };
+        if (empty($pending['sms_verified'])) return $fail('sms_not_verified');
         $identity = $pending['identity'];
         $phone = $pending['verified_phone'];
         $accounts = $this->socialPhoneAccounts($phone);
-        if (count($accounts) > 1) return true;
+        if (count($accounts) > 1) return $fail('multiple_accounts_for_phone');
         $user = null;
         if ($accounts) {
-            if (empty($accounts[0]->active)) return true;
+            if (empty($accounts[0]->active)) return $fail('account_inactive');
             $user = $this->clients_model->get_client($accounts[0]->id);
-            if (!$user || (int) $user->id !== (int) $accounts[0]->id || empty($user->active)) return true;
+            if (!$user || (int) $user->id !== (int) $accounts[0]->id || empty($user->active)) return $fail('account_lookup_failed');
         } else {
             if ($identity['provider'] === 'telegram') {
                 $identity['email'] = trim((string) $this->input->post('email'));
                 $pending['contact_email'] = $identity['email'];
             }
             if (strlen($identity['email']) > 254 || !filter_var($identity['email'], FILTER_VALIDATE_EMAIL)
-                || $this->input->post('consent') !== '1') return true;
+                || $this->input->post('consent') !== '1') return $fail('registration_details_invalid');
         }
 
         $lock = 'vn_social_login_link';
-        if ((int) $this->db->query('SELECT GET_LOCK(?, 3) AS acquired', [$lock])->row()->acquired !== 1) return true;
+        if ((int) $this->db->query('SELECT GET_LOCK(?, 3) AS acquired', [$lock])->row()->acquired !== 1) return $fail('link_lock_unavailable');
         $linkedId = null;
         try {
             $this->db->trans_begin();
@@ -1024,12 +1028,14 @@ class Account extends FrontEndController
                 'provider' => $identity['provider'],
                 'provider_subject' => $identity['subject'],
             ])->row();
+            $failureReason = $alreadyLinked ? 'identity_already_linked' : 'account_changed_or_unavailable';
             if (!$alreadyLinked && $user && count($currentAccounts) === 1
                 && (int) $currentAccounts[0]->id === (int) $user->id && !empty($currentAccounts[0]->active)) {
                 $sameProvider = $this->db->get_where('client_social_identities', [
                     'provider' => $identity['provider'], 'client_id' => $user->id,
                 ])->row();
                 if (!$sameProvider) $linkedId = (int) $user->id;
+                else $failureReason = 'account_already_has_provider';
             } elseif (!$alreadyLinked && !$user && !$currentAccounts
                 && !$this->db->where('email', $identity['email'])->count_all_results('clients')) {
                 $created = $this->db->insert('clients', [
@@ -1042,6 +1048,7 @@ class Account extends FrontEndController
                     'password' => sha1(random_bytes(32)),
                 ]);
                 if ($created) $linkedId = (int) $this->db->insert_id();
+                else $failureReason = 'account_insert_failed';
             }
             if (!$linkedId || !$this->db->insert('client_social_identities', [
                 'provider' => $identity['provider'],
@@ -1049,14 +1056,14 @@ class Account extends FrontEndController
                 'client_id' => $linkedId,
             ]) || !$this->db->trans_status()) {
                 $this->db->trans_rollback();
-                return true;
+                return $fail($linkedId ? 'identity_write_failed' : $failureReason);
             }
-            if (!$this->db->trans_commit()) return true;
+            if (!$this->db->trans_commit()) return $fail('commit_failed');
         } finally {
             $this->db->query('SELECT RELEASE_LOCK(?)', [$lock]);
         }
         $user = $this->clients_model->get_client($linkedId);
-        if (!$user) return true;
+        if (!$user) return $fail('linked_account_lookup_failed');
         $this->completeSocialLogin($user, $this->lclang);
         return false;
     }
