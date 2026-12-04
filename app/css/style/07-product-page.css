@@ -383,6 +383,8 @@ a.breacrums__name:hover {
 .product-gallery__stage.is-video-playing .product-gallery__arrow { display: none; }
 
 .product-gallery__viewport {
+	position: relative;
+	overflow: hidden;
 	display: flex;
 	align-items: center;
 	justify-content: center;
@@ -412,9 +414,25 @@ a.breacrums__name:hover {
 		transform 350ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-.product-gallery__image--changing {
-	opacity: 0;
-	transform: scale(0.985);
+.product-gallery__image--transitioning {
+	visibility: hidden;
+}
+
+.product-gallery__motion-layer {
+	position: absolute;
+	inset: 0;
+	box-sizing: border-box;
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	overflow: hidden;
+	padding: inherit;
+	mix-blend-mode: multiply;
+	pointer-events: none;
+}
+
+.product-gallery__motion-layer .product-gallery__image {
+	mix-blend-mode: normal;
 }
 
 @media (hover: hover) {

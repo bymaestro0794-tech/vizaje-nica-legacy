@@ -203,6 +203,7 @@ $notificationPriceText =
     class="main-catalog__product product b2c-product-card
         <?= $useCatalogEditorialCardStyle ? 'product--editorial-card' : '' ?>
         <?= $useWishlistProductCardStyle ? 'product--wishlist-editorial' : '' ?>
+        <?= !empty($is_account_favorite_card) ? 'product--account-favorite' : '' ?>
         <?= $isHeaderSearchProductCard ? 'product--header-search-card' : '' ?>
         <?= $isLiked ? '_liked' : '' ?>
         <?= !$isInStock ? 'stock_off' : '' ?>"
@@ -230,6 +231,13 @@ $notificationPriceText =
     ) ?>"
 >
     <div class="product__head head-product<?= !$isB2B && $salePercent > 0 ? ' head-product--has-discount-badge' : '' ?>">
+    <?php if (!empty($is_account_favorite_card)) : ?>
+        <button type="button" class="product__account-heart actions-info-card__like <?= $isLiked ? '_liked' : '' ?>"
+            data-product-id="<?= $productId ?>" aria-pressed="<?= $isLiked ? 'true' : 'false' ?>"
+            aria-label="<?= $lclang === 'ro' ? 'Favorite' : 'Избранное' ?>">
+            <img src="/app/img/account/heart.svg" width="18" height="16" alt="">
+        </button>
+    <?php endif; ?>
     <?php if (!$isB2B && $salePercent > 0) : ?>
         <span class="head-product__discount-badge"><?= $salePercent ?>%</span>
     <?php endif; ?>

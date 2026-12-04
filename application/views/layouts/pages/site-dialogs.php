@@ -6,7 +6,7 @@ foreach ((array) $site_dialogs as $siteDialog) :
 	if ($dialogId < 1) continue;
 	$imageName = basename((string) ($siteDialog['image'] ?? ''));
 ?>
-<div class="site-dialog" data-site-dialog="<?= $dialogId ?>" data-delay-ms="<?= (int) ($siteDialog['delay_ms'] ?? 45000) ?>" data-priority="<?= (int) ($siteDialog['priority'] ?? 0) ?>" aria-hidden="true" inert>
+<div class="site-dialog" data-vn-modal-content data-site-dialog="<?= $dialogId ?>" data-delay-ms="<?= (int) ($siteDialog['delay_ms'] ?? 45000) ?>" data-priority="<?= (int) ($siteDialog['priority'] ?? 0) ?>" aria-hidden="true" inert hidden>
 	<button type="button" class="site-dialog__backdrop" data-site-dialog-close aria-label="<?= $lclang === 'ro' ? 'Închide' : 'Закрыть' ?>"></button>
 	<section class="site-dialog__panel<?= $imageName === '' ? ' site-dialog__panel--text-only' : '' ?>" role="dialog" aria-modal="true" aria-labelledby="site-dialog-title-<?= $dialogId ?>" tabindex="-1">
 		<button type="button" class="site-dialog__close" data-site-dialog-close aria-label="<?= $lclang === 'ro' ? 'Închide' : 'Закрыть' ?>">×</button>

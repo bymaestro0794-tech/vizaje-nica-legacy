@@ -14,12 +14,9 @@ const initHero = hero => {
 	const previousButton = hero.querySelector('[data-hero-previous]')
 	const nextButton = hero.querySelector('[data-hero-next]')
 	const cursor = hero.querySelector('[data-hero-cursor]')
-	const current = hero.querySelector('[data-hero-current]')
-	const total = hero.querySelector('[data-hero-total]')
-	const progress = hero.querySelector('[data-hero-progress]')
 
 	const delay = Number(hero.dataset.heroDuration) || 7000
-	const transitionDuration = Number(hero.dataset.heroTransitionDuration) || 760
+	const transitionDuration = Number(hero.dataset.heroTransitionDuration) || 900
 
 	const hasFinePointer = window.matchMedia(
 		'(hover: hover) and (pointer: fine)'
@@ -31,17 +28,18 @@ const initHero = hero => {
 
 	let activeIndex = 0
 	let autoplayTimer = null
-	let progressFrame = null
-	let transitionTimer = null
+	const dots = [...hero.querySelectorAll('[data-hero-dot]')]
+	const dotsTrack = hero.querySelector('[data-hero-dots-track]')
 
-	let isVisible = true
+	let isVisible = !('IntersectionObserver' in window)
+	let isHovered = false
 	let isAnimating = false
 
+	let swipePointer = null
 	let startX = 0
 	let startY = 0
 	let suppressClick = false
 
-	const formatNumber = number => String(number).padStart(2, '0')
 
 	const normalizeIndex = index => (index + slides.length) % slides.length
 
@@ -63,116 +61,121 @@ const initHero = hero => {
 			}
 		})
 
-		if (current) {
-			current.textContent = formatNumber(activeIndex + 1)
-		}
 
-		if (total) {
-			total.textContent = formatNumber(slides.length)
-		}
+		updateDots(activeIndex)
 
 		const theme = slides[activeIndex].dataset.cursorTheme || 'light'
-
-		hero.dataset.progressTheme = theme
-
-		if (cursor) {
-			cursor.dataset.theme = theme
-		}
+		if (cursor) cursor.dataset.theme = theme
 	}
 
-	const setProgress = value => {
-		if (progress) {
-			progress.style.transform = `scaleX(${value})`
+	const updateDots = (slideIndex, motion) => {
+		if (dotsTrack) {
+			const visibleCount = Math.min(6, dots.length)
+			const beforeActive = Math.floor((visibleCount - 1) / 2)
+			const first = normalizeIndex(slideIndex - beforeActive)
+			dotsTrack.parentElement.style.setProperty('--hero-dot-count', visibleCount)
+			dotsTrack.parentElement.style.setProperty('--hero-dots-before-active', beforeActive)
+			dots.forEach((dot, index) => {
+				const order = normalizeIndex(index - first)
+				const isActive = index === slideIndex
+				dot.hidden = order >= visibleCount
+				dot.style.order = order
+				dot.setAttribute('aria-current', String(isActive))
+			})
+			if (motion) {
+				const step = dots[0].offsetWidth
+				dotsTrack.animate(
+					[{ transform: `translateX(${step}px)` }, { transform: 'translateX(0)' }],
+					motion
+				)
+			}
 		}
+		hero.dataset.dotTheme = slides[slideIndex].dataset.cursorTheme || 'light'
 	}
 
 	const stopAutoplay = () => {
 		clearTimeout(autoplayTimer)
-		cancelAnimationFrame(progressFrame)
 
 		autoplayTimer = null
-		progressFrame = null
 	}
 
 	const canAutoplay = () =>
 		slides.length > 1 &&
 		isVisible &&
 		!document.hidden &&
+		!isAnimating &&
+		!isHovered &&
+		!hero.contains(document.activeElement) &&
 		!reducedMotion &&
 		!hero.querySelector('[data-hero-video-player]:not([hidden])')
 
 	const startAutoplay = () => {
 		stopAutoplay()
-		setProgress(0)
 
 		if (!canAutoplay()) {
 			return
 		}
 
-		const startedAt = performance.now()
-
-		const animateProgress = time => {
-			const value = Math.min((time - startedAt) / delay, 1)
-
-			setProgress(value)
-
-			if (value < 1 && canAutoplay()) {
-				progressFrame = requestAnimationFrame(animateProgress)
-			}
-		}
-
-		progressFrame = requestAnimationFrame(animateProgress)
-
 		autoplayTimer = setTimeout(() => {
-			showSlide(activeIndex + 1, false)
-			startAutoplay()
+			if (canAutoplay()) showSlide(activeIndex + 1)
 		}, delay)
 	}
 
-	const showSlide = (index, restart = true) => {
-		if (isAnimating || slides.length < 2) {
-			return
-		}
+	const showSlide = index => {
+		if (isAnimating || slides.length < 2) return
 
 		const nextIndex = normalizeIndex(index)
-
-		if (nextIndex === activeIndex) {
-			return
-		}
+		if (nextIndex === activeIndex) return
 
 		const outgoing = slides[activeIndex]
 		const incoming = slides[nextIndex]
+		const direction = Math.sign(index - activeIndex)
 
+		stopAutoplay()
 		resetHeroVideo(outgoing, false)
 
-		isAnimating = true
-		activeIndex = nextIndex
-
-		clearTimeout(transitionTimer)
-
-		outgoing.classList.remove('is-active')
-		outgoing.classList.add('is-leaving')
-
-		incoming.classList.remove('is-leaving')
-		incoming.classList.add('is-active')
-
-		updateSlide()
-
 		const finish = () => {
+			activeIndex = nextIndex
+			updateSlide()
 			outgoing.classList.remove('is-leaving')
+			incoming.classList.remove('is-entering')
 			isAnimating = false
-		}
-
-		if (reducedMotion) {
-			finish()
-		} else {
-			transitionTimer = setTimeout(finish, transitionDuration)
-		}
-
-		if (restart) {
 			startAutoplay()
 		}
+
+		if (reducedMotion || typeof incoming.animate !== 'function') {
+			finish()
+			return
+		}
+
+		isAnimating = true
+		outgoing.classList.add('is-leaving')
+		incoming.classList.add('is-entering')
+
+		const options = {
+			duration: transitionDuration,
+			easing: 'cubic-bezier(0.6, 0.08, 0.02, 0.99)',
+			fill: 'both'
+		}
+		updateDots(nextIndex, { duration: options.duration, easing: options.easing })
+		const slideBy = (element, from, to) => element?.animate(
+			[{ transform: `translateX(${from}%)` }, { transform: `translateX(${to}%)` }],
+			options
+		)
+		const entrance = slideBy(incoming, direction * 100, 0)
+		const animations = [
+			entrance,
+			slideBy(outgoing, 0, -direction * 100),
+			slideBy(incoming.querySelector('.home-hero__picture'), -direction * 50, 0),
+			slideBy(outgoing.querySelector('.home-hero__picture'), 0, direction * 50)
+		]
+		const complete = () => {
+			finish()
+			animations.forEach(animation => animation?.cancel())
+		}
+		entrance.finished.then(complete, complete)
 	}
+
 
 	const resetHeroVideo = (slide, resumeAutoplay = true) => {
 		const player = slide?.querySelector('[data-hero-video-player]')
@@ -246,6 +249,25 @@ const initHero = hero => {
 		showNext()
 	})
 
+	dots.forEach((dot, index) => {
+		dot.addEventListener('click', () => showSlide(index))
+	})
+
+	if (hasFinePointer) {
+		hero.addEventListener('mouseenter', () => {
+			isHovered = true
+			stopAutoplay()
+		})
+		hero.addEventListener('mouseleave', () => {
+			isHovered = false
+			startAutoplay()
+		})
+	}
+	hero.addEventListener('focusin', stopAutoplay)
+	hero.addEventListener('focusout', event => {
+		if (!hero.contains(event.relatedTarget)) requestAnimationFrame(startAutoplay)
+	})
+
 	hero.addEventListener('keydown', event => {
 		if (event.key === 'ArrowLeft') {
 			event.preventDefault()
@@ -301,9 +323,13 @@ const initHero = hero => {
 			const leftBoundary = rect.width * 0.32
 			const rightBoundary = rect.width * 0.68
 
-			if (x > leftBoundary && x < rightBoundary) {
+			if (event.target.closest('[data-hero-previous], [data-hero-next]')) return
+
+			if (x > leftBoundary && x < rightBoundary && event.target.closest('[data-hero-link]')) {
 				moveCursor(event, 'link')
 				cursor.classList.add('is-visible')
+			} else {
+				cursor.classList.remove('is-visible', 'is-link')
 			}
 		})
 
@@ -318,11 +344,14 @@ const initHero = hero => {
 			return
 		}
 
+		swipePointer = event.pointerId
 		startX = event.clientX
 		startY = event.clientY
 	})
 
 	viewport.addEventListener('pointerup', event => {
+		if (swipePointer !== event.pointerId) return
+		swipePointer = null
 		const deltaX = event.clientX - startX
 		const deltaY = event.clientY - startY
 
@@ -360,6 +389,8 @@ const initHero = hero => {
 		true
 	)
 
+	viewport.addEventListener('pointercancel', () => { swipePointer = null })
+
 	document.addEventListener('visibilitychange', () => {
 		if (document.hidden) {
 			stopAutoplay()
@@ -395,9 +426,6 @@ const initHero = hero => {
 
 	updateSlide()
 
-	if (slides.length === 1) {
-		setProgress(1)
-	}
 }
 
 document.querySelectorAll('[data-home-hero]').forEach(hero => {

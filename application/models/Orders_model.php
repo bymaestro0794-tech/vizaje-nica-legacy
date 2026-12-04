@@ -24,6 +24,14 @@ class Orders_model extends BaseModel
             $commissionSelect = $commissionFields
                 ? ', o.creator_commission_percent, o.creator_commission_amount'
                 : ', 0 AS creator_commission_percent, 0 AS creator_commission_amount';
+            if ($this->db->field_exists('promo_creator_client_id', 'orders')) {
+                $promo = $this->db->query(
+                    "SELECT c.name, c.surname, CONCAT('Promo: ', o.promo_code) AS label, '' AS locale, 'promo' AS link_type"
+                    . $commissionSelect . ' FROM orders o JOIN clients c ON c.id = o.promo_creator_client_id WHERE o.id = ?',
+                    array((int) $orderId)
+                )->row_array();
+                if ($promo) return $promo;
+            }
             return $this->db->query(
                 'SELECT c.name, c.surname, l.label, l.locale, l.link_type'
                 . $commissionSelect
@@ -213,9 +221,28 @@ class Orders_model extends BaseModel
     }
 
     public function get_client_orders($client_id,$lang){
-        $orders = $this->db->select('id,order_id,client_id,total,delivery,added,delivery_price,status,bonus_plus')->where('client_id', $client_id)->order_by('id DESC')->get($this->tblname)->result();
+        $orders = $this->db->select('id,order_id,client_id,total,delivery,stores,address,added,delivery_price,status,bonus_plus,bonus_minus')->where('client_id', $client_id)->order_by('id DESC')->get($this->tblname)->result();
         if (!empty($orders)){
+            $storeIds = array();
+            foreach ($orders as $order) {
+                $storeId = (int) ($order->stores ?? 0);
+                if ($storeId > 0) $storeIds[$storeId] = $storeId;
+            }
+
+            $storeTitles = array();
+            if (!empty($storeIds)) {
+                $storeRows = $this->db
+                    ->select('id, title' . $lang . ' AS title')
+                    ->where_in('id', array_values($storeIds))
+                    ->get('stores')
+                    ->result();
+                foreach ($storeRows as $storeRow) {
+                    $storeTitles[(int) $storeRow->id] = (string) $storeRow->title;
+                }
+            }
+
             foreach ($orders as $order){
+                $order->store_title = $storeTitles[(int) ($order->stores ?? 0)] ?? '';
                 $order->products = $this->orderProducts($order->id,$lang);
             }
         }

@@ -34,7 +34,8 @@
 		isVisible(document.querySelector('.cookie_on')) ||
 		isVisible(document.querySelector('.cookie-panel.is-open'))
 	)
-	const dialogIsOpen = () => Array.from(document.querySelectorAll('[aria-modal="true"], dialog[open]')).some(isVisible)
+	const dialogIsOpen = () => Boolean(window.VNModal?.isOpen())
+		|| Array.from(document.querySelectorAll('[aria-modal="true"], dialog[open]')).some(isVisible)
 	const dismissalKey = id => `vn_site_dialog_dismissed_until_${String(id).replace(/[^a-zA-Z0-9_-]/g, '_')}`
 
 	const isDismissed = id => {

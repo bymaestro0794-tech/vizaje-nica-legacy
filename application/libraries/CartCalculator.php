@@ -1271,22 +1271,6 @@ class CartCalculator
 
         /*
         |--------------------------------------------------------------------------
-        | Auth
-        |--------------------------------------------------------------------------
-        */
-
-        if (empty($client)) {
-            $state['code'] =
-                $promoCode;
-
-            $state['reason'] =
-                'PROMO_NOT_AUTHENTICATED';
-
-            return $state;
-        }
-
-        /*
-        |--------------------------------------------------------------------------
         | Promo
         |--------------------------------------------------------------------------
         */
@@ -1302,6 +1286,14 @@ class CartCalculator
             $state['reason'] =
                 'PROMO_NOT_FOUND';
 
+            return $state;
+        }
+
+        $requiresLogin = !isset($promo->requires_login) || !empty($promo->requires_login)
+            || !empty($promo->first_order_only) || $promo->per_user_limit !== null
+            || strtoupper(trim((string) $promo->code)) === 'WELCOME18';
+        if ($requiresLogin && empty($client->id)) {
+            $state['reason'] = 'PROMO_NOT_AUTHENTICATED';
             return $state;
         }
 
@@ -1455,6 +1447,12 @@ class CartCalculator
 
         $promo =
             $state['promo'];
+
+        if (!empty($promo->first_order_only)
+            && $this->CI->promocodes_model->countClientWelcomeOfferBlockingOrders($client->id) > 0) {
+            $state['reason'] = 'PROMO_ALREADY_USED';
+            return $this->removeInternalPromo($state);
+        }
 
         if (
             strtoupper(trim((string) $promo->code)) === 'WELCOME18'

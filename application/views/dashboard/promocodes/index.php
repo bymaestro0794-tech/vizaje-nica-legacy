@@ -300,6 +300,8 @@ defined('BASEPATH') or exit('No direct script access allowed');
                                             </td>
                                         </tr>
 
+                                        <?php $this->load->view('dashboard/promocodes/audience', array('audience_promo' => null)); ?>
+
                                         <!-- Per user -->
 
                                         <tr>
@@ -314,7 +316,8 @@ defined('BASEPATH') or exit('No direct script access allowed');
                                                     class="form-control"
                                                     min="1"
                                                     step="1"
-                                                    value="1"
+                                                    value="<?= empty($promo_audience_supported) ? '1' : '' ?>"
+                                                    placeholder="Без ограничений"
                                                 >
                                             </td>
                                         </tr>

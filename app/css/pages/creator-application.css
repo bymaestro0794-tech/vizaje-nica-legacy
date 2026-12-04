@@ -1,0 +1,813 @@
+body.creator-application-page {
+    min-width: 320px;
+    margin: 0;
+    background: #fff;
+    color: #111;
+    font-family: Geist, Arial, sans-serif;
+}
+
+body.creator-application-page .wrapper {
+    width: 100%;
+    max-width: none;
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+}
+
+body.creator-application-page .app-loader,
+body.creator-application-page .chat-widget,
+body.creator-application-page .creator-link-widget,
+body.creator-application-page .site-feedback,
+body.creator-application-page .notification,
+body.creator-application-page .select_variation {
+    display: none !important;
+}
+
+.creator-application__topbar {
+    height: 55px;
+    border-bottom: 1px solid #e7e7e7;
+    background: #fff;
+}
+
+.creator-application__topbar-inner {
+    position: relative;
+    display: flex;
+    align-items: center;
+    box-sizing: border-box;
+    width: min(100%, 1440px);
+    height: 55px;
+    margin: 0 auto;
+    padding: 0 128px 0 7px;
+}
+
+.creator-application__topbar a {
+    color: #111;
+    text-decoration: none;
+}
+
+.creator-application__back,
+.creator-application__language,
+.creator-application__close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 40px;
+}
+
+.creator-application__back {
+    gap: 8px;
+    font-size: 15px;
+    font-weight: 400;
+}
+
+.creator-application__back img {
+    display: block;
+    width: 24px;
+    height: 24px;
+}
+
+.creator-application__language {
+    position: absolute;
+    left: 128px;
+    gap: 7px;
+    box-sizing: border-box;
+    min-width: 65px;
+    height: 32px;
+    padding: 0 10px;
+    border: 1px solid #111;
+    border-radius: 18px;
+    font-size: 13px;
+    font-weight: 500;
+}
+
+.creator-application__language img {
+    display: block;
+    width: 17px;
+    height: 17px;
+}
+
+.creator-application__close {
+    position: absolute;
+    right: 128px;
+    top: 7px;
+    width: 40px;
+    height: 40px;
+}
+
+.creator-application__close img {
+    display: block;
+    width: 20px;
+    height: 20px;
+}
+
+.creator-application {
+    box-sizing: border-box;
+    width: min(840px, calc(100% - 40px));
+    margin: 0 auto;
+    padding: 96px 0 54px;
+    color: #111;
+    font-family: Geist, Arial, sans-serif;
+}
+
+.creator-application h1,
+.creator-application h2,
+.creator-application p,
+.creator-application fieldset,
+.creator-application legend {
+    margin: 0;
+    padding: 0;
+    border: 0;
+}
+
+.creator-application__intro h1 {
+    font-size: 47px;
+    font-weight: 500;
+    line-height: 1.2;
+    letter-spacing: -1.25px;
+}
+
+.creator-application__intro p {
+    margin-top: 14px;
+    color: #777;
+    font-size: 16px;
+    font-weight: 400;
+    line-height: 24px;
+}
+
+.creator-application__identity {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    box-sizing: border-box;
+    min-height: 133px;
+    margin-top: 42px;
+    padding: 20px 24px;
+    background: #f7f7f7;
+    line-height: 22px;
+}
+
+.creator-application__identity strong {
+    margin-bottom: 4px;
+    font-size: 17px;
+    font-weight: 500;
+}
+
+.creator-application__identity span {
+    color: #777;
+    font-size: 15px;
+    font-weight: 400;
+}
+
+.creator-application__error {
+    margin: 18px 0 0 !important;
+    padding: 12px 14px;
+    background: #fff1f0;
+    color: #9f1c14 !important;
+    font-size: 14px;
+    line-height: 20px;
+}
+
+.creator-application form {
+    margin: 0;
+}
+
+.creator-application__personal {
+    margin-top: 52px;
+}
+
+.creator-application__personal h2,
+.creator-application__social-section h2 {
+    font-size: 24px;
+    font-weight: 500;
+    line-height: 30px;
+}
+
+.creator-application__profile {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 24px;
+    margin-top: 26px;
+}
+
+.creator-application__field {
+    min-width: 0;
+}
+
+.creator-application__field > label,
+.creator-application__group-title {
+    display: block;
+    margin: 0 0 12px;
+    color: #111;
+    font-size: 15px;
+    font-weight: 400;
+    line-height: 19px;
+}
+
+.creator-application__required {
+    color: #111;
+}
+
+.creator-application__field input,
+.creator-application__field textarea,
+.creator-application .creator-application__select-trigger {
+    box-sizing: border-box;
+    width: 100%;
+    border: 1px solid transparent;
+    border-radius: 0;
+    background: #f5f5f5;
+    color: #111;
+    font-family: inherit;
+    font-size: 16px;
+    font-weight: 400;
+}
+
+.creator-application__field input {
+    height: 62px;
+    padding: 0 16px;
+}
+
+.creator-application__field input[type="date"] {
+    color-scheme: light;
+}
+
+.creator-application__field input:focus,
+.creator-application__field textarea:focus,
+.creator-application .creator-application__select-trigger:focus-visible {
+    border-color: #111;
+    outline: 0;
+}
+
+.creator-application__social-section {
+    margin-top: 57px;
+}
+
+.creator-application__socials {
+    display: grid;
+    gap: 17px;
+    margin-top: 36px;
+}
+
+.creator-application__social-row {
+    min-width: 0;
+    min-height: 83px;
+}
+
+.creator-application__social-field label {
+    display: block;
+    margin: 0 0 3px;
+    color: #111;
+    font-size: 16px;
+    font-weight: 400;
+    line-height: 21px;
+}
+
+.creator-application__social-field input {
+    box-sizing: border-box;
+    width: 100%;
+    height: 43px;
+    padding: 0;
+    border: 0;
+    border-bottom: 1px solid #c6c6c6;
+    border-radius: 0;
+    background: transparent;
+    color: #111;
+    font: inherit;
+    font-size: 16px;
+    outline: 0;
+}
+
+.creator-application__social-field input:focus {
+    border-bottom-color: #111;
+}
+
+.creator-application__social-field input::placeholder,
+.creator-application__field textarea::placeholder {
+    color: #777;
+    opacity: 1;
+}
+
+.creator-application__audience {
+    margin-top: 47px;
+}
+
+.creator-application__select {
+    position: relative;
+    width: 100%;
+}
+
+.creator-application__select.is-enhanced .creator-application__native-select {
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    min-height: 0 !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+    border: 0 !important;
+    opacity: 0 !important;
+    pointer-events: none !important;
+}
+
+.creator-application .creator-application__select-trigger {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 62px;
+    min-height: 62px;
+    padding: 0 16px;
+    text-align: left;
+    cursor: pointer;
+}
+
+.creator-application .creator-application__select-trigger::after {
+    display: block;
+    flex: 0 0 20px;
+    width: 20px;
+    height: 20px;
+    background: url("../../img/creator-application/chevron-down.svg") center/20px 20px no-repeat;
+    content: "";
+}
+
+.creator-application__select-trigger.is-placeholder {
+    color: #777;
+}
+
+.creator-application__select.has-error .creator-application__select-trigger {
+    border-color: #b42318;
+}
+
+.creator-application__select-menu {
+    position: absolute;
+    z-index: 30;
+    top: calc(100% + 6px);
+    left: 0;
+    box-sizing: border-box;
+    width: 100%;
+    max-height: min(324px, 60vh);
+    overflow-y: auto;
+    padding: 5px 0;
+    border: 1px solid #e7e7e7;
+    background: #fff;
+    box-shadow: 0 8px 18px rgba(0, 0, 0, .08);
+}
+
+.creator-application .creator-application__select-option {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    box-sizing: border-box;
+    width: 100%;
+    height: 52px;
+    min-height: 52px;
+    padding: 0 16px;
+    border: 0;
+    border-radius: 0;
+    background: #fff;
+    color: #111;
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 400;
+    text-align: left;
+    cursor: pointer;
+}
+
+.creator-application .creator-application__select-option:hover,
+.creator-application .creator-application__select-option:focus-visible,
+.creator-application .creator-application__select-option[aria-selected="true"] {
+    outline: 0;
+    background: #f5f5f5;
+}
+
+.creator-application__select--sex .creator-application__select-menu {
+    padding: 2px 0;
+}
+
+.creator-application__select--sex .creator-application__select-option:first-child {
+    height: 58px;
+}
+
+.creator-application__select--sex .creator-application__select-option[aria-selected="true"]::after {
+    display: block;
+    flex: 0 0 18px;
+    width: 18px;
+    height: 18px;
+    background: url("../../img/creator-application/selected-check.svg") center/18px 18px no-repeat;
+    content: "";
+}
+
+.creator-application__hint {
+    margin: 16px 0 48px !important;
+    color: #777;
+    font-size: 13px;
+    font-weight: 400;
+    line-height: 19px;
+}
+
+.creator-application__hint.is-error {
+    color: #b42318;
+}
+
+.creator-application__format {
+    margin: 0 0 51px;
+    padding: 0;
+    border: 0;
+}
+
+.creator-application__format legend {
+    margin: 0 0 27px;
+    padding: 0;
+    color: #111;
+    font-size: 16px;
+    font-weight: 400;
+    line-height: 20px;
+}
+
+.creator-application__radio-list {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 20px 36px;
+}
+
+.creator-application__radio {
+    display: inline-flex !important;
+    align-items: center;
+    gap: 12px;
+    margin: 0 !important;
+    color: #111;
+    font-size: 15px !important;
+    font-weight: 400 !important;
+    line-height: 22px;
+    white-space: nowrap;
+}
+
+.creator-application__radio input {
+    appearance: none !important;
+    -webkit-appearance: none !important;
+    box-sizing: border-box;
+    flex: 0 0 22px;
+    width: 22px;
+    height: 22px;
+    min-height: 22px;
+    margin: 0;
+    border: 1px solid #111 !important;
+    border-radius: 50%;
+    background: #fff !important;
+    cursor: pointer;
+}
+
+.creator-application__radio input:checked {
+    background: radial-gradient(circle at center, #111 0 5px, #fff 5.5px) !important;
+}
+
+.creator-application__description-field,
+.creator-application__reason-field {
+    margin: 0;
+}
+
+.creator-application__description-field > label,
+.creator-application__reason-field > label {
+    margin-bottom: 19px;
+    font-size: 16px;
+    line-height: 20px;
+}
+
+.creator-application__description-field > label {
+    margin-top: 12px;
+}
+
+.creator-application__field textarea {
+    display: block;
+    min-height: 144px;
+    padding: 14px 16px;
+    resize: vertical;
+    line-height: 1.5;
+}
+
+.creator-application__description-field {
+    margin-bottom: 42px;
+}
+
+.creator-application__reason-field {
+    margin-bottom: 66px;
+}
+
+.creator-application__consent {
+    display: flex !important;
+    align-items: flex-start;
+    gap: 16px;
+    margin: 0 !important;
+    color: #111;
+    font-size: 15px !important;
+    font-weight: 400 !important;
+    line-height: 25px;
+}
+
+.creator-application__consent input {
+    appearance: none !important;
+    -webkit-appearance: none !important;
+    box-sizing: border-box;
+    flex: 0 0 22px;
+    width: 22px;
+    height: 22px;
+    min-height: 22px;
+    margin: 1px 0 0;
+    border: 1px solid #111 !important;
+    border-radius: 0;
+    background: #fff !important;
+    cursor: pointer;
+}
+
+.creator-application__consent input:checked {
+    background: #111 url("../../img/icons/check.svg") center/14px 10px no-repeat !important;
+}
+
+.creator-application__consent input:focus-visible {
+    outline: 2px solid #777;
+    outline-offset: 3px;
+}
+
+.creator-application__consent a {
+    color: #111;
+    text-decoration: underline;
+}
+
+.creator-application__actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 18px;
+    margin-top: 100px;
+}
+
+.creator-application__actions a {
+    color: #111;
+    font-size: 15px;
+    line-height: 20px;
+    text-decoration: underline;
+}
+
+.creator-application .creator-application__actions button {
+    box-sizing: border-box;
+    width: 235px;
+    height: 56px;
+    min-height: 56px;
+    padding: 0 24px;
+    border: 0;
+    border-radius: 999px;
+    background: #111;
+    color: #fff;
+    font-family: inherit;
+    font-size: 15px;
+    font-weight: 500;
+    cursor: pointer;
+}
+
+.creator-application .creator-application__actions button:hover {
+    background: #333;
+}
+
+@media (max-width: 767px) {
+    .creator-application__topbar-inner {
+        padding: 0 20px;
+    }
+
+    .creator-application__back {
+        gap: 5px;
+        font-size: 14px;
+    }
+
+    .creator-application__back img {
+        width: 20px;
+        height: 20px;
+    }
+
+    .creator-application__language {
+        left: 128px;
+        min-width: 60px;
+        height: 30px;
+        padding: 0 8px;
+    }
+
+    .creator-application__close {
+        right: 16px;
+        top: 7px;
+    }
+
+    .creator-application {
+        width: calc(100% - 40px);
+        padding: 50px 0 30px;
+    }
+
+    .creator-application__intro h1 {
+        font-size: 32px;
+        line-height: 39px;
+        letter-spacing: -.7px;
+    }
+
+    .creator-application__intro p {
+        margin-top: 18px;
+        font-size: 14px;
+        line-height: 21px;
+    }
+
+    .creator-application__identity {
+        min-height: 129px;
+        margin-top: 56px;
+        padding: 18px 20px;
+        line-height: 21px;
+    }
+
+    .creator-application__identity strong {
+        font-size: 16px;
+    }
+
+    .creator-application__identity span {
+        font-size: 14px;
+    }
+
+    .creator-application__personal {
+        margin-top: 40px;
+    }
+
+    .creator-application__personal h2,
+    .creator-application__social-section h2 {
+        font-size: 23px;
+        line-height: 29px;
+    }
+
+    .creator-application__profile {
+        grid-template-columns: minmax(0, 1fr);
+        gap: 16px;
+        margin-top: 22px;
+    }
+
+    .creator-application__field > label {
+        margin-bottom: 14px;
+        font-size: 14px;
+        line-height: 18px;
+    }
+
+    .creator-application__field input,
+    .creator-application .creator-application__select-trigger {
+        height: 58px;
+        min-height: 58px;
+        font-size: 15px;
+    }
+
+    .creator-application__field input {
+        padding: 0 14px;
+    }
+
+    .creator-application__social-section {
+        margin-top: 57px;
+    }
+
+    .creator-application__socials {
+        gap: 14px;
+        margin-top: 30px;
+    }
+
+    .creator-application__social-row {
+        min-height: 80px;
+    }
+
+    .creator-application__social-field label {
+        margin-bottom: 3px;
+        font-size: 16px;
+        line-height: 21px;
+    }
+
+    .creator-application__social-field input {
+        height: 42px;
+        font-size: 16px;
+    }
+
+    .creator-application__audience {
+        margin-top: 34px;
+    }
+
+    .creator-application__audience > label {
+        margin-bottom: 17px;
+    }
+
+    .creator-application .creator-application__select-trigger {
+        padding: 0 14px;
+    }
+
+    .creator-application__select-menu {
+        max-height: min(304px, 60vh);
+        padding: 4px 0;
+    }
+
+    .creator-application .creator-application__select-option {
+        height: 49px;
+        min-height: 49px;
+        padding: 0 14px;
+        font-size: 14px;
+    }
+
+    .creator-application__select--sex .creator-application__select-menu {
+        padding: 2px 0;
+    }
+
+    .creator-application__select--sex .creator-application__select-option:first-child {
+        height: 53px;
+    }
+
+    .creator-application__hint {
+        margin: 19px 0 49px !important;
+        font-size: 12px;
+        line-height: 19px;
+    }
+
+    .creator-application__format {
+        margin-bottom: 44px;
+    }
+
+    .creator-application__format legend {
+        margin-bottom: 24px;
+        font-size: 16px;
+        line-height: 20px;
+    }
+
+    .creator-application__radio-list {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 22px;
+    }
+
+    .creator-application__radio {
+        gap: 12px;
+        min-height: 22px;
+        font-size: 15px !important;
+    }
+
+    .creator-application__description-field > label,
+    .creator-application__reason-field > label {
+        margin-bottom: 38px;
+        font-size: 16px;
+        line-height: 20px;
+    }
+
+    .creator-application__description-field > label {
+        margin-top: 35px;
+        margin-bottom: 18px;
+    }
+
+    .creator-application__reason-field > label {
+        margin-bottom: 18px;
+    }
+
+    .creator-application__field textarea {
+        min-height: 130px;
+        padding: 12px 14px;
+        font-size: 15px;
+    }
+
+    .creator-application__description-field {
+        margin-bottom: 49px;
+    }
+
+    .creator-application__reason-field {
+        margin-bottom: 53px;
+    }
+
+    .creator-application__consent {
+        gap: 10px;
+        font-size: 13px !important;
+        line-height: 20px;
+    }
+
+    .creator-application__consent input {
+        flex-basis: 22px;
+        margin-top: 0;
+    }
+
+    .creator-application__actions {
+        align-items: stretch;
+        flex-direction: column;
+        gap: 34px;
+        margin-top: 72px;
+    }
+
+    .creator-application .creator-application__actions button {
+        order: -1;
+        width: 100%;
+        height: 52px;
+        min-height: 52px;
+        font-size: 14px;
+    }
+
+    .creator-application__actions a {
+        align-self: center;
+        font-size: 14px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .creator-application *,
+    .creator-application__topbar * {
+        scroll-behavior: auto !important;
+        transition-duration: .01ms !important;
+    }
+}

@@ -187,6 +187,7 @@ if ($checkoutErrorMessage === '' && $promoCheckoutError) {
 
                             'checkout_cities' =>
                                 $checkout_cities,
+                            'checkout_saved_addresses' => $checkout_saved_addresses ?? [],
                         )
                     );
                     ?>

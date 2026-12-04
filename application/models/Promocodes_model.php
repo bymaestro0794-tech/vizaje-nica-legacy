@@ -24,6 +24,12 @@ class Promocodes_model extends BaseModel
                 SELECT COUNT(*)
                 FROM promocode_usages
                 WHERE promocode_usages.promocode_id = promocodes.id
+            ) + (
+                SELECT COUNT(*)
+                FROM orders
+                WHERE orders.promo_id = promocodes.id
+                  AND (orders.client_id = 0 OR orders.client_id IS NULL)
+                  AND (orders.payment <> 2 OR orders.pay_success = 1)
             ) AS used_count
         ');
 
@@ -580,7 +586,7 @@ public function replaceBrands(
     public function countUsages(
         $promoId
     ) {
-        return (int) $this->db
+        $accountUses = (int) $this->db
             ->where(
                 'promocode_id',
                 (int) $promoId
@@ -588,6 +594,41 @@ public function replaceBrands(
             ->count_all_results(
                 'promocode_usages'
             );
+
+        // Guest orders have no client_id for the legacy usage ledger.
+        // The order itself records one use after offline checkout or confirmed Paynet payment.
+        $guestUses = (int) $this->db
+            ->where('promo_id', (int) $promoId)
+            ->group_start()->where('client_id', 0)->or_where('client_id IS NULL', null, false)->group_end()
+            ->group_start()->where('payment !=', 2)->or_where('pay_success', 1)->group_end()
+            ->count_all_results('orders');
+
+        return $accountUses + $guestUses;
+    }
+
+    public function assignCreatorToOrder(int $promoId, int $orderId): bool
+    {
+        if (!$this->db->field_exists('creator_client_id', 'promocodes')
+            || !$this->db->field_exists('promo_creator_client_id', 'orders')
+            || !$this->db->field_exists('legacy_creator_referral_attribution_id', 'orders')
+            || !$this->db->field_exists('is_creator', 'clients')
+            || !$this->db->field_exists('creator_commission_percent', 'clients')
+            || !$this->db->field_exists('creator_commission_percent', 'orders')
+            || !$this->db->field_exists('creator_commission_amount', 'orders')) return false;
+
+        // One atomic snapshot. Later edits to the code or creator rate cannot alter it.
+        $ok = $this->db->query(
+            'UPDATE orders o JOIN promocodes p ON p.id = o.promo_id
+             JOIN clients c ON c.id = p.creator_client_id
+             SET o.promo_creator_client_id = c.id,
+                 o.creator_commission_percent = LEAST(100, GREATEST(0, COALESCE(c.creator_commission_percent, 0))),
+                 o.creator_commission_amount = ROUND(GREATEST(0, o.total) *
+                     LEAST(100, GREATEST(0, COALESCE(c.creator_commission_percent, 0))) / 100, 2)
+             WHERE o.id = ? AND p.id = ? AND c.active = 1 AND c.is_creator = 1
+               AND o.promo_creator_client_id IS NULL AND o.legacy_creator_referral_attribution_id IS NULL',
+            array($orderId, $promoId)
+        );
+        return $ok && $this->db->affected_rows() === 1;
     }
 
     public function countClientUsages(

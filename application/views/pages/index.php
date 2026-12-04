@@ -2,6 +2,25 @@
 <html lang="<?= $lclang ?>">
 
 <head>
+<style>
+    [data-vn-modal][hidden],
+    [data-vn-modal-content][hidden] { display: none !important; }
+    /* Keep closed storefront overlays out of the first paint while their CSS loads. */
+    :where(
+        [data-auth-drawer],
+        [data-cart-drawer],
+        [data-cart-action-sheet],
+        [data-product-quick-view],
+        [data-cookie-panel],
+        [data-vn-feedback-modal],
+        #vnCartAdded,
+        #vnRemoveModal
+    ):not(.is-open) {
+        position: fixed;
+        visibility: hidden;
+        pointer-events: none;
+    }
+</style>
 <?php
 $escapeMeta = static function ($value) {
     return htmlspecialchars(
@@ -404,6 +423,7 @@ $criticalCss = [
     'app/css/style/17-interactions.css',
     'app/css/style/18-loader.css',
     'app/css/style/37-seasonal-themes.css',
+    'app/css/style/40-modal-shell.css',
 ];
 
 /*
@@ -441,6 +461,8 @@ $b2cCss = [
 ];
 
 $currentView = trim((string) ($inner_view ?? ''), '/');
+$isCreatorApplicationPage = $currentView === 'pages/creator_program/application';
+$isOrderSuccessPage = $currentView === 'pages/cart/success';
 $rouletteExcludedViews = array(
     'pages/cart/checkout',
     'pages/cart/success',
@@ -450,11 +472,18 @@ $rouletteExcludedViews = array(
     'pages/account/reset_password',
 );
 $rouletteShouldRender = !empty($client_info->id)
-    && !in_array($currentView, $rouletteExcludedViews, true);
+    && !in_array($currentView, $rouletteExcludedViews, true)
+    && !$isCreatorApplicationPage;
 
 switch ($currentView) {
+    case 'pages/creator_program/application':
+        $pageCss[] = 'app/css/pages/creator-application.css';
+        break;
+    case 'pages/creator_program/profile':
+        $pageCss[] = 'app/css/pages/creator-profile.css';
+        break;
     case 'pages/main/index':
-	$pageCss[] = '/app/css/pages/home/home.css?v=20261201-brand-story';
+	$pageCss[] = '/app/css/pages/home/home.css?v=20261201-hero-dots';
 	$pageCss[] = '/app/css/pages/home/catalog-slider-card.css?v=20261022-catalog-cards';
         break;
     case 'pages/beauty_selections/index':
@@ -535,7 +564,7 @@ switch ($currentView) {
         break;
 
     case 'pages/cart/success':
-        $pageCss[] = 'app/css/style/20-success.css';
+        $pageCss[] = 'app/css/style/20-success.css?v=20261204-order-success';
         break;
     case 'pages/cart/error':
         $pageCss[] = 'app/css/style/21-error.css';
@@ -670,7 +699,7 @@ if (!empty($is_legal_document_page)) {
             src="https://www.facebook.com/tr?id=1534298674427845&ev=PageView&noscript=1" /></noscript>
     <!-- End Meta Pixel Code -->
 <?php endif; ?>
-<?php if ($currentView !== 'pages/cart/checkout' && !empty($consent['functional'])) : ?>
+<?php if (!$isCreatorApplicationPage && !$isOrderSuccessPage && $currentView !== 'pages/cart/checkout' && !empty($consent['functional'])) : ?>
 
     <!-- Jivo temporarily disabled; kept here for a quick rollback.
     <script src="//code.jivo.ru/widget/NdUaPxVHnN" async></script>
@@ -768,7 +797,7 @@ if (!empty($is_legal_document_page)) {
 </head>
 
 <body
-    class="_webp is-loading <?= !empty($body_class) ? $body_class : '' ?>"
+    class="_webp <?= $isCreatorApplicationPage ? 'creator-application-page' : ($isOrderSuccessPage ? '' : 'is-loading') ?> <?= $isOrderSuccessPage ? 'order-success-page' : '' ?> <?= !empty($body_class) ? $body_class : '' ?>"
     data-site-theme="<?= htmlspecialchars((string) ($site_theme_key ?? 'default'), ENT_QUOTES, 'UTF-8') ?>"
 >
 <?php if ($currentView === 'pages/main/index') : ?>
@@ -783,7 +812,7 @@ if (!empty($is_legal_document_page)) {
         }
     </script>
 <?php endif; ?>
-<?php if (($site_theme_key ?? 'default') === 'new_year') : ?>
+<?php if (!$isOrderSuccessPage && ($site_theme_key ?? 'default') === 'new_year') : ?>
     <div class="vn-new-year-snow" aria-hidden="true"></div>
 <?php endif; ?>
 
@@ -812,7 +841,9 @@ if (!empty($is_legal_document_page)) {
                 if (d.head) d.head.appendChild(s);
             })(document);
         </script> -->
-        <?php if ($currentView === 'pages/certificat/index') {
+        <?php if ($isCreatorApplicationPage || $isOrderSuccessPage) {
+            // These flows use a focused, standalone layout without the storefront header.
+        } elseif ($currentView === 'pages/certificat/index') {
             $this->load->view('/layouts/pages/certificate_builder_header');
         } elseif (!empty($minimal_page)) {
             $this->load->view('/layouts/pages/gift_card_header');
@@ -821,17 +852,20 @@ if (!empty($is_legal_document_page)) {
         } else {
             $this->load->view('/layouts/pages/header');
         } ?>
-        <?php if (!empty($welcome_offer_timer)) { ?>
+        <?php if (!$isCreatorApplicationPage && !$isOrderSuccessPage && !empty($welcome_offer_timer)) { ?>
             <?php $this->load->view('layouts/pages/welcome-offer-countdown'); ?>
         <?php } ?>
         <?php $this->load->view($inner_view); ?>
-        <?php if (!empty($minimal_page)) {
+        <?php if ($isCreatorApplicationPage || $isOrderSuccessPage) {
+            // Keep standalone flows free of the storefront footer.
+        } elseif (!empty($minimal_page)) {
             $this->load->view('/layouts/pages/gift_card_footer');
-        } elseif ($currentView !== 'pages/cart/checkout') {
+        } elseif (!in_array($currentView, ['pages/cart/checkout', 'pages/account/addresses'], true) && !($currentView === 'pages/account/index' && isset($_GET['personal-data']))) {
             $this->load->view('/layouts/pages/footer');
         } ?>
     </div>
 
+    <?php if (!$isCreatorApplicationPage && !$isOrderSuccessPage) { ?>
     <?php
     $this->load->view(
         '/layouts/pages/cart/drawer',
@@ -849,6 +883,7 @@ if (!empty($is_legal_document_page)) {
         <?php $this->load->view('/layouts/pages/auth/drawer'); ?>
 
     <?php } ?>
+    <?php $this->load->view('layouts/pages/modal-shell'); ?>
     <?php if (!empty($welcome_offer_prompt_enabled) && empty($client_info)) { ?>
         <?php $this->load->view('layouts/pages/welcome-offer-modal'); ?>
     <?php } ?>
@@ -860,6 +895,7 @@ if (!empty($is_legal_document_page)) {
     <?php } ?>
     <?php if (!empty($client_info->is_creator)) { ?>
         <?php $this->load->view('partials/creator-link-widget'); ?>
+    <?php } ?>
     <?php } ?>
     <div class="select_variation d_none">
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -984,6 +1020,7 @@ if (!empty($is_legal_document_page)) {
         defer
     ></script> -->
     <script src="/app/js/components/auth-drawer.js?v=20261201-account-entry" defer></script>
+    <script src="<?= asset_url('app/js/components/modal-shell.js') ?>" defer></script>
     <script src="<?= asset_url('app/js/components/site-dialog-manager.js?v=20261113-1') ?>" defer></script>
     <script src="<?= asset_url('app/js/components/welcome-offer.js') ?>" defer></script>
     <?php if (!empty($site_dialogs)) { ?><script src="<?= asset_url('app/js/components/site-dialogs.js?v=20261113-1') ?>" defer></script><?php } ?>
@@ -991,9 +1028,10 @@ if (!empty($is_legal_document_page)) {
     <script src="<?= asset_url('app/js/components/black-friday-timer.js') ?>" defer></script>
     <?php if ($rouletteShouldRender) { ?><script src="<?= asset_url('app/js/components/roulette-wheel.js') ?>" defer></script><?php } ?>
 <?php if (!empty($client_info->id)) { ?><script src="<?= asset_url('app/js/components/qrcode.min.js') ?>" defer></script><script src="<?= asset_url('app/js/components/creator-link-widget.js') ?>" defer></script><?php } ?>
+<?php if ($currentView === 'pages/account/index' && !empty($client_info->id)) { ?><script src="<?= asset_url('app/js/components/account-avatar-picker.js?v=20261204-avatar-picker') ?>" defer></script><?php } ?>
     <!-- APP JS START HERE -->
      <?php if ($currentView === 'pages/main/index') { ?>
-         <script type="module" src="/app/js/pages/home/home.js?v=20261112-static-home-products"></script>
+         <script type="module" src="/app/js/pages/home/home.js?v=20261201-hero-dots"></script>
      <?php } ?>
      <?php if ($currentView === 'pages/catalog/item') { ?>
          <script type="module" src="/app/js/pages/home/products-slider.js?v=20261026-product-recommendations"></script>
@@ -1004,7 +1042,7 @@ if (!empty($is_legal_document_page)) {
      <script src="/app/js/app/04-browser-detection.js" defer></script>
      <script src="/app/js/app/05-ui-core.js?v=20261007-account-profile" defer></script>
      <script src="/app/js/app/06-forms.js" defer></script>
-     <script src="/app/js/app/07-selects.js" defer></script>
+     <script src="<?= asset_url('app/js/app/07-selects.js') ?>" defer></script>
      <script src="/app/js/app/08-inputs.js" defer></script>
      <script src="/app/js/app/09-quantity-range.js" defer></script>
      <script src="/app/js/app/10-scroll-navigation.js" defer></script>

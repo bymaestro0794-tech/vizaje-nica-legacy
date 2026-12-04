@@ -1718,16 +1718,16 @@
 		error.hidden = false
 	}
 
-	function applyPromo(form) {
+	function applyPromo(form, welcomeButton = null) {
 		const input = form.querySelector('[data-cart-promo-input]')
 
-		const submit = form.querySelector('[data-cart-promo-submit]')
+		const submit = welcomeButton || form.querySelector('[data-cart-promo-submit]')
 
-		if (!input) {
+		if (!input && !welcomeButton) {
 			return
 		}
 
-		const code = String(input.value || '')
+		const code = String(welcomeButton ? 'WELCOME18' : input.value || '')
 			.trim()
 			.toUpperCase()
 
@@ -1741,7 +1741,7 @@
 			return
 		}
 
-		input.value = code
+		if (input && !welcomeButton) input.value = code
 
 		setPromoError('')
 
@@ -1974,6 +1974,12 @@
 			closeActionSheet()
 			removeItem(row)
 
+			return
+		}
+
+		const welcomePromo = event.target.closest('[data-cart-welcome-promo]')
+		if (welcomePromo && drawer.contains(welcomePromo)) {
+			applyPromo(welcomePromo.closest('[data-cart-promo]'), welcomePromo)
 			return
 		}
 

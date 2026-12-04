@@ -7,13 +7,13 @@
 
 				<div class="account-reset__header">
 					<h1 class="account-reset__title">
-						<?= $page_name ?>
+						<?= $lclang === 'ro' ? 'Resetarea parolei' : 'Сброс пароля' ?>
 					</h1>
 
 					<p class="account-reset__description">
 						<?= $lclang === 'ro'
 							? 'Creați o parolă nouă pentru contul dumneavoastră.'
-							: 'Создайте новый пароль для вашего аккаунта.' ?>
+							: 'Придумайте новый пароль для вашего аккаунта VIZAJE NICA и подтвердите его.' ?>
 					</p>
 				</div>
 
@@ -45,6 +45,7 @@
 								id="resetPassword"
 								type="password"
 								name="password"
+								placeholder="<?= $lclang === 'ro' ? 'Introduceți parola nouă' : 'Введите новый пароль' ?>"
 								class="account-reset__input"
 								autocomplete="new-password"
 								required
@@ -99,6 +100,7 @@
 								id="resetPasswordCheck"
 								type="password"
 								name="password_check"
+								placeholder="<?= $lclang === 'ro' ? 'Repetați parola nouă' : 'Повторите новый пароль' ?>"
 								class="account-reset__input"
 								autocomplete="new-password"
 								required

@@ -1,5 +1,5 @@
 //Select
-let selects = document.getElementsByTagName('select');
+let selects = document.querySelectorAll('select:not([data-native-select])');
 if (selects.length > 0) {
     selects_init();
 }
@@ -160,7 +160,7 @@ function select_search(e) {
 }
 
 function selects_update_all() {
-    let selects = document.querySelectorAll('select');
+    let selects = document.querySelectorAll('select:not([data-native-select])');
     if (selects) {
         for (let index = 0; index < selects.length; index++) {
             const select = selects[index];

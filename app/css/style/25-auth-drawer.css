@@ -1580,3 +1580,376 @@ html.auth-drawer-lock body {
 		gap: 6px;
 	}
 }
+
+.auth-drawer:not([data-auth-checkout]) [data-auth-guest-checkout] {
+	display: none;
+}
+
+.auth-drawer .auth-drawer__panel .auth-drawer__close {
+	z-index: 20;
+	background: url('/app/img/auth/close.svg') center / 20px 20px no-repeat;
+}
+
+.auth-drawer .auth-drawer__panel .auth-drawer__close span { display: none; }
+
+.auth-drawer .auth-drawer__screen .auth-drawer__input {
+	border: 1px solid transparent;
+	border-radius: 0 !important;
+	background: #f4f4f4;
+	box-shadow: none;
+}
+.auth-drawer .auth-drawer__screen .auth-drawer__input::placeholder,
+.auth-drawer .auth-drawer__screen .auth-phone__prefix { color: #777; }
+.auth-drawer .auth-drawer__screen .auth-drawer__input:focus { border-color: #111; }
+.auth-drawer .auth-drawer__screen .auth-phone .auth-phone__input {
+	padding-inline: 4px 0;
+	border: 0;
+	background: transparent;
+	box-shadow: none;
+}
+.auth-drawer .auth-drawer__screen .auth-drawer__input:-webkit-autofill {
+	-webkit-box-shadow: 0 0 0 1000px #f4f4f4 inset;
+}
+.auth-drawer [data-auth-screen='login'] .auth-drawer__primary-button:not(.is-loading) {
+	height: 50px;
+	background: #000;
+	border-color: #000;
+	font-weight: 500;
+}
+
+.auth-drawer .auth-drawer__screen .auth-drawer__input:not(._error):focus {
+	border-color: #111;
+	box-shadow: none;
+}
+.auth-drawer .auth-drawer__screen .auth-drawer__input:-webkit-autofill:not(:focus):not(._error) {
+	border-color: transparent;
+}
+.auth-drawer .auth-drawer__screen .auth-phone__prefix,
+.auth-drawer .auth-drawer__screen .auth-phone:focus-within .auth-phone__prefix {
+	border: 0;
+	background: transparent;
+	box-shadow: none;
+	color: #777;
+}
+.auth-drawer .auth-drawer__screen .auth-phone:focus-within {
+	border-color: #111;
+	box-shadow: none;
+}
+.auth-drawer .auth-drawer__screen .auth-phone .auth-phone__input:focus { border: 0; }
+
+.auth-drawer .auth-drawer__screen .auth-drawer__primary-button:not(.is-loading):is(:hover, :active, :focus-visible) {
+	border-color: #111;
+	background: #111;
+	color: #fff;
+	transform: none;
+}
+.auth-drawer .auth-drawer__screen .auth-drawer__check .auth-drawer__check-box {
+	border: 1px solid #111;
+	border-radius: 0;
+	background: #fff;
+}
+.auth-drawer .auth-drawer__screen .auth-drawer__check input:checked + .auth-drawer__check-box {
+	border-color: #111;
+	background: #111;
+}
+.auth-drawer .auth-drawer__screen .auth-drawer__check input:focus-visible + .auth-drawer__check-box {
+	outline: 2px solid #111;
+	outline-offset: 2px;
+	box-shadow: none;
+}
+.auth-drawer__required { color: #8e51c4; }
+.auth-drawer [data-auth-screen='register'] .auth-drawer__secondary-button {
+	min-height: 0;
+	padding: 0;
+	border: 0;
+	background: transparent;
+	color: #111;
+	font-size: 14px;
+	font-weight: 500;
+	transform: none;
+}
+.auth-drawer [data-auth-screen='register'] .auth-drawer__check-text a { text-decoration: none; }
+
+@media (min-width: 768px) {
+	.auth-drawer [data-auth-screen='register'] .auth-drawer__description { max-width: none; }
+	.auth-drawer [data-auth-screen='register'] .auth-drawer__field { margin-bottom: 4px; }
+	.auth-drawer [data-auth-screen='register'] .auth-drawer__checks { margin: 14px 0 38px; }
+}
+
+.auth-drawer__sms-switch {
+	order: 16;
+	margin: 34px 0 0;
+}
+.auth-drawer .auth-drawer__provider {
+	gap: 9px;
+	text-decoration: none;
+}
+.auth-drawer__provider svg { flex: none; }
+.auth-drawer .auth-drawer__provider[aria-disabled='true'] {
+	opacity: .55;
+	cursor: default;
+	pointer-events: none;
+}
+.auth-drawer [data-auth-screen='login'] .auth-drawer__switch,
+.auth-drawer [data-auth-screen='sms-login'] .auth-drawer__switch { margin-top: 22px; }
+.auth-drawer [data-auth-screen='sms-login'] .auth-drawer__next-step { order: 15; }
+.auth-drawer [data-auth-screen='sms-login'] .auth-drawer__primary-button,
+.auth-drawer [data-auth-screen='sms-login-code'] .auth-drawer__primary-button { order: 0; }
+.auth-drawer [data-auth-screen='sms-login-code'] .auth-code__inputs { grid-area: digits; }
+.auth-drawer [data-auth-screen='sms-login-code'] .auth-drawer__message--error {
+	grid-area: error;
+	margin: 14px 0 0;
+	padding: 0;
+	border: 0;
+	background: transparent;
+	color: #a33545;
+	font-size: 14px;
+}
+.auth-drawer [data-auth-screen='sms-login-code'] .auth-code__resend {
+	grid-area: resend;
+	margin: 24px 0 0;
+	color: #111;
+	font-size: 15px;
+	justify-self: start;
+}
+.auth-drawer [data-auth-screen='sms-login-code'] .auth-code { display: contents; }
+.auth-drawer [data-auth-screen='sms-login-code'] .auth-drawer__form {
+	display: grid;
+	grid-template-areas: 'digits' 'error' 'resend' 'confirm';
+	grid-template-columns: minmax(0, 1fr);
+}
+.auth-drawer [data-auth-screen='sms-login-code'] .auth-drawer__primary-button {
+	grid-area: confirm;
+	margin-top: 57px;
+}
+@media (min-width: 768px) {
+	.auth-drawer [data-auth-screen='sms-login-code'] .auth-drawer__form { margin-top: 96px; }
+}
+@media (max-width: 767px) {
+	.auth-drawer [data-auth-screen='sms-login'] .auth-drawer__main { padding-top: 190px; }
+	.auth-drawer [data-auth-screen='sms-login'] .auth-drawer__description { display: none; }
+	.auth-drawer [data-auth-screen='sms-login-code'] .auth-drawer__form { margin-top: 76px; }
+}
+
+.auth-drawer__next-step {
+	order: 15;
+	margin: 34px 0 0;
+	color: #777;
+	font-size: 13px;
+	line-height: 1.4;
+}
+
+.auth-drawer .auth-drawer__primary-button.is-loading { color: transparent; }
+
+.auth-drawer__screen[data-auth-screen='forgot'] .auth-drawer__form,
+.auth-drawer__screen[data-auth-screen='sms-code'] .auth-drawer__form {
+	display: flex;
+}
+.auth-drawer__screen[data-auth-screen='forgot'] .auth-drawer__field { order: -2; }
+.auth-drawer__screen[data-auth-screen='forgot'] .auth-drawer__message--error {
+	order: -1;
+	padding: 0;
+	border: 0;
+	background: transparent;
+	color: #a33545;
+	font-size: 13px;
+}
+.auth-drawer__screen[data-auth-screen='forgot'] form:has(.auth-drawer__message--error:not(:empty)) .auth-drawer__input {
+	background: #fbe5e7;
+}
+
+/* Desktop Auth / right drawer */
+@media (max-width: 767px) {
+	.auth-drawer__back--desktop,
+	.auth-drawer__desktop-copy { display: none; }
+}
+
+@media (min-width: 768px) {
+	.auth-drawer__overlay { background: #474747; }
+	.auth-drawer__panel {
+		inset-inline: auto 0;
+		width: 50%;
+		box-shadow: none;
+	}
+	.auth-drawer__close {
+		top: 20px;
+		right: 20px;
+		width: 40px;
+		height: 40px;
+		background: url('/app/img/auth/close.svg') center / 20px 20px no-repeat;
+	}
+	.auth-drawer__close span { display: none; }
+	.auth-drawer__main,
+	.auth-drawer__screen[data-auth-screen='forgot'] .auth-drawer__main {
+		max-width: 568px;
+		padding: 149px 24px 48px;
+	}
+	.auth-drawer__screen[data-auth-screen='login'] .auth-drawer__main { padding-top: 143px; }
+	.auth-drawer [data-auth-screen='login'] .auth-drawer__form { margin-top: 71px; }
+	.auth-drawer [data-auth-screen='login'] .auth-drawer__form-meta { margin-bottom: 36px; }
+	.auth-drawer__screen[data-auth-screen='register'] .auth-drawer__main { padding-top: 149px; }
+	.auth-drawer__screen[data-auth-screen='sms-code'] .auth-drawer__main { padding-top: 152px; }
+	.auth-drawer__title { font-size: 30px; font-weight: 500; letter-spacing: normal; }
+	.auth-drawer__description { max-width: 445px; margin-top: 19px; color: #6e6e6e; font-size: 15px; line-height: 20px; }
+	.auth-drawer__form,
+	.auth-drawer__screen[data-auth-screen='forgot'] .auth-drawer__form {
+		flex: 0 0 auto;
+		margin-top: 65px;
+	}
+	.auth-drawer__screen[data-auth-screen='register'] .auth-drawer__form { margin-top: 45px; }
+	.auth-drawer__screen[data-auth-screen='sms-code'] .auth-drawer__form { margin-top: 96px; }
+	.auth-drawer__screen .auth-drawer__back,
+	.auth-drawer__screen[data-auth-screen='register'] .auth-drawer__back,
+	.auth-drawer__screen[data-auth-screen='sms-code'] .auth-drawer__back,
+	.auth-drawer__screen[data-auth-screen='forgot'] .auth-drawer__back {
+		position: absolute;
+		top: 28px;
+		left: 26px;
+		display: inline-flex;
+		gap: 10px;
+		margin: 0;
+		font-size: 15px;
+	}
+	.auth-drawer__back span { display: none; }
+	.auth-drawer__back::before {
+		content: '';
+		width: 24px;
+		height: 24px;
+		background: url('/app/img/auth/back.svg') center / contain no-repeat;
+	}
+	.auth-drawer__field,
+	.auth-drawer__screen[data-auth-screen='register'] .auth-drawer__field { margin-bottom: 18px; }
+	.auth-drawer__screen[data-auth-screen='register'] .auth-drawer__label { margin-bottom: 5px; }
+	.auth-drawer__label { color: #111; font-size: 14px; margin-bottom: 9px; }
+	.auth-drawer__field:has(input[required]) .auth-drawer__label::after { content: ' *'; color: #8e51c4; }
+	.auth-drawer__input,
+	.auth-phone { height: 54px; border: 1px solid transparent; border-radius: 0; background: #f4f4f4; }
+	.auth-phone__input,
+	.auth-phone__input:focus { height: 52px; border: 0; box-shadow: none; }
+	.auth-drawer__input::placeholder,
+	.auth-phone__prefix { color: #777; }
+	.auth-password__toggle { width: 56px; height: 54px; border-radius: 0; color: #111; }
+	.auth-password__toggle[aria-pressed='false'] {
+		background: url('/app/img/auth/eye-slash.svg') center / 24px 24px no-repeat;
+	}
+	.auth-password__toggle[aria-pressed='false'] svg { visibility: hidden; }
+	.auth-drawer__form-meta { margin: 0 0 34px; }
+	.auth-drawer__text-button, .auth-drawer__text-link, .auth-drawer__switch { font-size: 14px; }
+	.auth-drawer__separator { display: none; }
+	.auth-drawer__primary-button {
+		position: relative;
+		order: 0;
+		min-height: 50px;
+		margin-top: 0;
+		background: #000;
+		color: #fff;
+		border: 1px solid #000;
+		font-size: 13px;
+		font-weight: 500;
+		text-transform: uppercase;
+	}
+	.auth-drawer__primary-button:hover:not(:disabled) { background: #222; }
+	.auth-drawer__primary-button:disabled { opacity: .45; }
+	.auth-drawer__screen[data-auth-screen='register'] .auth-drawer__primary-button { order: 0; }
+	.auth-drawer__screen[data-auth-screen='register'] .auth-drawer__secondary-button { margin-top: 34px; }
+	.auth-drawer__switch { color: #111; margin-top: 34px; }
+	.auth-drawer__checks { margin: 0 0 34px; gap: 12px; }
+	.auth-drawer__check-box { border-color: #111; border-radius: 0; }
+	.auth-drawer__check-text { color: #111; font-size: 13px; }
+	.auth-code__inputs { gap: 14px; }
+	.auth-code__input {
+		height: 76px;
+		border-color: #dedede;
+		border-radius: 0;
+		background: #f5f5f5;
+		font-size: 27px;
+	}
+	.auth-code__input:focus { border-color: #111; box-shadow: none; }
+	.auth-drawer__form:has(.auth-drawer__message--error:not(:empty)) .auth-code__input {
+		background: #fbe5e7;
+		border-color: #a33545;
+		color: #a33545;
+	}
+	.auth-drawer__screen[data-auth-screen='sms-code'] .auth-drawer__message--error {
+		order: 1;
+		margin: 14px 0 0;
+		padding: 0;
+		border: 0;
+		background: transparent;
+		color: #a33545;
+		font-size: 14px;
+	}
+	.auth-code__timer, .auth-code__resend { text-align: left; margin-inline: 0; }
+	.auth-drawer__screen[data-auth-screen='sms-code'] .auth-drawer__primary-button { order: 2; margin-top: 32px; }
+}
+
+@media (max-width: 767px) {
+	.auth-drawer__main,
+	.auth-drawer__screen[data-auth-screen='register'] .auth-drawer__main,
+	.auth-drawer__screen[data-auth-screen='forgot'] .auth-drawer__main {
+		padding: 90px 20px calc(28px + env(safe-area-inset-bottom));
+	}
+	.auth-drawer__screen[data-auth-screen='login'] .auth-drawer__main { padding-top: 190px; }
+	.auth-drawer__close {
+		top: 18px;
+		right: 20px;
+		width: 40px;
+		height: 40px;
+		background: url('/app/img/auth/close.svg') center / 20px 20px no-repeat;
+	}
+	.auth-drawer__close span, .auth-drawer__back span { display: none; }
+	.auth-drawer__screen .auth-drawer__back,
+	.auth-drawer__screen[data-auth-screen='register'] .auth-drawer__back,
+	.auth-drawer__screen[data-auth-screen='sms-code'] .auth-drawer__back {
+		position: absolute;
+		top: 26px;
+		left: 18px;
+		display: block;
+		width: 24px;
+		height: 24px;
+		margin: 0;
+		background: url('/app/img/auth/back.svg') center / 24px 24px no-repeat;
+	}
+	.auth-drawer__screen[data-auth-screen='forgot'] .auth-drawer__back,
+	.auth-drawer__screen[data-auth-screen='login'] .auth-drawer__description,
+	.auth-drawer__separator { display: none; }
+	.auth-drawer__title { font-size: 30px; font-weight: 500; letter-spacing: normal; line-height: 1.3; }
+	.auth-drawer__description { font-size: 15px; line-height: 20px; }
+	.auth-drawer__form { flex: 0 0 auto; margin-top: 24px; }
+	.auth-drawer__field { margin-bottom: 18px; }
+	.auth-drawer__label { color: #111; font-size: 14px; }
+	.auth-drawer__field:has(input[required]) .auth-drawer__label::after { content: ' *'; color: #8e51c4; }
+	.auth-drawer__input, .auth-phone { height: 54px; border-color: transparent; border-radius: 0; background: #f4f4f4; font-size: 15px; }
+	.auth-phone__input { height: 52px; }
+	.auth-password__toggle { height: 54px; width: 56px; }
+	.auth-password__toggle[aria-pressed='false'] { background: url('/app/img/auth/eye-slash.svg') center / 24px 24px no-repeat; }
+	.auth-password__toggle[aria-pressed='false'] svg { visibility: hidden; }
+	.auth-drawer__form-meta { margin: 0 0 34px; }
+	.auth-drawer__primary-button,
+	.auth-drawer__screen[data-auth-screen='register'] .auth-drawer__primary-button {
+		position: relative;
+		order: 0;
+		min-height: 50px;
+		margin-top: 0;
+		border: 1px solid #111;
+		background: #111;
+		color: #fff;
+		font-size: 12px;
+		font-weight: 500;
+		text-transform: uppercase;
+	}
+	.auth-drawer__text-button, .auth-drawer__text-link, .auth-drawer__switch { color: #111; font-size: 14px; }
+	.auth-drawer__text-link { margin-top: 26px; }
+	.auth-drawer__check-box { border-color: #111; border-radius: 0; }
+	.auth-code__inputs { gap: 5px; }
+	.auth-code__input { height: 62px; border-radius: 0; background: #f5f5f5; font-size: 24px; }
+	.auth-code__input:focus { border-color: #111; box-shadow: inset 0 0 0 1px #111; }
+	.auth-drawer__form:has(.auth-drawer__message--error:not(:empty)) .auth-code__input {
+		background: #fbe5e7;
+		border-color: #a33545;
+		color: #a33545;
+	}
+	.auth-drawer__screen[data-auth-screen='sms-code'] .auth-drawer__form { margin-top: 76px; }
+	.auth-drawer__screen[data-auth-screen='sms-code'] .auth-drawer__primary-button { order: 3; margin-top: 26px; }
+	.auth-code__timer, .auth-code__resend { text-align: left; margin-inline: 0; }
+}

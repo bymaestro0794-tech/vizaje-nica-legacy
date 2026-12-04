@@ -2177,7 +2177,9 @@ $hasBrandDescription = !empty(
 			<div
 				class="product-lightbox"
 				data-product-lightbox
+				data-vn-modal-content
 				aria-hidden="true"
+				hidden
 			>
 
 				<div

@@ -1,4 +1,4 @@
-import './hero.js'
+import './hero.js?v=20261201-hero-dots'
 import './products-slider.js?v=3'
 import './product-tabs.js'
 import './instagram-carousel.js'

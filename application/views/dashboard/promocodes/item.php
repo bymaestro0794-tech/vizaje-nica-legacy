@@ -338,6 +338,8 @@ $brandIds =
                                     </td>
                                 </tr>
 
+                                <?php $this->load->view('dashboard/promocodes/audience', array('audience_promo' => $item)); ?>
+
                                 <!-- Per user -->
 
                                 <tr>

@@ -32,7 +32,10 @@ $states = array('all' => 'Все', 'active' => 'Активные аккаунт�
                         <td><span class="label label-<?= (int) $row['active'] === 1 ? 'success' : 'default' ?>"><?= (int) $row['active'] === 1 ? 'Активен' : 'Неактивен' ?></span></td>
                         <td><?= !empty($row['creator_b2c_mode']) ? 'Включён' : 'Выключен' ?></td>
                         <td><?= !array_key_exists('creator_widget_enabled', $row) ? '—' : (!empty($row['creator_widget_enabled']) ? 'Включён' : 'Выключен') ?></td>
-                        <td><a class="btn btn-sm blue" href="/<?= ADM_CONTROLLER ?>/clients/item/<?= (int) $row['id'] ?>">Карточка клиента</a></td>
+                        <td>
+                            <a class="btn btn-sm blue" href="/<?= ADM_CONTROLLER ?>/creators/profile/<?= (int) $row['id'] ?>">Профиль и подборки</a>
+                            <a class="btn btn-sm btn-default" href="/<?= ADM_CONTROLLER ?>/clients/item/<?= (int) $row['id'] ?>">Карточка клиента</a>
+                        </td>
                     </tr>
                 <?php } ?>
                 </tbody>

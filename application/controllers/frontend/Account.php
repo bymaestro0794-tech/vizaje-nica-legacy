@@ -54,6 +54,49 @@ class Account extends FrontEndController
             return;
         }
 
+        if ($this->input->method() === 'post' && $this->input->post('account_avatar_csrf') !== null) {
+            $this->saveAccountAvatar($page);
+            return;
+        }
+
+        if (empty($_SESSION['account_avatar_csrf'])) {
+            $_SESSION['account_avatar_csrf'] = bin2hex(random_bytes(32));
+        }
+        $this->data['account_avatar_csrf'] = $_SESSION['account_avatar_csrf'];
+        $this->data['account_avatar_notice'] = (string) ($_SESSION['account_avatar_notice'] ?? '');
+        $this->data['account_avatar_notice_error'] = !empty($_SESSION['account_avatar_notice_error']);
+        unset($_SESSION['account_avatar_notice']);
+        unset($_SESSION['account_avatar_notice_error']);
+
+        if ($this->input->get('addresses') !== null) {
+            $this->renderAccountAddresses($page);
+            return;
+        }
+
+        if ($this->input->get('profile') !== null) {
+            if (empty($_SESSION['account_profile_csrf'])) $_SESSION['account_profile_csrf'] = bin2hex(random_bytes(32));
+            $this->data['profile_form_csrf'] = $_SESSION['account_profile_csrf'];
+            $this->data['profile_form_notice'] = $_SESSION['account_profile_notice'] ?? '';
+            unset($_SESSION['account_profile_notice']);
+            if ($this->input->method() === 'post' && $this->input->post('profile_form_csrf') !== null) {
+                $this->savePersonalProfile($page);
+                return;
+            }
+        }
+
+        if ($this->input->get('notifications') !== null) {
+            if (empty($_SESSION['account_notifications_csrf'])) {
+                $_SESSION['account_notifications_csrf'] = bin2hex(random_bytes(32));
+            }
+            $this->data['account_notifications_csrf'] = $_SESSION['account_notifications_csrf'];
+            if ($this->input->method() === 'post') {
+                $this->saveAccountNotifications($page);
+                return;
+            }
+            $this->data['account_notifications_saved'] = !empty($_SESSION['account_notifications_saved']);
+            unset($_SESSION['account_notifications_saved']);
+        }
+
         if (isset($_SESSION['creator_application_return_locale'])) {
             $returnLocale = $_SESSION['creator_application_return_locale'] === 'ro' ? 'ro' : 'ru';
             unset($_SESSION['creator_application_return_locale']);
@@ -106,6 +149,10 @@ class Account extends FrontEndController
         $orders = $this->orders_model->get_client_orders($this->data['client_info']->id, $this->clang);
         $this->data['orders'] = $orders;
 
+        if ($this->input->get('personal-data') !== null) {
+            if (empty($_SESSION['personal_data_csrf'])) $_SESSION['personal_data_csrf'] = bin2hex(random_bytes(32));
+            $this->data['personal_data_csrf'] = $_SESSION['personal_data_csrf'];
+        }
         $this->data['privacy_request_success'] = false;
         $this->data['privacy_request_error'] = '';
 
@@ -138,6 +185,10 @@ class Account extends FrontEndController
                 redirect('/' . $this->lclang . '/' . $accountUri . '?creator&creator_feedback=' . rawurlencode($this->data['creator_feedback_notice'] ?: 'error'));
                 return;
             } elseif (!empty($post['personal_data_request'])) {
+                if ($this->input->get('personal-data') === null
+                    || !hash_equals($_SESSION['personal_data_csrf'], (string) ($post['personal_data_csrf'] ?? ''))) {
+                    show_error('Invalid request.', 403);
+                }
                 $requestType = trim((string) ($post['request_type'] ?? ''));
                 $requestDetails = trim((string) ($post['request_details'] ?? ''));
                 $allowedRequestTypes = array('access', 'correction', 'erasure', 'restriction', 'objection');
@@ -146,7 +197,7 @@ class Account extends FrontEndController
                     $this->data['privacy_request_error'] = $this->lclang === 'ro'
                         ? 'Selectați tipul solicitării.'
                         : 'Выберите тип запроса.';
-                } elseif ($requestDetails === '' || mb_strlen($requestDetails, 'UTF-8') > 4000) {
+                } elseif (mb_strlen($requestDetails, 'UTF-8') > 4000) {
                     $this->data['privacy_request_error'] = $this->lclang === 'ro'
                         ? 'Descrieți solicitarea în maximum 4000 de caractere.'
                         : 'Опишите запрос не более чем в 4000 символах.';
@@ -285,6 +336,17 @@ class Account extends FrontEndController
 
         $this->data['client_info'] = $this->clients_model->get_client($this->data['client_info']->id);
 
+        if (!empty($this->data['client_info']->is_creator)) {
+            $this->load->model('creator_profiles_model');
+            if ($this->creator_profiles_model->available()) {
+                $publicProfile = $this->creator_profiles_model->profile((int) $this->data['client_info']->id);
+                if (!empty($publicProfile['published']) && !empty($publicProfile['referral_link_id'])) {
+                    $this->data['creator_public_share_url'] = rtrim((string) $this->config->item('base_url'), '/')
+                        . '/creators/' . $publicProfile['slug'];
+                }
+            }
+        }
+
         $this->data['inner_view'] = 'pages/account/index';
         $this->data['class_page'] = '';
         $this->data['body_class'] = trim(
@@ -300,11 +362,29 @@ class Account extends FrontEndController
         // favorite
         $pagination_nr = @$_GET['page'];
         if (empty($pagination_nr) || $pagination_nr < 1) $pagination_nr = 1;
-        $start = ($pagination_nr - 1) * $this->per_page;
+        $perPage = isset($_GET['favorite']) ? 16 : $this->per_page;
+        $start = ($pagination_nr - 1) * $perPage;
 
         $product_all = $this->products_model->get_wishlist_products($this->data['wishlist']);
-        $products = $this->products_model->get_products_wishlist($this->clang, $this->data['wishlist'], $start, $this->per_page);
+        $products = isset($_GET['favorite'])
+            ? $this->products_model->get_products_wishlist($this->clang, $this->data['wishlist'], $start, $perPage)
+            : [];
         $count = count($product_all);
+        if (!isset($_GET['favorite'])) {
+            $availableIds = array_map('intval', array_column($product_all, 'id'));
+            $wishlistIds = array_reverse(array_map('intval', $this->data['wishlist']));
+            $recentIds = array_slice(array_unique(array_intersect($wishlistIds, $availableIds)), 0, 3);
+            $this->data['recent_favorites'] = [];
+            if ($recentIds) {
+                $recentProducts = $this->products_model->get_products_wishlist($this->clang, $recentIds, 0, 3);
+                $productsById = array_column($recentProducts, null, 'id');
+                foreach ($recentIds as $id) {
+                    if (isset($productsById[$id])) {
+                        $this->data['recent_favorites'][] = $productsById[$id];
+                    }
+                }
+            }
+        }
 
         $uri_parts = explode('?', $_SERVER['REQUEST_URI'], 2);
         $string = '';
@@ -312,7 +392,7 @@ class Account extends FrontEndController
         $urlPattern = $uri_parts[0] . '?favorite&' . $string . 'page=(:num)';
         $paginator = new Paginator(
             $count,
-            $this->per_page,
+            $perPage,
             $pagination_nr,
             $urlPattern
         );
@@ -345,6 +425,7 @@ class Account extends FrontEndController
 
         $this->data['inner_view'] = 'pages/account/order';
         $this->data['class_page'] = '';
+        $this->data['body_class'] = trim((string) ($this->data['body_class'] ?? '') . ' account-page');
         $this->data['lang_urls'] = array(
             'ru' => '' . $page->uriRU,
             'ro' => '' . $page->uriRO,
@@ -369,11 +450,13 @@ class Account extends FrontEndController
 
 
         $order = $this->orders_model->get_client_order_by_id($this->data['client_info']->id, $this->uri3, $this->clang);
+        if (empty($order)) throw_on_404();
         $this->data['order'] = $order;
 
 
         $this->data['inner_view'] = 'pages/account/order_item';
         $this->data['class_page'] = '';
+        $this->data['body_class'] = trim((string) ($this->data['body_class'] ?? '') . ' account-page');
         $this->data['lang_urls'] = array(
             'ro' => '' . $page->uriRO,
             'ru' => '' . $page->uriRU,
@@ -478,6 +561,151 @@ class Account extends FrontEndController
         $this->_load_main_page($page);
 
         $this->_render();
+    }
+
+    private function renderAccountAddresses($page)
+    {
+        header('Cache-Control: private, no-store');
+        $clientId = (int) $this->data['client_info']->id;
+        $this->load->model('client_addresses_model');
+        $available = $this->client_addresses_model->available();
+        $adding = $this->input->get('addresses') === 'add';
+        $fields = ['city' => 100, 'street' => 150, 'house' => 32, 'entrance' => 32, 'apartment' => 32, 'floor' => 32];
+        $values = array_fill_keys(array_keys($fields), '');
+        $errors = [];
+        if (empty($_SESSION['account_address_csrf'])) {
+            $_SESSION['account_address_csrf'] = bin2hex(random_bytes(32));
+        }
+        $uri = $this->lclang === 'ro' ? $page->uriRO : $page->uriRU;
+        $accountUrl = '/' . $this->lclang . '/' . $uri;
+        if ($this->input->method() === 'post') {
+            if (!$available || !hash_equals($_SESSION['account_address_csrf'], (string) $this->input->post('address_csrf'))) {
+                show_error('Invalid address request.', 403);
+            }
+            if (!$adding && $this->input->post('address_action') === 'delete') {
+                $addressId = filter_var($this->input->post('address_id'), FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+                if (!$addressId) show_error('Invalid address.', 400);
+                if (!$this->client_addresses_model->remove($clientId, $addressId)) show_error('Unable to remove address.', 500);
+                redirect($accountUrl . '?addresses');
+                return;
+            }
+            if (!$adding) show_error('Invalid address request.', 400);
+            foreach ($fields as $field => $limit) {
+                $raw = $this->input->post($field);
+                $value = is_string($raw) ? trim($raw) : '';
+                $values[$field] = mb_substr($value, 0, $limit);
+                if (mb_strlen($value) > $limit || ($value === '' && in_array($field, ['city', 'street', 'house'], true))) {
+                    $errors[$field] = true;
+                }
+            }
+            if (!$errors) {
+                if ($this->client_addresses_model->add($clientId, $values)) {
+                    $_SESSION['account_address_csrf'] = bin2hex(random_bytes(32));
+                    redirect($accountUrl . '?addresses');
+                    return;
+                }
+                $errors['save'] = true;
+            }
+        }
+
+        $this->data['inner_view'] = 'pages/account/addresses';
+        $this->data['accountUri'] = $accountUrl;
+        $this->data['isCreatorClient'] = !empty($this->data['client_info']->is_creator);
+        $this->data['addresses_available'] = $available;
+        $this->data['addresses_adding'] = $adding;
+        $this->data['addresses_values'] = $values;
+        $this->data['addresses_errors'] = $errors;
+        $this->data['address_csrf'] = $_SESSION['account_address_csrf'];
+        $this->data['account_addresses'] = $adding ? [] : $this->client_addresses_model->forClient($clientId);
+        $this->data['lang_urls'] = [
+            'ru' => $page->uriRU . ($adding ? '?addresses=add' : '?addresses'),
+            'ro' => $page->uriRO . ($adding ? '?addresses=add' : '?addresses'),
+        ];
+        $this->_init_seo_data($page);
+        $this->data['meta_robots'] = 'noindex, follow';
+        $this->_render();
+    }
+
+    private function saveAccountAvatar($page)
+    {
+        $token = (string) $this->input->post('account_avatar_csrf');
+        $sessionToken = (string) ($_SESSION['account_avatar_csrf'] ?? '');
+        if ($sessionToken === '' || !hash_equals($sessionToken, $token)) {
+            show_error('Invalid request.', 403);
+        }
+
+        $avatarId = filter_var($this->input->post('avatar_id'), FILTER_VALIDATE_INT);
+        $saved = $avatarId !== false
+            && $avatarId >= 1
+            && $avatarId <= 5
+            && $this->db->field_exists('avatar_id', 'clients')
+            && $this->clients_model->update(['avatar_id' => $avatarId], $this->data['client_info']->id);
+
+        $_SESSION['account_avatar_notice'] = $saved
+            ? ($this->lclang === 'ro' ? 'Avatarul a fost salvat.' : 'Аватар сохранён.')
+            : ($this->db->field_exists('avatar_id', 'clients')
+                ? ($this->lclang === 'ro' ? 'Nu s-a putut salva avatarul.' : 'Не удалось сохранить аватар.')
+                : ($this->lclang === 'ro' ? 'Actualizează baza de date pentru a salva avatarul.' : 'Примените SQL-патч, чтобы сохранять аватар.'));
+        $_SESSION['account_avatar_notice_error'] = !$saved;
+
+        redirect('/' . $this->lclang . '/' . ($this->lclang === 'ro' ? $page->uriRO : $page->uriRU));
+    }
+
+    private function savePersonalProfile($page)
+    {
+        if (!hash_equals($_SESSION['account_profile_csrf'], (string) $this->input->post('profile_form_csrf'))) {
+            show_error('Invalid request.', 403);
+        }
+        $client = $this->data['client_info'];
+        $read = function ($field, $limit) {
+            $value = $this->input->post($field);
+            return is_string($value) ? mb_substr(trim(strip_tags($value)), 0, $limit) : '';
+        };
+        $birthday = $read('birthday', 16);
+        $date = DateTimeImmutable::createFromFormat('!Y-m-d', $birthday);
+        if (!$date || $date->format('Y-m-d') !== $birthday) {
+            $date = DateTimeImmutable::createFromFormat('!d.m.Y', $birthday);
+            if ($date && $date->format('d.m.Y') !== $birthday) $date = false;
+        }
+        $update = ['name' => $read('name', 100), 'surname' => $read('surname', 100), 'email' => $read('email', 254)];
+        $sex = $this->input->post('sex');
+        if (in_array($sex, ['1', '2'], true)) $update['sex'] = (int) $sex;
+        if ($this->db->field_exists('profile_city', 'clients')) {
+            $update['profile_city'] = $read('profile_city', 100);
+        }
+        $ok = $update['name'] !== '' && $update['surname'] !== '' && filter_var($update['email'], FILTER_VALIDATE_EMAIL)
+            && $date && $date <= new DateTimeImmutable('today')
+            && !$this->db->where('id !=', $client->id)->where('email', $update['email'])->count_all_results('clients');
+        if ($ok) {
+            $update['birthday'] = $date->format('Y-m-d');
+            $ok = $this->clients_model->update($update, $client->id);
+            if ($ok) $_SESSION['user_login'] = $update['email'];
+        }
+        $_SESSION['account_profile_notice'] = $ok
+            ? ($this->lclang === 'ro' ? 'Profilul a fost salvat.' : 'Профиль сохранён.')
+            : ($this->lclang === 'ro' ? 'Verifică datele introduse.' : 'Проверьте введённые данные.');
+        redirect('/' . $this->lclang . '/' . ($this->lclang === 'ro' ? $page->uriRO : $page->uriRU) . '?profile');
+    }
+
+    private function saveAccountNotifications($page)
+    {
+        $token = (string) $this->input->post('notifications_csrf');
+        if (!hash_equals($_SESSION['account_notifications_csrf'], $token)) show_error('Invalid request.', 403);
+        $client = $this->data['client_info'];
+        $field = $this->input->post('notification');
+        $events = ['sms_subscribe' => 'sms_marketing', 'mail_subscribe' => 'email_marketing'];
+        $value = $this->input->post('enabled');
+        if (!is_string($field) || !isset($events[$field]) || !in_array($value, ['0', '1'], true)) {
+            show_error('Invalid notification preference.', 400);
+        }
+        $update = [$field => (int) $value];
+        if (!$this->clients_model->update($update, $client->id)) show_error('Unable to save notification preference.', 500);
+        $text = $this->lclang === 'ro'
+            ? 'Preferința pentru comunicări comerciale selectată în cont.'
+            : 'Настройка маркетинговых коммуникаций, выбранная в личном кабинете.';
+        $this->record_consent_event($client->id, $events[$field], $value === '1', 'account', $text, $client->email, $client->phone);
+        $_SESSION['account_notifications_saved'] = true;
+        redirect('/' . $this->lclang . '/' . ($this->lclang === 'ro' ? $page->uriRO : $page->uriRU) . '?notifications');
     }
 
     public function login()
@@ -592,6 +820,348 @@ class Account extends FrontEndController
         }
     }
 
+    public function social_test()
+    {
+        $this->load->library('storefront_social_login');
+        $databaseReady = $this->socialLoginReady();
+        $providers = [];
+        foreach (['google' => 'Google', 'telegram' => 'Telegram'] as $provider => $name) {
+            $providers[$provider] = [
+                'name' => $name,
+                'configured' => $this->storefront_social_login->enabled($provider),
+            ];
+        }
+        $this->output->set_header('Cache-Control: no-store, private');
+        $this->output->set_header('X-Robots-Tag: noindex, nofollow');
+        $this->load->view('pages/account/social_test', [
+            'lclang' => $this->lclang,
+            'providers' => $providers,
+            'databaseReady' => $databaseReady,
+        ]);
+    }
+
+    public function social_google_start()
+    {
+        $this->startSocialLogin('google');
+    }
+
+    public function social_telegram_start()
+    {
+        $this->startSocialLogin('telegram');
+    }
+
+    private function startSocialLogin($provider)
+    {
+        $this->load->library('storefront_social_login');
+        if (!$this->storefront_social_login->enabled($provider) || !$this->socialLoginReady()) show_404();
+        unset($_SESSION['social_pending']);
+        $flow = [
+            'provider' => $provider,
+            'state' => bin2hex(random_bytes(32)),
+            'nonce' => bin2hex(random_bytes(32)),
+            'verifier' => bin2hex(random_bytes(32)),
+            'language' => $this->lclang,
+            'expires_at' => time() + 600,
+        ];
+        $_SESSION['social_login_flow'] = $flow;
+        redirect($this->storefront_social_login->authorizationUrl($flow));
+    }
+
+    public function social_google_callback()
+    {
+        $this->finishSocialCallback('google');
+    }
+
+    public function social_telegram_callback()
+    {
+        $this->finishSocialCallback('telegram');
+    }
+
+    private function finishSocialCallback($provider)
+    {
+        $this->load->library('storefront_social_login');
+        $flow = $_SESSION['social_login_flow'] ?? null;
+        $state = (string) $this->input->get('state');
+        if (!$flow || $flow['provider'] !== $provider || !hash_equals($flow['state'], $state)) show_error('Invalid sign-in request.', 400);
+        unset($_SESSION['social_login_flow']);
+        $language = $flow['language'];
+        $code = (string) $this->input->get('code');
+        if ($code === '' || $flow['expires_at'] <= time()) redirect('/' . $language . '/auth/social/test');
+        if (!$this->storefront_social_login->enabled($provider) || !$this->socialLoginReady()) show_404();
+        $identity = $this->storefront_social_login->identity($code, $flow);
+        if (!$identity) show_error('Sign-in could not be verified. Please try again.', 400);
+
+        $linked = $this->db->get_where('client_social_identities', [
+            'provider' => $identity['provider'],
+            'provider_subject' => $identity['subject'],
+        ])->row();
+        if ($linked) {
+            $user = $this->clients_model->get_client($linked->client_id);
+            if (!$user) show_error('This account is unavailable.', 403);
+            $this->completeSocialLogin($user, $language);
+            return;
+        }
+
+        $_SESSION['social_pending'] = [
+            'identity' => $identity,
+            'token' => bin2hex(random_bytes(32)),
+            'expires_at' => time() + 900,
+        ];
+        if (preg_match('/^\+?373([0-9]{8})$/D', $identity['phone'], $matches)) {
+            $_SESSION['social_pending']['verified_phone'] = '+373' . $matches[1];
+        }
+        redirect('/' . $language . '/auth/social/phone');
+    }
+
+    private function socialLoginReady()
+    {
+        return $this->db->table_exists('client_social_identities') && $this->db->table_exists('sms_login_limits');
+    }
+
+    public function social_phone()
+    {
+        $pending = $_SESSION['social_pending'] ?? null;
+        if (!$pending || $pending['expires_at'] <= time()) redirect('/' . $this->lclang . '#login');
+        $this->output->set_header('Cache-Control: no-store, private');
+        $this->output->set_header('X-Robots-Tag: noindex');
+        $error = false;
+        if ($this->input->method() === 'post') {
+            if (!hash_equals($pending['token'], (string) $this->input->post('token'))) show_error('Invalid request.', 400);
+            if ($this->input->post('action') === 'send') {
+                $error = $this->sendSocialPhoneCode($pending);
+            } elseif ($this->input->post('action') === 'verify') {
+                $error = $this->verifySocialPhoneCode($pending);
+            } elseif ($this->input->post('action') === 'link' && !empty($pending['verified_phone'])) {
+                $error = $this->linkSocialIdentity($pending);
+            }
+            $_SESSION['social_pending'] = $pending;
+        }
+        $this->load->view('pages/account/social_phone', [
+            'pending' => $pending,
+            'error' => $error,
+            'lclang' => $this->lclang,
+            'existing' => !empty($pending['verified_phone'])
+                && count($this->socialPhoneAccounts($pending['verified_phone'])) > 0,
+        ]);
+    }
+
+    private function sendSocialPhoneCode(array &$pending)
+    {
+        if (!empty($pending['verified_phone'])) return true;
+        $phone = preg_replace('/\s+/', '', (string) $this->input->post('phone'));
+        if (!preg_match('/^(?:\+373)?([0-9]{8})$/D', $phone, $matches)) return true;
+        if (time() - ($_SESSION['sms_login_sent_at'] ?? 0) < 60
+            || !$this->consumeSmsLoginQuota('ip:' . $this->input->ip_address(), 12, 3600)
+            || !$this->consumeSmsLoginQuota('phone:' . $matches[1], 4, 3600)) return true;
+        $_SESSION['sms_login_sent_at'] = time();
+        unset($pending['challenge']);
+        $code = (string) random_int(100000, 999999);
+        if (!$this->sendSMS($matches[1], $code)) return true;
+        $pending['challenge'] = [
+            'phone' => '+373' . $matches[1],
+            'hash' => password_hash($code, PASSWORD_DEFAULT),
+            'expires_at' => time() + 300,
+            'attempts' => 0,
+        ];
+        return false;
+    }
+
+    private function verifySocialPhoneCode(array &$pending)
+    {
+        $challenge = $pending['challenge'] ?? null;
+        if (!$challenge || $challenge['expires_at'] <= time() || $challenge['attempts'] >= 5) {
+            unset($pending['challenge']);
+            return true;
+        }
+        $pending['challenge']['attempts']++;
+        $code = (string) $this->input->post('code');
+        if (!preg_match('/^[0-9]{6}$/D', $code) || !password_verify($code, $challenge['hash'])) return true;
+        $pending['verified_phone'] = $challenge['phone'];
+        unset($pending['challenge']);
+        return false;
+    }
+
+    private function socialPhoneAccounts($phone)
+    {
+        $normalized = "REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(phone, ' ', ''), '-', ''), '(', ''), ')', ''), '+', '')";
+        $local = substr($phone, -8);
+        return $this->db->query(
+            "SELECT id, phone, active FROM clients WHERE $normalized IN (?, ?, ?) LIMIT 2",
+            ['373' . $local, '0' . $local, $local]
+        )->result();
+    }
+
+    private function linkSocialIdentity(array &$pending)
+    {
+        $identity = $pending['identity'];
+        $phone = $pending['verified_phone'];
+        $accounts = $this->socialPhoneAccounts($phone);
+        if (count($accounts) > 1) return true;
+        $user = null;
+        if ($accounts) {
+            if (empty($accounts[0]->active)) return true;
+            $current = $this->data['client_info']->id ?? null;
+            if ((int) $current === (int) $accounts[0]->id) {
+                $user = $this->clients_model->get_client($current);
+            } else {
+                $pending['link_attempts'] = ($pending['link_attempts'] ?? 0) + 1;
+                $password = (string) $this->input->post('password');
+                if ($password === '' || $pending['link_attempts'] > 5
+                    || !$this->consumeSmsLoginQuota('social-password:' . $accounts[0]->id, 10, 3600)) return true;
+                $user = $this->clients_model->login($accounts[0]->phone, sha1($password));
+            }
+            if (!$user || (int) $user->id !== (int) $accounts[0]->id || empty($user->active)) return true;
+        } else {
+            if ($identity['provider'] === 'telegram') {
+                $identity['email'] = trim((string) $this->input->post('email'));
+                $pending['contact_email'] = $identity['email'];
+            }
+            if (strlen($identity['email']) > 254 || !filter_var($identity['email'], FILTER_VALIDATE_EMAIL)
+                || $this->input->post('consent') !== '1') return true;
+        }
+
+        $lock = 'vn_social_login_link';
+        if ((int) $this->db->query('SELECT GET_LOCK(?, 3) AS acquired', [$lock])->row()->acquired !== 1) return true;
+        $linkedId = null;
+        try {
+            $this->db->trans_begin();
+            $currentAccounts = $this->socialPhoneAccounts($phone);
+            $alreadyLinked = $this->db->get_where('client_social_identities', [
+                'provider' => $identity['provider'],
+                'provider_subject' => $identity['subject'],
+            ])->row();
+            if (!$alreadyLinked && $user && count($currentAccounts) === 1
+                && (int) $currentAccounts[0]->id === (int) $user->id && !empty($currentAccounts[0]->active)) {
+                $sameProvider = $this->db->get_where('client_social_identities', [
+                    'provider' => $identity['provider'], 'client_id' => $user->id,
+                ])->row();
+                if (!$sameProvider) $linkedId = (int) $user->id;
+            } elseif (!$alreadyLinked && !$user && !$currentAccounts
+                && !$this->db->where('email', $identity['email'])->count_all_results('clients')) {
+                $created = $this->db->insert('clients', [
+                    'name' => mb_substr($identity['name'], 0, 60),
+                    'surname' => mb_substr($identity['surname'], 0, 60),
+                    'email' => $identity['email'],
+                    'phone' => $phone,
+                    'active' => 1,
+                    'code' => 1,
+                    'password' => sha1(random_bytes(32)),
+                ]);
+                if ($created) $linkedId = (int) $this->db->insert_id();
+            }
+            if (!$linkedId || !$this->db->insert('client_social_identities', [
+                'provider' => $identity['provider'],
+                'provider_subject' => $identity['subject'],
+                'client_id' => $linkedId,
+            ]) || !$this->db->trans_status()) {
+                $this->db->trans_rollback();
+                return true;
+            }
+            if (!$this->db->trans_commit()) return true;
+        } finally {
+            $this->db->query('SELECT RELEASE_LOCK(?)', [$lock]);
+        }
+        $user = $this->clients_model->get_client($linkedId);
+        if (!$user) return true;
+        $this->completeSocialLogin($user, $this->lclang);
+        return false;
+    }
+
+    private function completeSocialLogin($user, $language)
+    {
+        if (empty($user->email) || !session_regenerate_id(true)) show_error('Unable to start account session.', 500);
+        $this->clearReferralAttributionOnAccountChange($user->id);
+        unset($_SESSION['social_pending']);
+        $_SESSION['user_id'] = $user->id;
+        $_SESSION['user_login'] = $user->email;
+        $_SESSION['usr_key'] = hash('sha512', $user->email . $user->password);
+        $_SESSION['isb2b'] = (bool) $user->isb2b;
+        sync_creator_session_preferences($user);
+        $accountUri = $language === $this->lclang ? ($this->data['menu']['all'][12]->uri ?? '') : '';
+        if ($accountUri === '') $accountUri = $language === 'ro' ? 'contul-meu' : 'lichnyiy-kabinet';
+        redirect('/' . $language . '/' . $accountUri . '?cabinet');
+    }
+
+    private function consumeSmsLoginQuota($scope, $limit, $seconds)
+    {
+        $now = time();
+        $bucket = hash('sha256', $scope . ':' . intdiv($now, $seconds));
+        $written = $this->db->query('INSERT INTO sms_login_limits (bucket, hits, expires_at) VALUES (?, 1, ?)
+            ON DUPLICATE KEY UPDATE hits = IF(hits < ?, hits + 1, hits)',
+            [$bucket, $now + $seconds, $limit]);
+        return $written && $this->db->affected_rows() > 0;
+    }
+
+    private function smsLoginResponse(array $payload)
+    {
+        $this->output->set_header('Cache-Control: no-store');
+        $this->output->set_content_type('application/json')->set_output(json_encode($payload));
+    }
+
+    public function sms_login_request()
+    {
+        if ($this->input->method() !== 'post' || !$this->input->is_ajax_request()) show_404();
+        $number = preg_replace('/\s+/', '', (string) $this->input->post('number'));
+        if (!preg_match('/^(?:\+373)?([0-9]{8})$/D', $number, $match)) {
+            return $this->smsLoginResponse(['error' => $this->lclang === 'ro' ? 'Verificați numărul de telefon.' : 'Проверьте номер телефона.']);
+        }
+        $number = $match[1];
+        if (!$this->db->table_exists('sms_login_limits')) {
+            return $this->smsLoginResponse(['error' => $this->lclang === 'ro' ? 'Autentificarea prin SMS nu este disponibilă momentan.' : 'Вход по SMS пока недоступен.']);
+        }
+        $now = time();
+        if (($now - ($_SESSION['sms_login_sent_at'] ?? 0)) < 60
+            || !$this->consumeSmsLoginQuota('ip:' . $this->input->ip_address(), 12, 3600)
+            || !$this->consumeSmsLoginQuota('phone:' . $number, 4, 3600)) {
+            return $this->smsLoginResponse(['error' => $this->lclang === 'ro' ? 'Încercați din nou mai târziu.' : 'Попробуйте запросить код позже.']);
+        }
+        $this->db->where('expires_at <', $now)->delete('sms_login_limits');
+        $record = $this->clients_model->check_number('+373' . $number);
+        $client = $record ? $this->clients_model->get_client($record->id) : null;
+        $code = (string) random_int(100000, 999999);
+        $_SESSION['sms_login_sent_at'] = $now;
+        $_SESSION['sms_login_challenge'] = [
+            'client_id' => $client ? (int) $client->id : 0,
+            'hash' => password_hash($code, PASSWORD_DEFAULT),
+            'expires_at' => $now + 300,
+            'attempts' => 0,
+        ];
+        if ($client && !$this->sendSMS($number, $code)) {
+            unset($_SESSION['sms_login_challenge']);
+        }
+        return $this->smsLoginResponse(['code_auth' => 1, 'number' => $number]);
+    }
+
+    public function sms_login_verify()
+    {
+        if ($this->input->method() !== 'post' || !$this->input->is_ajax_request()) show_404();
+        $challenge = $_SESSION['sms_login_challenge'] ?? null;
+        $code = (string) $this->input->post('password');
+        $error = $this->lclang === 'ro'
+            ? 'Cod incorect sau expirat. Verificați codul ori solicitați unul nou.'
+            : 'Неверный код или срок его действия истёк. Проверьте цифры или запросите новый код.';
+        if (!$challenge || $challenge['expires_at'] <= time() || $challenge['attempts'] >= 5) {
+            unset($_SESSION['sms_login_challenge']);
+            return $this->smsLoginResponse(['error' => $error]);
+        }
+        $_SESSION['sms_login_challenge']['attempts']++;
+        if (!preg_match('/^[0-9]{6}$/D', $code) || !password_verify($code, $challenge['hash'])) {
+            return $this->smsLoginResponse(['error' => $error]);
+        }
+        unset($_SESSION['sms_login_challenge']);
+        $user = $this->clients_model->get_client($challenge['client_id']);
+        if (!$user || !session_regenerate_id(true)) {
+            return $this->smsLoginResponse(['error' => $error]);
+        }
+        $this->clearReferralAttributionOnAccountChange($user->id);
+        $_SESSION['user_id'] = $user->id;
+        $_SESSION['user_login'] = $user->email;
+        $_SESSION['usr_key'] = hash('sha512', $user->email . $user->password);
+        $_SESSION['isb2b'] = (bool) $user->isb2b;
+        sync_creator_session_preferences($user);
+        return $this->smsLoginResponse(['success' => 1]);
+    }
+
     public function registration()
     {
         $page = $this->menu_model->get_page_data_by_id($this->clang, 10);
@@ -702,10 +1272,13 @@ class Account extends FrontEndController
                             $post['password_check'] = rand(100000, 999999);
                         }
 
-                        if ($post['password'] == $post['password_check']) {
+                        if (!isset($post['password_check']) || $post['password'] === $post['password_check']) {
                             $code = rand(100000, 999999);
                             $data = array(
-                                'name' => '',
+                                'name' => trim(
+                                    mb_substr(trim((string) ($post['first_name'] ?? '')), 0, 60) . ' ' .
+                                    mb_substr(trim((string) ($post['last_name'] ?? '')), 0, 60)
+                                ),
                                 'active' => 1,
                                 'phone' => str_replace(" ", '', $post['number']),
                                 'email' => $post['email'],

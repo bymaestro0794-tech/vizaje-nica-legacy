@@ -282,6 +282,33 @@ class Paynet extends CI_Controller
                         ->get('orders')
                         ->row();
 
+                $dbDebug = $this->db->db_debug;
+                $this->db->db_debug = false;
+                try {
+                    $this->load->model('client_addresses_model');
+                    $this->client_addresses_model->confirmPaidOrder($order);
+                } catch (Throwable $error) {
+                    log_message('error', 'Unable to save first paid checkout address.');
+                } finally {
+                    $this->db->db_debug = $dbDebug;
+                }
+
+                if (isset($order->creator_pending_attribution_id) && (int) $order->pay_success === 1
+                    && empty($order->legacy_creator_referral_attribution_id) && empty($order->promo_creator_client_id)) {
+                    try {
+                        $this->load->model('legacy_creator_attribution_model');
+                        $claimResult = $this->legacy_creator_attribution_model->claimPaidOrder(
+                            (int) $order->id, (int) $order->creator_pending_attribution_id
+                        );
+                        if (!empty($order->promo_id) && in_array($claimResult, array('expired', 'invalid'), true)) {
+                            $this->load->model('promocodes_model');
+                            $this->promocodes_model->assignCreatorToOrder((int) $order->promo_id, (int) $order->id);
+                        }
+                    } catch (Throwable $error) {
+                        log_message('error', 'Paid order creator attribution failed.');
+                    }
+                }
+
                 $this->load->model('roulette_game_model');
                 $this->roulette_game_model->confirmPaynetReservation(
                     (string) $paymentObj->Payment->ExternalId

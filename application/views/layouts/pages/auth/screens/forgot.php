@@ -22,12 +22,14 @@ defined('BASEPATH') or exit('No direct script access allowed');
 		<header class="auth-drawer__header">
 			<h2 class="auth-drawer__title">
 				<?= $isRomanian
-					? 'Ați uitat parola?'
-					: 'Забыли пароль?' ?>
+					? 'Recuperarea parolei'
+					: 'Восстановление пароля' ?>
 			</h2>
 
 			<p class="auth-drawer__description">
-				<?= RESET_PASS_INFO ?>
+				<?= $isRomanian
+					? 'Introduceți adresa de e-mail pentru a primi un link de resetare'
+					: 'Укажите электронную почту — мы отправим ссылку для восстановления пароля' ?>
 			</p>
 		</header>
 
@@ -66,7 +68,7 @@ defined('BASEPATH') or exit('No direct script access allowed');
 					for="auth-forgot-email"
 					class="auth-drawer__label"
 				>
-					<?= EMAIL_LOGIN ?>
+					<?= $isRomanian ? 'E-mail' : 'Почта' ?>
 				</label>
 
 				<input
@@ -75,7 +77,7 @@ defined('BASEPATH') or exit('No direct script access allowed');
 					name="email"
 					class="auth-drawer__input"
 					autocomplete="email"
-					placeholder="name@email.com"
+					placeholder="example@mail.com"
 					required
 				>
 			</div>
@@ -88,8 +90,14 @@ defined('BASEPATH') or exit('No direct script access allowed');
 					reset_send
 				"
 			>
-				<?= SEND ?>
+				<?= $isRomanian ? 'Trimite linkul' : 'Отправить ссылку' ?>
 			</button>
+
+			<p class="auth-drawer__next-step">
+				<?= $isRomanian
+					? 'Verificați e-mailul și accesați linkul pentru a seta o parolă nouă'
+					: 'Проверьте почту и перейдите по ссылке, чтобы установить новый пароль' ?>
+			</p>
 
 			<button
 				type="button"
@@ -98,8 +106,8 @@ defined('BASEPATH') or exit('No direct script access allowed');
 				data-auth-back
 			>
 				<?= $isRomanian
-					? 'Mi-am amintit parola'
-					: 'Я вспомнил пароль' ?>
+					? 'Înapoi la autentificare'
+					: 'Вернуться ко входу' ?>
 			</button>
 		</form>
 	</div>

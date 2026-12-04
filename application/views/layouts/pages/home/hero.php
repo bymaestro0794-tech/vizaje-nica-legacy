@@ -34,14 +34,6 @@ if ($slidesCount === 0) {
     return;
 }
 
-$formatSlideNumber = static function (int $number): string {
-    return str_pad(
-        (string) $number,
-        2,
-        '0',
-        STR_PAD_LEFT
-    );
-};
 ?>
 
 <section
@@ -55,7 +47,7 @@ $formatSlideNumber = static function (int $number): string {
         : 'Кампании и предложения Vizaje-Nica' ?>"
     data-home-hero
     data-hero-duration="7000"
-    data-hero-transition-duration="760"
+    data-hero-transition-duration="900"
 >
     <div
         class="home-hero__viewport"
@@ -288,45 +280,14 @@ $formatSlideNumber = static function (int $number): string {
 </span>
             </div>
 
-            <div
-                class="home-hero__progress"
-                aria-label="<?= $isRomanian
-                    ? 'Poziția curentă în slider'
-                    : 'Текущая позиция в слайдере' ?>"
-                aria-live="polite"
-            >
-                <span
-                    class="home-hero__progress-current"
-                    data-hero-current
-                >
-                    <?= $formatSlideNumber(1) ?>
-                </span>
-
-                <span
-                    class="home-hero__progress-separator"
-                    aria-hidden="true"
-                >
-                    /
-                </span>
-
-                <span
-                    class="home-hero__progress-total"
-                    data-hero-total
-                >
-                    <?= $formatSlideNumber(
-                        $slidesCount
-                    ) ?>
-                </span>
-
-                <span
-                    class="home-hero__progress-track"
-                    aria-hidden="true"
-                >
-                    <span
-                        class="home-hero__progress-value"
-                        data-hero-progress
-                    ></span>
-                </span>
+            <div class="home-hero__dots" role="group" aria-label="<?= $isRomanian ? 'Alege diapozitivul' : 'Выбрать слайд' ?>">
+                <div class="home-hero__dots-track" data-hero-dots-track>
+                <?php foreach ($heroSlides as $index => $slider) : ?>
+                    <button type="button" data-hero-dot
+                            aria-current="<?= $index === 0 ? 'true' : 'false' ?>"
+                            aria-label="<?= $isRomanian ? 'Diapozitivul' : 'Слайд' ?> <?= $index + 1 ?>"></button>
+                <?php endforeach; ?>
+                </div>
             </div>
         <?php endif; ?>
     </div>

@@ -106,56 +106,17 @@
 	if (!OFFER) return
 
 	let dismissed = readDismissal()
-	let openTimer = null
-	let focusBeforeOpen = null
-	let scrollYBeforeOpen = 0
-
-	const restoreScrollPosition = () => {
-		window.scrollTo(0, scrollYBeforeOpen)
-	}
-
-	const closeOffer = ({ remember = true } = {}) => {
-		if (!OFFER.classList.contains('is-open')) return
-		OFFER.classList.remove('is-open')
-		OFFER.setAttribute('aria-hidden', 'true')
-		window.setTimeout(() => {
-			if (!OFFER.classList.contains('is-open')) OFFER.hidden = true
-		}, 460)
-		document.documentElement.classList.remove('welcome-offer-lock')
-		document.body.style.removeProperty('--welcome-offer-lock-top')
-		if (remember) {
-			saveDismissal()
-			dismissed = Date.now() + DISMISS_MS
-		}
-		if (focusBeforeOpen instanceof HTMLElement) focusBeforeOpen.focus({ preventScroll: true })
-		restoreScrollPosition()
+	const closeOffer = () => {
+		if (!OFFER.classList.contains('is-open')) return Promise.resolve()
+		saveDismissal()
+		dismissed = Date.now() + DISMISS_MS
+		return window.VNModal.close(OFFER)
 	}
 
 	const openOffer = () => {
 		if (dismissed > Date.now() || cookieUiIsVisible()) return false
 		if (document.querySelector('.auth-drawer.is-open')) return false
-
-		scrollYBeforeOpen = window.scrollY || window.pageYOffset || 0
-		focusBeforeOpen = document.activeElement
-		OFFER.hidden = false
-		document.body.style.setProperty(
-			'--welcome-offer-lock-top',
-			`-${scrollYBeforeOpen}px`
-		)
-		OFFER.classList.add('is-open')
-		OFFER.setAttribute('aria-hidden', 'false')
-		document.documentElement.classList.add('welcome-offer-lock')
-		OFFER.querySelector('[data-welcome-offer-register]')?.focus({ preventScroll: true })
-		return true
-	}
-
-	const scheduleOffer = () => {
-		if (dismissed > Date.now()) return
-		if (cookieUiIsVisible() || document.querySelector('.auth-drawer.is-open')) {
-			openTimer = window.setTimeout(scheduleOffer, 700)
-			return
-		}
-		openOffer()
+		return window.VNModal?.open(OFFER, { kind: 'welcome', onClose: closeOffer }) === true
 	}
 
 	const startOfferDelayAfterPageLoad = () => {
@@ -166,8 +127,6 @@
 				priority: 100,
 				ttlMs: 2 * 60 * 60 * 1000,
 			})
-		} else {
-			openTimer = window.setTimeout(scheduleOffer, SHOW_DELAY_MS)
 		}
 	}
 
@@ -183,16 +142,8 @@
 
 		const registerButton = event.target.closest('[data-welcome-offer-register]')
 		if (registerButton) {
-			closeOffer()
-			window.setTimeout(() => {
-				if (window.authDrawer?.open) {
-					window.authDrawer.open('register')
-				}
-			}, 0)
+			closeOffer().then(() => window.authDrawer?.open('register'))
 		}
 	})
 
-	document.addEventListener('keydown', event => {
-		if (event.key === 'Escape') closeOffer()
-	})
 })()

@@ -6,6 +6,7 @@ $welcomeOfferIsRomanian = strtolower(trim((string) ($lclang ?? 'ru'))) === 'ro';
 <div
 	class="welcome-offer"
 	data-welcome-offer
+	data-vn-modal-content
 	data-language="<?= $welcomeOfferIsRomanian ? 'ro' : 'ru' ?>"
 	aria-hidden="true"
 	hidden
@@ -24,71 +25,63 @@ $welcomeOfferIsRomanian = strtolower(trim((string) ($lclang ?? 'ru'))) === 'ro';
 		aria-labelledby="welcome-offer-title"
 		aria-describedby="welcome-offer-description"
 	>
-		<figure class="welcome-offer__image">
-			<img
-				src="/app/b2b/img/18-percent.png"
-				alt="<?= $welcomeOfferIsRomanian ? 'Cadou cu reducere de 18%' : 'Подарок со скидкой 18%' ?>"
-				width="1254"
-				height="1254"
-				loading="eager"
-				fetchpriority="high"
-			>
-		</figure>
-		<button
-			type="button"
-			class="welcome-offer__close"
-			data-welcome-offer-close
-			aria-label="<?= $welcomeOfferIsRomanian ? 'Închide' : 'Закрыть' ?>"
-		>
-			<span aria-hidden="true">×</span>
-		</button>
-
 		<div class="welcome-offer__content">
-			<img
-				class="welcome-offer__logo"
-				src="/app/img/logo_v.webp"
-				alt="VIZAJE-NICA"
-				width="240"
-				height="52"
-			>
+			<span class="welcome-offer__logo" aria-hidden="true"></span>
+
+			<div class="welcome-offer__badge">
+				<?= $welcomeOfferIsRomanian ? 'PRIMA COMANDĂ' : 'ПЕРВЫЙ ЗАКАЗ' ?>
+			</div>
 
 			<h2 id="welcome-offer-title" class="welcome-offer__title">
-				<span class="welcome-offer__discount">−18%</span>
-				<span class="welcome-offer__title-caption">
-					<?= $welcomeOfferIsRomanian ? 'LA PRIMA COMANDĂ' : 'НА ПЕРВЫЙ ЗАКАЗ' ?>
-				</span>
+				<span><?= $welcomeOfferIsRomanian ? 'Reducere −18%' : 'Скидка −18%' ?></span>
+				<span><?= $welcomeOfferIsRomanian ? 'la prima comandă' : 'на первый заказ' ?></span>
 			</h2>
 
 			<p id="welcome-offer-description" class="welcome-offer__description">
 				<?= $welcomeOfferIsRomanian
-					? 'Înregistrează-te — reducerea va apărea automat în coș după confirmarea numărului de telefon.'
-					: 'Зарегистрируйтесь — скидка автоматически появится в корзине после подтверждения номера телефона.' ?>
+					? 'Beneficiați de o reducere la prima achiziție în VIZAJE NICA.'
+					: 'Получите скидку на первую покупку в VIZAJE NICA.' ?>
+				<br class="welcome-offer__desktop-break">
+				<?= $welcomeOfferIsRomanian
+					? 'Oferta este valabilă o singură dată pentru clienții noi.'
+					: 'Предложение действует один раз для новых покупателей.' ?>
 			</p>
 
-			<div class="welcome-offer__terms">
-				<strong><?= $welcomeOfferIsRomanian
-					? '14 zile de la înregistrare'
-					: '14 дней после регистрации' ?></strong>
-				<span><?= $welcomeOfferIsRomanian
-					? 'Nu se aplică pentru SHIK, MAC și Anastasia Beverly Hills'
-					: 'Не действует на SHIK, MAC и Anastasia Beverly Hills' ?></span>
+			<div class="welcome-offer__code-note">
+				<?= $welcomeOfferIsRomanian
+					? 'Codul promoțional se aplică automat în coș'
+					: 'Промокод автоматически применяется в корзине' ?>
+				<br class="welcome-offer__desktop-break">
+				<?= $welcomeOfferIsRomanian ? 'și este valabil 7 zile.' : 'и действует 7 дней.' ?>
 			</div>
 
-			<button
-				type="button"
-				class="welcome-offer__submit"
-				data-welcome-offer-register
-			>
-				<?= $welcomeOfferIsRomanian ? 'Creează un cont' : 'Создать аккаунт' ?>
-			</button>
+			<div class="welcome-offer__actions">
+				<button
+					type="button"
+					class="welcome-offer__submit"
+					data-welcome-offer-register
+				>
+					<?= $welcomeOfferIsRomanian ? 'OBȚINE REDUCEREA' : 'ПОЛУЧИТЬ СКИДКУ' ?>
+				</button>
 
-			<button
-				type="button"
-				class="welcome-offer__later"
-				data-welcome-offer-close
-			>
-				<?= $welcomeOfferIsRomanian ? 'Mai târziu' : 'Позже' ?>
-			</button>
+				<button
+					type="button"
+					class="welcome-offer__later"
+					data-welcome-offer-close
+				>
+					<?= $welcomeOfferIsRomanian ? 'Mai târziu' : 'Позже' ?>
+				</button>
+			</div>
+
+			<div class="welcome-offer__divider" aria-hidden="true"></div>
+
+			<p class="welcome-offer__terms">
+				<?= $welcomeOfferIsRomanian
+					? 'Reducerea nu se aplică pentru brandurile:'
+					: 'Скидка не распространяется на бренды:' ?>
+				<br>
+				SHIK, Anastasia Beverly Hills, MAC.
+			</p>
 		</div>
 	</section>
 </div>

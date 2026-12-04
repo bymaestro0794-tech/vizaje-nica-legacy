@@ -48,6 +48,7 @@
 			lightboxY: 0
 		}
 
+		let cancelGalleryTransition = null
 		initGallery()
 		initBackNavigation()
 		initLightbox()
@@ -327,10 +328,11 @@
 		}
 
 		function showImage(index) {
-			if (!state.images.length) {
+			if (!state.images.length || cancelGalleryTransition) {
 				return
 			}
 
+			const direction = Math.sign(index - state.imageIndex)
 			if (index < 0) {
 				index = state.images.length - 1
 			}
@@ -348,10 +350,82 @@
 
 			state.imageIndex = index
 
-			updateGalleryImage()
+			updateGalleryImage(direction)
 		}
 
-		function updateGalleryImage() {
+		function transitionGalleryImage(image, selected, direction, viewport) {
+			const applyImage = () => {
+				image.src = selected.src
+				image.alt = selected.alt || data.product.title
+			}
+
+			if (!direction || !viewport || image.getAttribute('src') === selected.src ||
+				selected.type === 'youtube' || typeof image.animate !== 'function' ||
+				window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+				applyImage()
+				return
+			}
+
+			const incoming = new Image()
+			incoming.src = selected.src
+			if (typeof incoming.decode !== 'function') {
+				applyImage()
+				return
+			}
+
+			const layers = []
+			const animations = []
+			const cancel = () => {
+				cancelGalleryTransition = null
+				animations.forEach(animation => animation.cancel())
+				layers.forEach(layer => layer.remove())
+				image.classList.remove('product-gallery__image--transitioning')
+			}
+			const complete = () => {
+				if (cancelGalleryTransition !== cancel) return
+				applyImage()
+				cancel()
+			}
+			cancelGalleryTransition = cancel
+
+			incoming.decode().then(() => {
+				if (cancelGalleryTransition !== cancel) return
+
+				const makeLayer = photo => {
+					const layer = document.createElement('span')
+					layer.className = 'product-gallery__motion-layer'
+					layer.setAttribute('aria-hidden', 'true')
+					photo.className = 'product-gallery__image'
+					photo.alt = ''
+					layer.append(photo)
+					viewport.append(layer)
+					layers.push(layer)
+					return layer
+				}
+				const outgoing = image.cloneNode()
+				outgoing.removeAttribute('data-gallery-image')
+				const fromLayer = makeLayer(outgoing)
+				const toLayer = makeLayer(incoming)
+				image.classList.add('product-gallery__image--transitioning')
+
+				const options = { duration: 900, easing: 'cubic-bezier(0.6, 0.08, 0.02, 0.99)', fill: 'both' }
+				const move = (element, from, to) => element.animate(
+					[{ transform: `translateX(${from}%)` }, { transform: `translateX(${to}%)` }],
+					options
+				)
+				const entrance = move(toLayer, direction * 100, 0)
+				animations.push(
+					entrance,
+					move(fromLayer, 0, -direction * 100),
+					move(incoming, -direction * 50, 0),
+					move(outgoing, 0, direction * 50)
+				)
+				return entrance.finished
+			}).then(complete, complete)
+		}
+
+		function updateGalleryImage(direction = 0) {
+			cancelGalleryTransition?.()
 			const image = page.querySelector('[data-gallery-image]')
 
 			const current = page.querySelector('[data-gallery-current]')
@@ -383,15 +457,7 @@
 			if (closeVideoButton) closeVideoButton.hidden = true
 			if (stage) stage.classList.remove('is-video-playing')
 
-			image.classList.add('product-gallery__image--changing')
-
-			window.setTimeout(function () {
-				image.src = selected.src
-
-				image.alt = selected.alt || data.product.title
-
-				image.classList.remove('product-gallery__image--changing')
-			}, 120)
+			transitionGalleryImage(image, selected, direction, viewport)
 
 			page
 				.querySelectorAll('[data-gallery-thumb]')
@@ -437,7 +503,7 @@
 			page
 				.querySelector('[data-gallery-viewport]')
 				?.addEventListener('click', function (event) {
-					if (state.images[state.imageIndex]?.type === 'youtube') {
+					if (cancelGalleryTransition || state.images[state.imageIndex]?.type === 'youtube') {
 						event.preventDefault()
 						return
 					}
@@ -450,7 +516,7 @@
 						return
 					}
 
-					openLightbox()
+					openLightbox(event.currentTarget)
 				})
 
 			lightbox
@@ -488,10 +554,6 @@
 			document.addEventListener('keydown', function (event) {
 				if (!state.lightboxOpen) {
 					return
-				}
-
-				if (event.key === 'Escape') {
-					closeLightbox()
 				}
 
 				if (event.key === 'ArrowLeft') {
@@ -686,24 +748,22 @@
 			applyLightboxTransform()
 		}
 
-		function openLightbox() {
+		function openLightbox(trigger) {
 			const lightbox = document.querySelector('[data-product-lightbox]')
 
 			if (!lightbox) {
 				return
 			}
 
-			state.lightboxOpen = true
-
 			renderLightbox()
 
 			resetLightboxZoom()
 
-			lightbox.classList.add('is-open')
-
-			lightbox.setAttribute('aria-hidden', 'false')
-
-			document.body.classList.add('product-lightbox-open')
+			state.lightboxOpen = window.VNModal?.open(lightbox, {
+				kind: 'gallery',
+				onClose: closeLightbox,
+				trigger,
+			}) === true
 		}
 
 		function closeLightbox() {
@@ -715,13 +775,7 @@
 
 			state.lightboxOpen = false
 
-			lightbox.classList.remove('is-open')
-
-			lightbox.setAttribute('aria-hidden', 'true')
-
-			document.body.classList.remove('product-lightbox-open')
-
-			resetLightboxZoom()
+			window.VNModal?.close(lightbox).then(resetLightboxZoom)
 		}
 
 		function renderLightbox() {

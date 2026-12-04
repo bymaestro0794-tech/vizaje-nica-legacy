@@ -10,11 +10,13 @@ $rouletteAccountScope = !empty($client_info->id)
 <div
 	class="roulette-modal"
 	data-roulette-modal
+	data-vn-modal-content
 	data-language="<?= $rouletteLanguage ?>"
 	data-state-url="/<?= $rouletteLanguage ?>/roulette/state"
 	data-spin-url="/<?= $rouletteLanguage ?>/roulette/spin"
 	data-account-scope="<?= htmlspecialchars($rouletteAccountScope, ENT_QUOTES, 'UTF-8') ?>"
 	aria-hidden="true"
+	hidden
 	inert
 >
 	<button

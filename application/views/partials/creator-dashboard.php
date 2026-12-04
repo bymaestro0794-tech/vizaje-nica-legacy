@@ -15,6 +15,36 @@ $creatorCurrentUrl = trim((string) ($without_get_url ?? $full_url ?? ''));
     <p class="creator-account__description"><?= $lclang === 'ro'
         ? 'Creează și administrează linkurile de recomandare direct aici.'
         : 'Создавайте и управляйте реферальными ссылками прямо здесь.' ?></p>
+    <?php if (!empty($creator_public_share_url)) : ?>
+        <section class="creator-account__section">
+            <h4><?= $lclang === 'ro' ? 'Link pentru profilul Instagram' : 'Ссылка для шапки Instagram' ?></h4>
+            <input class="form-control" readonly value="<?= html_escape($creator_public_share_url) ?>" aria-label="<?= $lclang === 'ro' ? 'Link public' : 'Публичная ссылка' ?>" data-creator-public-link>
+            <button type="button" class="creator-account__text-button" data-creator-copy-public
+                data-copied="<?= $lclang === 'ro' ? 'Copiat' : 'Скопировано' ?>"><?= $lclang === 'ro' ? 'Copiază linkul' : 'Скопировать ссылку' ?></button>
+        </section>
+        <script>
+        document.querySelector('[data-creator-copy-public]')?.addEventListener('click', async event => {
+            const field = document.querySelector('[data-creator-public-link]');
+            field.select();
+            try {
+                await navigator.clipboard.writeText(field.value);
+                event.target.textContent = event.target.dataset.copied;
+            } catch (_) {
+                field.focus();
+            }
+        });
+        </script>
+    <?php endif; ?>
+    <section class="creator-account__section" aria-labelledby="creator-global-link-title">
+        <h4 id="creator-global-link-title"><?= $lclang === 'ro' ? 'Link pentru bio' : 'Ссылка для шапки профиля' ?></h4>
+        <p class="creator-account__state"><?= $lclang === 'ro'
+            ? 'Linkul deschide pagina principală. Prima comandă eligibilă din următoarele 7 zile poate fi atribuită linkului.'
+            : 'Ссылка ведёт на главную. Первый заказ в течение 7 дней может засчитаться вам с любой страницы магазина.' ?></p>
+        <button class="creator-account__button" type="button" data-creator-create-global disabled><?= $lclang === 'ro' ? 'Creează linkul pentru bio' : 'Создать ссылку для шапки' ?></button>
+        <a data-creator-global-url hidden target="_blank" rel="noopener noreferrer"></a>
+        <button class="creator-account__text-button" type="button" data-creator-global-copy hidden><?= $lclang === 'ro' ? 'Copiază linkul' : 'Скопировать ссылку' ?></button>
+        <p class="creator-account__state" data-creator-global-status role="status"></p>
+    </section>
     <section class="creator-account__section" id="creator-links" aria-labelledby="creator-links-title">
         <div class="creator-account__section-heading">
             <h4 id="creator-links-title"><?= $lclang === 'ro' ? 'Linkurile mele' : 'Мои ссылки' ?></h4>
@@ -39,7 +69,7 @@ $creatorCurrentUrl = trim((string) ($without_get_url ?? $full_url ?? ''));
     </section>
 
     <section class="creator-account__section" id="creator-orders" aria-labelledby="creator-orders-title">
-        <div class="creator-account__section-heading"><h4 id="creator-orders-title"><?= $lclang === 'ro' ? 'Comenzi recomandate' : 'Заказы по ссылкам' ?></h4></div>
+        <div class="creator-account__section-heading"><h4 id="creator-orders-title"><?= $lclang === 'ro' ? 'Comenzi recomandate' : 'Заказы по ссылкам и промокодам' ?></h4></div>
         <p class="creator-account__state"><?= $lclang === 'ro' ? 'Aici apar doar comenzile cu statutul „finished”. Comenzile create, neplătite sau anulate nu sunt incluse.' : 'Здесь отображаются только заказы со статусом «finished». Созданные, неоплаченные и отменённые заказы не учитываются.' ?></p>
         <?php if (empty($creator_referral_orders_available)) { ?>
             <p class="creator-account__state"><?= $lclang === 'ro' ? 'Istoricul comenzilor recomandate va fi disponibil după aplicarea patch-ului SQL.' : 'История заказов станет доступна после применения SQL patch.' ?></p>

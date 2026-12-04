@@ -1,267 +1,211 @@
-<main class="page">
-    <section class="breacrums">
-        <div class="breacrums__container _container">
-            <ul class="breacrums__list">
-                <li class="breacrums__item">
-                    <a href="/<?= $lclang ?>" class="breadcrums__link"><?= $home_bc_title ?></a>
-                </li>
-                <li class="breacrums__item">
-                    <p class="breacrums__name"><?= $page_name ?></p>
-                </li>
-            </ul>
-        </div>
-    </section>
-    <section class="account">
+<?php
+defined('BASEPATH') or exit('No direct script access allowed');
+$orderDetailRo = $lclang === 'ro';
+$accountUri = '/' . $lclang . '/' . $menu['all'][15]->uri;
+$ordersUri = '/' . $lclang . '/' . $menu['all'][16]->uri;
+$isCreatorClient = !empty($client_info->is_creator);
+$rawOrderStatus = strtolower(trim((string) ($order->status ?? 'new')));
+$currentOrderStage = array(
+    'new' => 0,
+    'progress' => 1,
+    'assembled' => 2,
+    'courier' => 3,
+    'delivered' => 4,
+    'finished' => 4,
+    'canceled' => -1,
+)[$rawOrderStatus] ?? 0;
+$orderStatusTitle = array(
+    'new' => $orderDetailRo ? 'Comanda așteaptă confirmarea' : 'Заказ ожидает подтверждения',
+    'progress' => $orderDetailRo ? 'Comanda este în procesare' : 'Заказ в обработке',
+    'assembled' => $orderDetailRo ? 'Comanda a fost pregătită' : 'Заказ собран',
+    'courier' => $orderDetailRo ? 'Comanda este în drum' : 'Заказ в пути',
+    'delivered' => $orderDetailRo ? 'Comanda a fost livrată' : 'Заказ доставлен',
+    'finished' => $orderDetailRo ? 'Comanda a fost livrată' : 'Заказ доставлен',
+    'canceled' => $orderDetailRo ? 'Comanda a fost anulată' : 'Заказ отменён',
+)[$rawOrderStatus] ?? ($orderDetailRo ? 'Comanda a fost înregistrată' : 'Заказ принят');
+$orderStatusDescription = $rawOrderStatus === 'courier'
+    ? ($orderDetailRo ? 'Curierul a preluat comanda și se îndreaptă spre tine.' : 'Курьер забрал заказ и направляется к вам.')
+    : ($rawOrderStatus === 'delivered' || $rawOrderStatus === 'finished'
+        ? ($orderDetailRo ? 'Comanda a fost livrată.' : 'Заказ доставлен.')
+        : ($rawOrderStatus === 'canceled'
+            ? ($orderDetailRo ? 'Comanda a fost anulată.' : 'Заказ отменён.')
+            : ($orderDetailRo ? 'Îți vom actualiza starea comenzii aici.' : 'Статус заказа будет обновляться здесь.')));
+$orderTimelineLabels = $orderDetailRo
+    ? array('Așteaptă confirmarea', 'În procesare', 'Pregătit', 'În drum', 'Livrat')
+    : array('Ожидает подтверждения', 'В обработке', 'Собран', 'В пути', 'Доставлен');
+$deliveryType = (int) ($order->delivery ?? 0);
+$deliveryTitle = $deliveryType === 1
+    ? ($orderDetailRo ? 'Ridicare din magazin' : 'Самовывоз')
+    : ($deliveryType === 3
+        ? ($orderDetailRo ? 'Livrare expres' : 'Экспресс-доставка')
+        : ($orderDetailRo ? 'Livrare prin curier' : 'Курьерская доставка'));
+$paymentType = (int) ($order->payment ?? 0);
+$paymentTitle = array(
+    0 => $orderDetailRo ? 'Plata la primire' : 'Оплата при получении',
+    1 => $orderDetailRo ? 'Plata la primire' : 'Оплата при получении',
+    2 => $orderDetailRo ? 'Plată online cu cardul' : 'Оплата картой онлайн',
+    3 => $orderDetailRo ? 'Plata cu cardul la curier' : 'Оплата картой курьеру',
+)[$paymentType] ?? ($orderDetailRo ? 'Plata la primire' : 'Оплата при получении');
+$orderItemsCount = 0;
+foreach (($order->products ?? array()) as $orderLine) {
+    $orderItemsCount += (int) ($orderLine->qty ?? 0);
+}
+$orderItemsLabel = $orderDetailRo ? $orderItemsCount . ' produse' : $orderItemsCount . ' товара';
+if (!$orderDetailRo) {
+    $lastTwoDigits = $orderItemsCount % 100;
+    $lastDigit = $orderItemsCount % 10;
+    if ($lastTwoDigits >= 11 && $lastTwoDigits <= 14) {
+        $orderItemsLabel = $orderItemsCount . ' товаров';
+    } elseif ($lastDigit === 1) {
+        $orderItemsLabel = $orderItemsCount . ' товар';
+    } elseif ($lastDigit >= 2 && $lastDigit <= 4) {
+        $orderItemsLabel = $orderItemsCount . ' товара';
+    } else {
+        $orderItemsLabel = $orderItemsCount . ' товаров';
+    }
+}
+$orderProductsTotal = (float) ($order->total ?? 0);
+$orderDeliveryPrice = (float) ($order->delivery_price ?? 0);
+$orderBonusMinus = (float) ($order->bonus_minus ?? 0);
+$orderGrandTotal = $orderProductsTotal + $orderDeliveryPrice - $orderBonusMinus;
+$storedOrderAddress = trim((string) ($order->address ?? ''));
+$orderAddress = $storedOrderAddress !== ''
+    ? $storedOrderAddress
+    : ($orderDetailRo ? 'Adresa va fi confirmată telefonic.' : 'Адресу уточним при подтверждении заказа.');
+$orderDateTimestamp = strtotime((string) ($order->added ?? ''));
+$orderMonths = $orderDetailRo
+    ? array('ianuarie', 'februarie', 'martie', 'aprilie', 'mai', 'iunie', 'iulie', 'august', 'septembrie', 'octombrie', 'noiembrie', 'decembrie')
+    : array('января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря');
+$orderDateLabel = $orderDateTimestamp
+    ? date('d', $orderDateTimestamp) . ' ' . $orderMonths[(int) date('n', $orderDateTimestamp) - 1] . ' ' . date('Y', $orderDateTimestamp)
+    : '';
+?>
+<main class="page page--account-area page--account-order-details">
+    <section class="account account-order-details-page">
+        <div class="account-profile-mobile-bar" aria-hidden="true"><?= $orderDetailRo ? 'Comandă' : 'Заказ' ?></div>
         <div class="account__container _container">
-            <h2 class="account__title"><?= $page_name ?></h2>
-            <div class="account__content">
-                <div class="account__sidebar sidebar-account ">
-                    <ul class="sidebar-account__list list-sidebar-account">
-                        <li href="/<?= $lclang ?>/<?= $menu['all'][15]->uri ?>"
-                            class="list-sidebar-account__item _tabs-item ">
-                            <a href="/<?= $lclang ?>/<?= $menu['all'][15]->uri ?>">
-                                <div class="list-sidebar-account__icon">
-                                    <svg width="20" height="20" viewBox="0 0 20 20" fill="none"
-                                         xmlns="http://www.w3.org/2000/svg">
-                                        <g clip-path="url(#clip0_217_27333)">
-                                            <path class="fill"
-                                                  d="M10 0C4.48 0 0 4.48 0 10C0 15.52 4.48 20 10 20C15.52 20 20 15.52 20 10C20 4.48 15.52 0 10 0ZM5.35 16.5C6.66 15.56 8.26 15 10 15C11.74 15 13.34 15.56 14.65 16.5C13.34 17.44 11.74 18 10 18C8.26 18 6.66 17.44 5.35 16.5ZM16.14 15.12C14.3884 13.7457 12.2264 12.9988 10 12.9988C7.77362 12.9988 5.6116 13.7457 3.86 15.12C2.65692 13.6853 1.9983 11.8723 2 10C2 5.58 5.58 2 10 2C14.42 2 18 5.58 18 10C18 11.95 17.3 13.73 16.14 15.12Z"
-                                                  fill="#000000"/>
-                                            <path class="fill"
-                                                  d="M10 3.75C7.93214 3.75 6.25 5.43214 6.25 7.5C6.25 9.56786 7.93214 11.25 10 11.25C12.0679 11.25 13.75 9.56786 13.75 7.5C13.75 5.43214 12.0679 3.75 10 3.75ZM10 9.10714C9.11071 9.10714 8.39286 8.38929 8.39286 7.5C8.39286 6.61071 9.11071 5.89286 10 5.89286C10.8893 5.89286 11.6071 6.61071 11.6071 7.5C11.6071 8.38929 10.8893 9.10714 10 9.10714Z"
-                                                  fill="#000000"/>
-                                        </g>
-                                        <defs>
-                                            <clipPath id="clip0_217_27333">
-                                                <rect width="20" height="20" fill="white"/>
-                                            </clipPath>
-                                        </defs>
-                                    </svg>
-                                </div>
-                                <p class="list-sidebar-account__name"><?= $menu['all'][15]->title ?></p>
-                            </a>
-                        </li>
-                        <li href="/<?= $lclang ?>/<?= $menu['all'][17]->uri ?>"
-                            class="list-sidebar-account__item">
-                            <a href="/<?= $lclang ?>/<?= $menu['all'][17]->uri ?>" class="nav_account">
-                                <div class="list-sidebar-account__icon">
-                                    <svg xmlns="http://www.w3.org/2000/svg" width="24" height="24" fill="none"
-                                         style="  width: 25px;  max-width: 25px;">
-                                        <path fill-rule="evenodd" clip-rule="evenodd"
-                                              d="M5.766 1.48a41.45 41.45 0 01-.47.072c-.51.074-1.171.297-1.734.585C1.466 3.208.132 5.41.015 7.992c-.09 1.982.593 3.838 2.11 5.735 1.21 1.51 2.47 2.705 6.312 5.983.993.847 2.1 1.797 2.462 2.111.361.314.724.606.806.648.18.093.416.1.576.016.099-.052 2.78-2.329 5.109-4.338 2.647-2.284 4.166-3.858 5.155-5.339 1.037-1.551 1.516-3.154 1.44-4.816-.148-3.263-2.2-5.806-5.188-6.43-.537-.113-1.84-.112-2.336 0-1.268.289-2.287.891-3.225 1.907-.323.35-.764.954-1.007 1.381-.11.194-.213.353-.229.353-.015 0-.12-.16-.23-.356a8.272 8.272 0 00-1.345-1.709c-.874-.843-1.769-1.33-2.886-1.571-.329-.071-1.528-.13-1.773-.087zM7.43 2.997c1.268.33 2.422 1.295 3.228 2.698.229.398.535 1.114.639 1.495.157.574.792.782 1.184.387.108-.11.19-.272.285-.572a6.936 6.936 0 011.622-2.695c.889-.898 1.861-1.367 2.976-1.434 2.817-.171 5.07 2.06 5.215 5.163.097 2.056-.828 3.92-3.101 6.25-1.145 1.174-1.93 1.878-5.359 4.806l-2.123 1.814-.643-.556c-.353-.305-1.454-1.25-2.447-2.097-4.403-3.763-5.879-5.314-6.794-7.14-.922-1.84-.934-3.863-.033-5.608.713-1.382 2.068-2.37 3.57-2.6.442-.068 1.35-.023 1.78.09z"
-                                              fill="#000"/>
-                                    </svg>
-                                </div>
-                                <p class="list-sidebar-account__name"><?= $menu['all'][17]->title ?></p>
-                            </a>
-                        </li>
-                        <li href="/<?= $lclang ?>/<?= $menu['all'][16]->uri ?>"
-                            class="list-sidebar-account__item _tabs-item _active">
-                            <div class="list-sidebar-account__icon">
-                                <svg width="20" height="20" viewBox="0 0 20 20" fill="none"
-                                     xmlns="http://www.w3.org/2000/svg">
-                                    <g clip-path="url(#clip0_217_27311)">
-                                        <path class="stroke"
-                                              d="M18.3346 5.83268L10.0013 1.66602L1.66797 5.83268V14.166L10.0013 18.3327L18.3346 14.166V5.83268Z"
-                                              stroke="#000000" stroke-width="1.5" stroke-linejoin="round"/>
-                                        <path class="stroke" d="M1.66797 5.83203L10.0013 9.9987" stroke="#000000"
-                                              stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-                                        <path class="stroke" d="M10 18.3333V10" stroke="#000000" stroke-width="1.5"
-                                              stroke-linecap="round" stroke-linejoin="round"/>
-                                        <path class="stroke" d="M18.3333 5.83203L10 9.9987" stroke="#000000"
-                                              stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-                                        <path class="stroke" d="M14.1693 3.75L5.83594 7.91667" stroke="#000000"
-                                              stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
-                                    </g>
-                                    <defs>
-                                        <clipPath id="clip0_217_27311">
-                                            <rect width="20" height="20" fill="white"/>
-                                        </clipPath>
-                                    </defs>
-                                </svg>
-                            </div>
-                            <p class="list-sidebar-account__name"><?= $menu['all'][16]->title ?></p>
-                        </li>
-                        <li href="/<?= $lclang ?>/<?= $menu['all'][15]->uri ?>?bonus=1"
-                            class="list-sidebar-account__item _tabs-item bonus">
-                            <a href="/<?= $lclang ?>/<?= $menu['all'][15]->uri ?>?bonus=1">
-                                <div class="list-sidebar-account__icon">
-                                    <svg width="20" height="20" viewBox="0 0 20 20" fill="none"
-                                         xmlns="http://www.w3.org/2000/svg">
-                                        <g clip-path="url(#clip0_575_8903)">
-                                            <path d="M10 0C10 0 11.2798 4.60473 13.3375 6.66246C15.3953 8.72018 20 10 20 10C20 10 15.3953 11.2798 13.3375 13.3375C11.2798 15.3953 10 20 10 20C10 20 8.72018 15.3953 6.66246 13.3375C4.60473 11.2798 0 10 0 10C0 10 4.60473 8.72018 6.66246 6.66246C8.72018 4.60473 10 0 10 0Z"
-                                                  fill="#000000"/>
-                                        </g>
-                                        <defs>
-                                            <clipPath id="clip0_575_8903">
-                                                <rect width="20" height="20" fill="white"/>
-                                            </clipPath>
-                                        </defs>
-                                    </svg>
-                                </div>
-                                <p class="list-sidebar-account__name"><?= $menu['all'][30]->title ?></p>
-                            </a>
-                        </li>
-                    </ul>
-                    <a href="/<?= $lclang ?>/logout" class="sidebar-account__logout logout-sidebar-account">
-                        <div class="logout-sidebar-account__icon">
-                            <svg width="20" height="20" viewBox="0 0 20 20" fill="none"
-                                 xmlns="http://www.w3.org/2000/svg">
-                                <path d="M6.5625 2.8125H2.1875V17.8125H6.5625M13.4375 5.9375L17.8125 10.3125L13.4375 14.6875M7.1875 10.3125H17.8125"
-                                      stroke="#424242" stroke-width="1.5" stroke-linecap="round"
-                                      stroke-linejoin="round"/>
-                            </svg>
-                        </div>
-                        <p class="logout-sidebar-account__name"><?= LOGOUT ?></p>
-                    </a>
-                </div>
-                <div class="account__main main-account">
-                    <div class="main-account__block">
-                        <div class="main-account__order-page order-page-account">
-                            <div class="order-page-account__header header-order-page-account">
-                                <div class="header-order-page-account__head">
-                                    <p class="header-order-page-account__title"><?= ORDER ?>
-                                        №<?= $order->order_id ?></p>
-                                    <a href="/<?= $lclang ?>/<?= $menu['all'][16]->uri ?>"
-                                       class="header-order-page-account__back"><?= ORDER_LIST ?></a>
-                                </div>
-                                <?php
-                                $delivery = array(
-                                    1 => PICKUP_STORE,
-                                    2 => EXPRESS_DELIVERY,
-                                    3 => EXPRESS_DELIVERY_DAY,
-                                ) ?>
-                                <p class="info-orders-main-account__status _finished"><?= $order->status ?></p>
-                                <p class="info-orders-main-account__delivery"><?= $delivery[$order->delivery] ?></p>
-                                <p class="info-orders-main-account__date"><?= transformDate($order->added, $lclang) ?></p>
-                            </div>
-                            <div class="order-page-account__products products-order-page-account">
-                                <?php foreach ($order->products as $product) { ?>
-                                    <div class="products-order-page-account__item">
-                                        <div class="products-order-page-account__main main-products-order-page-account">
-                                            <a href="#" class="main-products-order-page-account__image">
-                                                <picture>
-                                                    <?php if (!empty($product->product->img->img)) {
-                                                        $src = newthumbs($product->product->img->img, 'products');
-                                                    } else {
-                                                        $src = newthumbs('', 'products');
-                                                    } ?>
-                                                    <source srcset="<?= $src ?>" type="image/webp">
-                                                    <img src="<?= $src ?>" alt="Image">
-                                                </picture>
-                                            </a>
-                                            <div class="main-products-order-page-account__info">
-                                                <p class="main-products-order-page-account__brand"><?= $product->product->brand_title ?></p>
-                                                <a href="/<?= $lclang ?>/<?= $menu['all'][3]->uri ?>/<?= $product->product->cat_uri ?>/<?= $product->product->uri ?>"
-                                                   class="main-products-order-page-account__name"><?= $product->product->title ?></a>
-                                                <ul class="main-products-order-page-account__list list-main-products-order-page-account">
-                                                    <li class="list-main-products-order-page-account__row">
-                                                        <span class="list-main-products-order-page-account__name"><?= SKU ?></span>
-                                                        <span class="list-main-products-order-page-account__value"><?= $product->product->SKU ?></span>
-                                                    </li>
-                                                    <li class="list-main-products-order-page-account__row">
-                                                        <span class="list-main-products-order-page-account__name"><?= VOLUME ?></span>
-                                                        <span class="list-main-products-order-page-account__value"><?= $product->product->volume ?></span>
-                                                    </li>
-                                                </ul>
-                                            </div>
-                                        </div>
-                                        <div class="products-order-page-account__other">
-                                            <div class="products-order-page-account__price price-products-order-page-account">
-                                                <span class="price-products-order-page-account__counts"><?= $product->qty ?></span>
-                                                <span>x</span>
-                                                <div class="price-products-order-page-account__column">
-                                                    <span class="price-products-order-page-account__value"><?= mdl_format($product->price) ?> <?= MDL ?></span>
-                                                </div>
-                                            </div>
-                                            <p class="products-order-page-account__total"><?= mdl_format(!empty($product->total) ? $product->total : $product->qty * $product->price) ?> <?= MDL ?></p>
-                                        </div>
-                                    </div>
-                                <?php } ?>
-                            </div>
-                            <div class="order-page-account__info info-order-page-account">
-                                <h3 class="info-order-page-account__title"><?= ORDER_PRICE ?></h3>
-                                <ul class="info-order-page-account__list">
-                                    <li class="info-order-page-account__row">
-                                        <span class="info-order-page-account__name"><?= PRODUCTS ?> </span>
-                                        <span class="info-order-page-account__value"><?= mdl_format($order->total) ?> <?= MDL ?></span>
-                                    </li>
-                                    <li class="info-order-page-account__row">
-                                        <span class="info-order-page-account__name"><?= DELIVERY ?></span>
-                                        <span class="info-order-page-account__value"><?= mdl_format($order->delivery_price) ?> <?= MDL ?></span>
-                                    </li>
-                                    <?php if (!empty($order->bonus_plus)) { ?>
-                                        <li class="info-order-page-account__row">
-                                            <span class="info-order-page-account__name"><?= PURCHASE_BONUSES ?></span>
-                                            <span class="info-order-page-account__value"> + <?= $order->bonus_plus ?></span>
-                                        </li>
-                                    <?php } ?>
-                                    <li class="info-order-page-account__row _total">
-                                        <span class="info-order-page-account__name"><?= TOTAL_PRICE ?></span>
-                                        <span class="info-order-page-account__value"><?= mdl_format($order->total + $order->delivery_price - (!empty($order->bonus_minus)?$order->bonus_minus:0)) ?> <?= MDL ?></span>
-                                    </li>
-                                </ul>
-                                <!--                                <a href="#" class="info-order-page-account__repeat">-->
-                                <? //= REPEAT_ORDER ?><!--</a>-->
-                            </div>
-                        </div>
-                    </div>
-                </div>
+            <div class="account-mobile-heading">
+                <a class="account-mobile-heading__back" href="<?= html_escape($ordersUri) ?>" aria-label="<?= $orderDetailRo ? 'Înapoi la comenzi' : 'Назад к заказам' ?>">
+                    <img src="/app/img/account/privacy-back.svg" width="20" height="20" alt="">
+                    <span><?= $orderDetailRo ? 'Comenzile mele' : 'Мои заказы' ?></span>
+                </a>
             </div>
-        </div>
-    </section>
-
-
-    <section class="account order_page">
-        <div class="account__container _container">
-            <div class="account__content _tabs">
+            <div class="account__content">
+                <?php $this->load->view('pages/account/sidebar', array(
+                    'accountUri' => $accountUri,
+                    'isCreatorClient' => $isCreatorClient,
+                    'activeAccountSection' => 'orders',
+                )); ?>
                 <div class="account__main main-account">
-                    <div class="main-account__block _tabs-block _active">
-                        <div class="main-account__orders orders-main-account">
-                            <h3 class="orders-main-account__title"><?= $menu['all'][16]->title ?></h3>
-                            <div class="orders-main-account__list">
-                                <?php if (!empty($orders)) { ?>
-                                    <?php foreach ($orders as $order) { ?>
-                                        <div class="orders-main-account__item">
-                                            <div class="orders-main-account__info info-orders-main-account">
-                                                <p class="info-orders-main-account__name"><?= ORDER ?>
-                                                    №<?= $order->order_id ?></p>
-                                                <p class="info-orders-main-account__status _finished"><?= $order->status ?></p>
-                                                <p class="info-orders-main-account__delivery"><?= $delivery[$order->delivery] ?></p>
-                                                <p class="info-orders-main-account__date"><?= transformDate($order->added, $lclang) ?></p>
-                                            </div>
-                                            <div class="orders-main-account__products products-orders-main-account">
-                                                <div class="products-orders-main-account__list">
-                                                    <?php foreach ($order->products as $product) { ?>
-                                                        <a href="/<?= $lclang ?>/<?= $menu['all'][3]->uri ?>/<?= $product->product->cat_uri ?>/<?= $product->product->uri ?>"
-                                                           class="products-orders-main-account__item">
-                                                            <div class="products-orders-main-account__image">
-                                                                <picture>
-                                                                    <?php $src = newthumbs($product->product->img->img, 'products') ?>
-                                                                    <picture>
-                                                                        <source srcset="<?= $src ?>" type="image/webp">
-                                                                        <img src="<?= $src ?>" alt="Image"></picture>
-                                                                </picture>
-                                                            </div>
-                                                            <?php if ($product->qty > 1) { ?>
-                                                                <span class="products-orders-main-account__counts"><?= $product->qty ?></span>
-                                                            <?php } ?>
-                                                        </a>
-                                                    <?php } ?>
-                                                </div>
-                                            </div>
-                                            <div class="orders-main-account__other">
-                                                <a href="/<?= $lclang ?>/<?= $menu['all'][16]->uri ?>/<?= $order->order_id ?>"
-                                                   class="orders-main-account__more"><?= MORE ?></a>
-                                                <!--                                                <a href="#" class="orders-main-account__repeat">-->
-                                                <? //= REPEAT_ORDER ?><!--</a>-->
-                                            </div>
-                                        </div>
-                                    <?php } ?>
-                                <?php } ?>
+                    <article class="account-order-detail">
+                        <a class="account-order-detail__back" href="<?= html_escape($ordersUri) ?>">
+                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m7 7-7-7 7-7" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+                            <span><?= $orderDetailRo ? 'Comenzile mele' : 'Мои заказы' ?></span>
+                        </a>
+                        <header class="account-order-detail__header">
+                            <h1><?= $orderDetailRo ? 'Comanda' : 'Заказ' ?> № <?= html_escape((string) $order->order_id) ?></h1>
+                            <p><?= $orderDetailRo ? 'Plasată' : 'Оформлен' ?> <?= html_escape($orderDateLabel) ?></p>
+                        </header>
+
+                        <section class="account-order-tracking" aria-label="<?= $orderDetailRo ? 'Starea comenzii' : 'Статус заказа' ?>">
+                            <div class="account-order-tracking__heading">
+                                <h2><?= html_escape($orderStatusTitle) ?></h2>
+                                <p><?= html_escape($orderStatusDescription) ?></p>
                             </div>
-                        </div>
-                    </div>
+                            <?php if ($currentOrderStage >= 0) : ?>
+                                <ol class="account-order-tracking__steps">
+                                    <?php foreach ($orderTimelineLabels as $stageIndex => $stageLabel) :
+                                        $stageState = $stageIndex < $currentOrderStage ? 'is-complete' : ($stageIndex === $currentOrderStage ? 'is-current' : '');
+                                        ?>
+                                        <li class="account-order-tracking__step <?= html_escape($stageState) ?>">
+                                            <span class="account-order-tracking__dot" aria-hidden="true"></span>
+                                            <span><?= html_escape($stageLabel) ?></span>
+                                        </li>
+                                    <?php endforeach; ?>
+                                </ol>
+                            <?php endif; ?>
+                        </section>
+
+                        <section class="account-order-detail__products">
+                            <h2><?= $orderDetailRo ? 'Produse în comandă' : 'Товары в заказе' ?></h2>
+                            <div class="account-order-detail__product-list">
+                                <?php foreach (($order->products ?? array()) as $orderLine) :
+                                    $lineQty = (int) ($orderLine->qty ?? 0);
+                                    $lineTotal = !empty($orderLine->total)
+                                        ? (float) $orderLine->total
+                                        : $lineQty * (float) ($orderLine->price ?? 0);
+                                    $lineImage = '';
+                                    if (!empty($orderLine->product->variable->img->img)) {
+                                        $lineImage = $orderLine->product->variable->img->img;
+                                    } elseif (!empty($orderLine->product->img->img)) {
+                                        $lineImage = $orderLine->product->img->img;
+                                    }
+                                    $lineImageSrc = newthumbs($lineImage, 'products');
+                                    $lineProductUrl = !empty($orderLine->product->cat_uri) && !empty($orderLine->product->uri)
+                                        ? '/' . $lclang . '/' . $menu['all'][3]->uri . '/' . $orderLine->product->cat_uri . '/' . $orderLine->product->uri
+                                        : '#';
+                                    ?>
+                                    <article class="account-order-detail__product">
+                                        <a class="account-order-detail__product-image" href="<?= html_escape($lineProductUrl) ?>">
+                                            <picture>
+                                                <source srcset="<?= html_escape($lineImageSrc) ?>" type="image/webp">
+                                                <img src="<?= html_escape($lineImageSrc) ?>" alt="<?= html_escape($orderLine->product->title ?? '') ?>" loading="lazy">
+                                            </picture>
+                                        </a>
+                                        <div class="account-order-detail__product-info">
+                                            <p class="account-order-detail__brand"><?= html_escape($orderLine->product->brand_title ?? '') ?></p>
+                                            <a class="account-order-detail__product-name" href="<?= html_escape($lineProductUrl) ?>"><?= html_escape($orderLine->product->title ?? '') ?></a>
+                                            <span class="account-order-detail__quantity"><?= $lineQty ?> <?= $orderDetailRo ? 'buc.' : 'шт.' ?></span>
+                                        </div>
+                                        <strong class="account-order-detail__line-total"><?= mdl_format($lineTotal) ?> <?= MDL ?></strong>
+                                    </article>
+                                <?php endforeach; ?>
+                            </div>
+                        </section>
+
+                        <section class="account-order-detail__bottom">
+                            <div class="account-order-detail__information">
+                                <h2><?= $orderDetailRo ? 'Livrare și plată' : 'Доставка и оплата' ?></h2>
+                                <div class="account-order-detail__information-grid">
+                                    <div class="account-order-detail__information-card">
+                                        <span><?= $orderDetailRo ? 'Livrare' : 'Доставка' ?></span>
+                                        <strong><?= html_escape($deliveryTitle) ?></strong>
+                                        <?php if ($deliveryType !== 1) : ?><p><?= nl2br(html_escape($orderAddress)) ?></p><?php endif; ?>
+                                    </div>
+                                    <div class="account-order-detail__information-card">
+                                        <span><?= $orderDetailRo ? 'Plată' : 'Оплата' ?></span>
+                                        <strong><?= html_escape($paymentTitle) ?></strong>
+                                        <?php if ($paymentType === 2 && isset($order->pay_success) && (int) $order->pay_success === 0) : ?>
+                                            <p><?= $orderDetailRo ? 'Plata încă nu a fost confirmată.' : 'Оплата пока не подтверждена.' ?></p>
+                                        <?php endif; ?>
+                                    </div>
+                                </div>
+                            </div>
+                            <aside class="account-order-detail__summary">
+                                <div class="account-order-detail__summary-row">
+                                    <span><?= html_escape($orderItemsLabel) ?></span>
+                                    <strong><?= mdl_format($orderProductsTotal) ?> <?= MDL ?></strong>
+                                </div>
+                                <?php if ($orderDeliveryPrice > 0) : ?>
+                                    <div class="account-order-detail__summary-row">
+                                        <span><?= $orderDetailRo ? 'Livrare' : 'Доставка' ?></span>
+                                        <strong><?= mdl_format($orderDeliveryPrice) ?> <?= MDL ?></strong>
+                                    </div>
+                                <?php endif; ?>
+                                <?php if ($orderBonusMinus > 0) : ?>
+                                    <div class="account-order-detail__summary-row">
+                                        <span><?= $orderDetailRo ? 'Bonusuri utilizate' : 'Списано бонусами' ?></span>
+                                        <strong>−<?= mdl_format($orderBonusMinus) ?> <?= MDL ?></strong>
+                                    </div>
+                                <?php endif; ?>
+                                <div class="account-order-detail__summary-total">
+                                    <span><?= $orderDetailRo ? 'Total' : 'Итого' ?></span>
+                                    <strong><?= mdl_format($orderGrandTotal) ?> <?= MDL ?></strong>
+                                </div>
+                            </aside>
+                        </section>
+                    </article>
+                    <?php $this->load->view('partials/telegram-support', array('class' => 'vn-telegram-support--account vn-telegram-support--account-orders')); ?>
                 </div>
             </div>
         </div>

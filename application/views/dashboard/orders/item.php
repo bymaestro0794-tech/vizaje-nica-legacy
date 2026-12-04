@@ -82,12 +82,13 @@
                                                         <div class="col-md-5 name">Источник:</div>
                                                         <div class="col-md-7 value">
                                                             <span class="label" style="display:inline-block;background:#f6c500;color:#111;font-size:12px;font-weight:700;padding:6px 9px;">
-                                                                <i class="fa fa-gift" aria-hidden="true"></i> ЗАКАЗ ПО ССЫЛКЕ КРЕАТОРА
+                                                                <i class="fa fa-gift" aria-hidden="true"></i>
+                                                                <?= $creator_referral['link_type'] === 'promo' ? 'ЗАКАЗ ПО ПРОМОКОДУ КРЕАТОРА' : 'ЗАКАЗ ПО ССЫЛКЕ КРЕАТОРА' ?>
                                                             </span>
                                                             <div style="margin-top:7px;">
                                                                 Креатор: <?= html_escape(trim((string) $creator_referral['name'] . ' ' . (string) $creator_referral['surname'])) ?>
                                                                 <?php if (!empty($creator_referral['label'])) { ?>
-                                                                    <br>Ссылка: <?= html_escape((string) $creator_referral['label']) ?>
+                                                                    <br><?= $creator_referral['link_type'] === 'promo' ? '' : 'Ссылка: ' ?><?= html_escape((string) $creator_referral['label']) ?>
                                                                 <?php } ?>
                                                                 <?php if ((float) $creator_referral['creator_commission_percent'] > 0) { ?>
                                                                     <br>Комиссия: <?= number_format((float) $creator_referral['creator_commission_percent'], 2, '.', '') ?>% (<?= number_format((float) $creator_referral['creator_commission_amount'], 2, '.', '') ?> MDL)

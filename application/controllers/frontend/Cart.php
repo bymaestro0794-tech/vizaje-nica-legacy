@@ -1171,14 +1171,6 @@ public function checkout()
                             );
                     }
 
-                    $requestedBonus =
-                        floor(
-                            max(
-                                0,
-                                $requestedBonus
-                            )
-                        );
-
                    /*
                     |--------------------------------------------------------------------------
                     | Server-authoritative maximum
@@ -1193,41 +1185,17 @@ public function checkout()
                             : 0;
 
                     /*
-                    | Дополнительная защита после legacy voucher.
-                    |
-                    | Итог товаров никогда не должен уходить ниже 1 MDL.
-                    */
-                    $orderMaxWriteOff =
-                        max(
-                            0,
-                            $total - 1
-                        );
-
-                    $maxWriteOff =
-                        min(
-                            $calculatorMaxWriteOff,
-                            $orderMaxWriteOff
-                        );
-
-                    /*
                     |--------------------------------------------------------------------------
                     | Final write-off
                     |--------------------------------------------------------------------------
                     */
-
-                    $bonus_minus =
-                        min(
-                            $requestedBonus,
-                            $maxWriteOff
-                        );
-
-                    $bonus_minus =
-                        floor(
-                            max(
-                                0,
-                                $bonus_minus
-                            )
-                        );
+                    $this->load->library('BonusWriteoffPolicy');
+                    $bonus_minus = $this->bonuswriteoffpolicy->calculate(
+                        $bonusMode,
+                        $requestedBonus,
+                        $calculatorMaxWriteOff,
+                        $total
+                    );
 
                     /*
                     | При списании новые бонусы
@@ -1641,6 +1609,23 @@ public function checkout()
                     && $partnersAnalyticsExpectedRows > 0
                     && $partnersAnalyticsSavedRows === $partnersAnalyticsExpectedRows;
 
+                if ($creatorReferralOrderRowsComplete && (int) $post['delivery'] !== 1 && $draftClientId > 0
+                    && (int) $client_id === $draftClientId) {
+                    $dbDebug = $this->db->db_debug;
+                    $this->db->db_debug = false;
+                    try {
+                        $this->load->model('client_addresses_model');
+                        $this->client_addresses_model->afterCheckout((int) $order_id, $draftClientId, (int) $post['pay'] === 2, [
+                            'city' => $city, 'street' => $street, 'house' => $house,
+                            'entrance' => $porch, 'apartment' => $apartment, 'floor' => $floor,
+                        ]);
+                    } catch (Throwable $error) {
+                        log_message('error', 'Unable to save first checkout address.');
+                    } finally {
+                        $this->db->db_debug = $dbDebug;
+                    }
+                }
+
                 // Queue order.created only after every immutable item snapshot
                 // was inserted. The worker can reconcile this marker if the
                 // optional outbox write is unavailable at checkout time.
@@ -1665,19 +1650,26 @@ public function checkout()
                 if ($referralToken === '' || $referralExpiresAt <= time()) {
                     $referralToken = (string) ($_COOKIE['legacy_creator_referral'] ?? '');
                 }
-                if ($creatorReferralOrderRowsComplete && $referralToken !== '') {
+                if ($creatorReferralOrderRowsComplete && ($referralToken !== '' || !empty($promoId))) {
                     try {
                         $this->load->model('legacy_creator_attribution_model');
-                        $claimResult = $this->legacy_creator_attribution_model->claimForOrder(
-                            $order_id,
-                            $referralToken,
-                            $creatorReferralOrderCreatedAtMilliseconds
-                        );
-                        if (in_array($claimResult, array('claimed', 'expired', 'invalid'), true)) {
-                            $this->legacy_creator_attribution_model->clearCookie();
+                        $deferred = (int) $post['pay'] === 2
+                            && $this->legacy_creator_attribution_model->rememberForOnlineOrder((int) $order_id, $referralToken);
+                        if (!$deferred) {
+                            $claimResult = $referralToken === '' ? 'invalid'
+                                : $this->legacy_creator_attribution_model->claimForOrder(
+                                    $order_id, $referralToken, $creatorReferralOrderCreatedAtMilliseconds
+                                );
+                            if ($referralToken !== '' && in_array($claimResult, array('claimed', 'expired', 'invalid'), true)) {
+                                $this->legacy_creator_attribution_model->clearCookie();
+                            }
+                            if (!empty($promoId) && in_array($claimResult, array('expired', 'invalid', 'unavailable'), true)) {
+                                $this->promocodes_model->assignCreatorToOrder((int) $promoId, (int) $order_id);
+                            }
                         }
                     } catch (Throwable $referralClaimException) {
                         // Referral storage must not interrupt checkout or payment.
+                        log_message('error', 'Checkout creator attribution failed.');
                     }
                 }
 
@@ -2236,6 +2228,8 @@ public function checkout()
         $this->data['stores'] = $pickupStore ? array($pickupStore) : array();
 
 
+        $this->load->model('client_addresses_model');
+        $this->data['checkout_saved_addresses'] = $this->client_addresses_model->forClient($draftClientId);
         $this->data['inner_view'] = 'pages/cart/checkout';
 
         $this->data['body_class'] = '_order-page';

@@ -227,7 +227,7 @@
             const copyButton = document.createElement('button'); copyButton.type = 'button'; copyButton.textContent = copy.copyLink; copyButton.setAttribute('data-creator-copy', absoluteShortUrl);
             const qrButton = makeQrButton(absoluteShortUrl);
             actions.append(open, document.createTextNode(' '), copyButton, document.createTextNode(' '), qrButton);
-            if (link.id && link.status !== 'revoked') {
+            if (link.id && link.status !== 'revoked' && !link.is_global) {
                 const remove = document.createElement('button'); remove.type = 'button'; remove.className = 'creator-account__link-delete'; remove.textContent = copy.deleteLink;
                 remove.setAttribute('data-creator-delete', link.id);
                 actions.appendChild(remove);
@@ -253,6 +253,24 @@
         root.querySelectorAll('[data-creator-link-submit]').forEach((button) => {
             button.disabled = !result.canCreateLinks;
         });
+        showGlobalLink(root, result.globalLink, result.canCreateGlobalLink);
+    }
+
+    function showGlobalLink(root, link, canCreate) {
+        const create = root.querySelector('[data-creator-create-global]');
+        if (!create) return;
+        const anchor = root.querySelector('[data-creator-global-url]');
+        const copyButton = root.querySelector('[data-creator-global-copy]');
+        const url = link && allowedStoreUrl(link.short_url) ? fullShortUrl(link.short_url) : '';
+        create.hidden = Boolean(url);
+        create.disabled = !canCreate;
+        anchor.hidden = !url;
+        copyButton.hidden = !url;
+        if (url) {
+            anchor.href = url;
+            anchor.textContent = url;
+            copyButton.dataset.creatorCopy = url;
+        }
     }
 
     async function loadDashboard(root) {
@@ -284,6 +302,21 @@
     }
 
     roots.forEach((root) => {
+        const createGlobal = root.querySelector('[data-creator-create-global]');
+        createGlobal?.addEventListener('click', async () => {
+            const message = root.querySelector('[data-creator-global-status]');
+            createGlobal.disabled = true;
+            setMessage(message, copy.loading, false);
+            try {
+                const result = await postForm('/account/creator-link/global', { locale }, csrf(root));
+                showGlobalLink(root, result.link, true);
+                setMessage(message, copy.created, false);
+                await loadDashboard(root);
+            } catch (error) {
+                createGlobal.disabled = false;
+                setMessage(message, linkErrorMessage(error), true);
+            }
+        });
         root.querySelectorAll('[data-creator-link-form]').forEach((form) => {
             const targetInput = form.querySelector('[data-creator-link-target]');
             const preview = form.querySelector('[data-creator-link-preview]');

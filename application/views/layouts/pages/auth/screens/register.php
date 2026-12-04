@@ -21,12 +21,13 @@ defined('BASEPATH') or exit('No direct script access allowed');
 
 		<header class="auth-drawer__header">
 			<h2 class="auth-drawer__title">
-				<?= htmlspecialchars(
-					$registerTitle,
-					ENT_QUOTES,
-					'UTF-8'
-				) ?>
+				<?= $isRomanian ? 'Creează un cont' : 'Создать аккаунт' ?>
 			</h2>
+			<p class="auth-drawer__description">
+				<?= $isRomanian
+					? 'Înregistrați-vă pentru a primi bonusuri și a urmări comenzile'
+					: 'Зарегистрируйтесь, чтобы получать бонусы и отслеживать заказы' ?>
+			</p>
 		</header>
 
 		<form
@@ -39,6 +40,17 @@ defined('BASEPATH') or exit('No direct script access allowed');
 			class="auth-drawer__form register_form"
 			novalidate
 		>
+			<?php foreach ([
+				['first_name', 'given-name', 'Имя', 'Prenume', 'Введите имя', 'Introduceți prenumele'],
+				['last_name', 'family-name', 'Фамилия', 'Nume', 'Введите фамилию', 'Introduceți numele'],
+			] as [$name, $autocomplete, $ruLabel, $roLabel, $ruPlaceholder, $roPlaceholder]) : ?>
+				<div class="auth-drawer__field _item-input auth-drawer__name-field">
+					<label for="auth-register-<?= $name ?>" class="auth-drawer__label"><?= $isRomanian ? $roLabel : $ruLabel ?></label>
+					<input id="auth-register-<?= $name ?>" name="<?= $name ?>" autocomplete="<?= $autocomplete ?>"
+						class="auth-drawer__input" placeholder="<?= $isRomanian ? $roPlaceholder : $ruPlaceholder ?>"
+						maxlength="60" required>
+				</div>
+			<?php endforeach; ?>
 			<div
 				class="
 					auth-drawer__message
@@ -64,7 +76,7 @@ defined('BASEPATH') or exit('No direct script access allowed');
 					for="auth-register-number"
 					class="auth-drawer__label"
 				>
-					<?= PHONE_NUMBER ?>
+					<?= $isRomanian ? 'Telefon' : 'Телефон' ?>
 				</label>
 
 				<div class="auth-phone">
@@ -87,7 +99,7 @@ defined('BASEPATH') or exit('No direct script access allowed');
 					"
 					inputmode="numeric"
 					autocomplete="tel-national"
-					placeholder="XX XXX XXX"
+					placeholder="__ ___ ___"
 					maxlength="10"
 					data-auth-phone-input
 					required
@@ -100,7 +112,7 @@ defined('BASEPATH') or exit('No direct script access allowed');
 					for="auth-register-email"
 					class="auth-drawer__label"
 				>
-					<?= EMAIL_LOGIN ?>
+					<?= $isRomanian ? 'E-mail' : 'Почта' ?>
 				</label>
 
 				<input
@@ -109,7 +121,7 @@ defined('BASEPATH') or exit('No direct script access allowed');
 					name="email"
 					class="auth-drawer__input"
 					autocomplete="email"
-					placeholder="name@email.com"
+					placeholder="example@mail.com"
 					required
 				>
 			</div>
@@ -119,7 +131,7 @@ defined('BASEPATH') or exit('No direct script access allowed');
 					for="auth-register-password"
 					class="auth-drawer__label"
 				>
-					<?= PASSWORD ?>
+					<?= $isRomanian ? 'Parolă' : 'Пароль' ?>
 				</label>
 
 				<div class="auth-password">
@@ -132,6 +144,7 @@ defined('BASEPATH') or exit('No direct script access allowed');
 							auth-password__input
 						"
 						autocomplete="new-password"
+						placeholder="<?= $isRomanian ? 'Alege o parolă' : 'Придумайте пароль' ?>"
 						required
 					>
 
@@ -140,62 +153,6 @@ defined('BASEPATH') or exit('No direct script access allowed');
 						class="auth-password__toggle"
 						data-password-toggle
 						aria-controls="auth-register-password"
-						aria-pressed="false"
-						aria-label="<?= $isRomanian
-							? 'Afișează parola'
-							: 'Показать пароль' ?>"
-					>
-						<svg
-							width="18"
-							height="18"
-							viewBox="0 0 24 24"
-							fill="none"
-							aria-hidden="true"
-						>
-							<path
-								d="M2.5 12C4.8 7.8 8 5.7 12 5.7C16 5.7 19.2 7.8 21.5 12C19.2 16.2 16 18.3 12 18.3C8 18.3 4.8 16.2 2.5 12Z"
-								stroke="currentColor"
-								stroke-width="1.4"
-							/>
-
-							<circle
-								cx="12"
-								cy="12"
-								r="2.7"
-								stroke="currentColor"
-								stroke-width="1.4"
-							/>
-						</svg>
-					</button>
-				</div>
-			</div>
-
-			<div class="auth-drawer__field _item-input">
-				<label
-					for="auth-register-password-check"
-					class="auth-drawer__label"
-				>
-					<?= PASSWORD_CHECK ?>
-				</label>
-
-				<div class="auth-password">
-					<input
-						id="auth-register-password-check"
-						type="password"
-						name="password_check"
-						class="
-							auth-drawer__input
-							auth-password__input
-						"
-						autocomplete="new-password"
-						required
-					>
-
-					<button
-						type="button"
-						class="auth-password__toggle"
-						data-password-toggle
-						aria-controls="auth-register-password-check"
 						aria-pressed="false"
 						aria-label="<?= $isRomanian
 							? 'Afișează parola'
@@ -239,7 +196,7 @@ defined('BASEPATH') or exit('No direct script access allowed');
 					<span class="auth-drawer__check-box"></span>
 
 					<span class="auth-drawer__check-text">
-						<?= AGREE_WITH ?>
+						<?= $isRomanian ? 'Sunt de acord cu' : 'Я согласен на' ?>
 
 						<a
 							href="<?= htmlspecialchars(
@@ -250,29 +207,11 @@ defined('BASEPATH') or exit('No direct script access allowed');
 							target="_blank"
 							rel="noopener"
 						>
-							<?= htmlspecialchars(
-								$privacyTitle,
-								ENT_QUOTES,
-								'UTF-8'
-							) ?>
-						</a>.
+							<?= $isRomanian ? 'prelucrarea datelor cu caracter personal' : 'обработку персональных данных' ?>
+						</a> <span class="auth-drawer__required" aria-hidden="true">*</span>
 					</span>
 				</label>
 
-				<label class="auth-drawer__check _focus">
-					<input
-						class="_focus"
-						type="checkbox"
-						value="1"
-						name="register_newsletters"
-					>
-
-					<span class="auth-drawer__check-box"></span>
-
-					<span class="auth-drawer__check-text">
-						<?= RECEIVE_PROMO_REG ?>
-					</span>
-				</label>
 			</div>
 
 			<button
@@ -291,7 +230,7 @@ defined('BASEPATH') or exit('No direct script access allowed');
 				data-auth-open="login"
 				data-auth-back
 			>
-				<?= HAVE_ACCOUNT ?>
+				<?= $isRomanian ? 'Ai deja cont? Intră' : 'Уже есть аккаунт? Войти' ?>
 			</button>
 		</form>
 	</div>

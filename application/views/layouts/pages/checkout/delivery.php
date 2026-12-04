@@ -338,6 +338,34 @@ $deliveryIcons = array(
 				</div>
 
 				<div class="vn-checkout-fields">
+					<?php if (!empty($checkout_saved_addresses)) : ?>
+						<div class="vn-checkout-field vn-checkout-field--wide" data-checkout-saved-address>
+							<span class="vn-checkout-field__label" id="checkout-saved-address-label"><?= $isRomanian ? 'Adrese salvate' : 'Сохранённые адреса' ?></span>
+							<details class="vn-checkout-address-picker">
+								<summary aria-labelledby="checkout-saved-address-label checkout-saved-address-value">
+									<span id="checkout-saved-address-value"><?= $isRomanian ? 'Selectează o adresă' : 'Выберите адрес' ?></span>
+									<img src="/app/img/account/privacy-chevron.svg" width="20" height="20" alt="">
+								</summary>
+								<div class="vn-checkout-address-picker__options">
+								<?php foreach ($checkout_saved_addresses as $savedAddress) : ?>
+									<?php $fields = [
+										'city' => $savedAddress['city'], 'address' => $savedAddress['street'], 'house' => $savedAddress['house'],
+										'porch' => $savedAddress['entrance'], 'apartament' => $savedAddress['apartment'], 'floor' => $savedAddress['floor'],
+									]; ?>
+									<button type="button" aria-pressed="false" data-fields="<?= html_escape(json_encode($fields, JSON_INVALID_UTF8_SUBSTITUTE)) ?>">
+										<?= html_escape($fields['city'] . ', ' . $fields['address'] . ' ' . $fields['house'] . ($fields['apartament'] !== '' ? ' · ' . $fields['apartament'] : '')) ?>
+									</button>
+								<?php endforeach; ?>
+								</div>
+							</details>
+							<div class="vn-checkout-address-sheet" hidden inert aria-hidden="true">
+								<section role="dialog" aria-modal="true" aria-labelledby="checkout-address-sheet-title">
+									<h2 id="checkout-address-sheet-title"><?= $isRomanian ? 'Adrese salvate' : 'Сохранённые адреса' ?></h2>
+								</section>
+							</div>
+						</div>
+						<script src="<?= asset_url('app/js/components/checkout/saved-addresses.js') ?>" defer></script>
+					<?php endif; ?>
 
 					<label class="vn-checkout-field vn-checkout-field--wide">
 						<span class="vn-checkout-field__label">

@@ -941,6 +941,14 @@ if (
 
             <?php endif; ?>
 
+            <?php if (!empty($welcome_offer_timer) && strtoupper($promoCode) !== 'WELCOME18') : ?>
+                <button type="button" class="cart-drawer-promo__welcome" data-cart-welcome-promo>
+                    <?= $isRomanian ? 'Aplică −18% la prima comandă' : 'Применить −18% на первый заказ' ?>
+                </button>
+                <?php if ($promoApplied) : ?>
+                    <p class="cart-drawer-promo__error" data-cart-promo-error hidden></p>
+                <?php endif; ?>
+            <?php endif; ?>
             <span
                 class="cart-drawer__halloween-bats"
                 aria-hidden="true"

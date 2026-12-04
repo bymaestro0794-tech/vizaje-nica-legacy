@@ -8,17 +8,20 @@ defined('BASEPATH') or exit('No direct script access allowed');
 	aria-hidden="false"
 >
 	<div class="auth-drawer__main">
+		<button type="button" class="auth-drawer__back" data-auth-close>
+			<?= $isRomanian ? 'Înapoi' : 'Назад' ?>
+		</button>
 		<header class="auth-drawer__header">
 			<h2 class="auth-drawer__title">
 				<?= $isRomanian
-					? 'Intră în cont'
-					: 'Войти в личный кабинет' ?>
+					? 'Bine ai revenit'
+					: 'С возвращением' ?>
 			</h2>
 
 			<p class="auth-drawer__description">
 				<?= $isRomanian
-					? 'Intră în contul tău Vizaje‑Nica.'
-					: 'Войдите в свой аккаунт Vizaje‑Nica.' ?>
+					? 'Intră în contul tău VIZAJE NICA'
+					: 'Войдите в свой аккаунт VIZAJE NICA' ?>
 			</p>
 		</header>
 
@@ -47,7 +50,7 @@ defined('BASEPATH') or exit('No direct script access allowed');
 					for="auth-login-number"
 					class="auth-drawer__label"
 				>
-					<?= PHONE_NUMBER ?>
+					<?= $isRomanian ? 'Telefon' : 'Телефон' ?>
 				</label>
 
 				<div class="auth-phone">
@@ -69,7 +72,7 @@ defined('BASEPATH') or exit('No direct script access allowed');
 						"
 						inputmode="numeric"
 						autocomplete="tel-national"
-						placeholder="XX XXX XXX"
+						placeholder="__ ___ ___"
 						maxlength="10"
 						data-auth-phone-input
 						required
@@ -95,6 +98,7 @@ defined('BASEPATH') or exit('No direct script access allowed');
 							auth-password__input
 						"
 						autocomplete="current-password"
+						placeholder="<?= $isRomanian ? 'Introduceți parola' : 'Введите пароль' ?>"
 						required
 					>
 
@@ -147,11 +151,7 @@ defined('BASEPATH') or exit('No direct script access allowed');
 				type="submit"
 				class="auth-drawer__primary-button"
 			>
-				<?= htmlspecialchars(
-					$loginTitle,
-					ENT_QUOTES,
-					'UTF-8'
-				) ?>
+				<?= $isRomanian ? 'Autentificare' : 'Войти' ?>
 			</button>
 
 			<button
@@ -165,6 +165,9 @@ defined('BASEPATH') or exit('No direct script access allowed');
 				<span><?= $isRomanian ? 'sau' : 'или' ?></span>
 			</div>
 
+			<button type="button" class="auth-drawer__text-link auth-drawer__sms-switch" data-auth-open="sms-login">
+				<?= $isRomanian ? 'Intră prin SMS' : 'Войти по SMS' ?>
+			</button>
 			<p class="auth-drawer__switch">
 				<span>
 					<?= $isRomanian

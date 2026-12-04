@@ -8,15 +8,10 @@ $accountUri = !empty($menu['all'][15]->uri)
 	? trim((string) $menu['all'][15]->uri, '/')
 	: ($isRomanian ? 'contul-meu' : 'lichnyiy-kabinet');
 $bonusUrl = '/' . ($lclang ?? 'ru') . '/' . $accountUri . '?bonus';
-$bonusTitle = $isRomanian ? 'Program de bonusuri' : 'Бонусная программа';
+$bonusTitle = $isRomanian ? 'cumpărați și primiți bonusuri' : 'покупайте и получайте бонусы';
 ?>
 
 <section class="home-bonus" aria-labelledby="home-bonus-title">
-	<div class="home-editorial-marquee" aria-hidden="true">
-		<p class="home-editorial-marquee__title">
-			<?= $isRomanian ? 'PROGRAM DE BONUSURI' : 'БОНУСНАЯ ПРОГРАММА' ?>
-		</p>
-	</div>
 	<div class="home-bonus__container _container">
 		<div class="home-bonus__art" aria-hidden="true">
 			<img
@@ -28,20 +23,20 @@ $bonusTitle = $isRomanian ? 'Program de bonusuri' : 'Бонусная прогр
 			>
 		</div>
 		<div class="home-bonus__content">
-			<h2 class="home-bonus__title sr-only" id="home-bonus-title">
+			<h2 class="home-bonus__title" id="home-bonus-title">
 				<?= htmlspecialchars($bonusTitle, ENT_QUOTES, 'UTF-8') ?>
 			</h2>
 			<p class="home-bonus__description">
 				<?= $isRomanian
-					? 'Alăturați-vă programului de bonusuri Vizaje-Nica: acumulați bonusuri la cumpărături, folosiți-le la comenzi și bucurați-vă de beneficii.'
-					: 'Присоединяйтесь к бонусной программе Vizaje-Nica: копите бонусы за покупки, используйте их при оформлении заказов и получайте больше выгод.' ?>
+					? 'Cumpărăturile vă pot aduce mai mult. Înscrieți-vă în programul de loialitate VIZAJE NICA, acumulați bonusuri și folosiți-le la următoarele comenzi.'
+					: 'Ваши покупки могут приносить больше. Присоединяйтесь к программе лояльности VIZAJE NICA, копите бонусы и используйте их для следующих заказов.' ?>
 			</p>
 			<?php if ($isAuthenticated) : ?>
 				<a
 					class="home-bonus__link"
 					href="<?= htmlspecialchars($bonusUrl, ENT_QUOTES, 'UTF-8') ?>"
 				>
-					<?= $isRomanian ? 'Vreau în club' : 'Хочу в клуб' ?>
+					<span class="home-bonus__cta-desktop"><?= $isRomanian ? 'Înscrieți-vă în program' : 'Присоединиться к программе' ?></span><span class="home-bonus__cta-mobile"><?= $isRomanian ? 'Înscrieți-vă' : 'Присоединиться' ?></span>
 				</a>
 			<?php else : ?>
 				<button
@@ -49,7 +44,7 @@ $bonusTitle = $isRomanian ? 'Program de bonusuri' : 'Бонусная прогр
 					class="home-bonus__link"
 					data-auth-trigger="register"
 				>
-					<?= $isRomanian ? 'Vreau în club' : 'Хочу в клуб' ?>
+					<span class="home-bonus__cta-desktop"><?= $isRomanian ? 'Înscrieți-vă în program' : 'Присоединиться к программе' ?></span><span class="home-bonus__cta-mobile"><?= $isRomanian ? 'Înscrieți-vă' : 'Присоединиться' ?></span>
 				</button>
 			<?php endif; ?>
 		</div>

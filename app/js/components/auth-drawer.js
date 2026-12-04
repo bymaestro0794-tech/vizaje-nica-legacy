@@ -30,9 +30,9 @@
 		screen: '[data-auth-screen]',
 		screenOpen: '[data-auth-open]',
 
-		formLogin: '.login_form',
+		formLogin: '.login_form, [data-auth-sms-request]',
 		formRegister: '.register_form',
-		formCode: '.login_formcode',
+		formCode: '.login_formcode, [data-auth-sms-verify]',
 		formReset: '.reset_form',
 
 		error: '.auth-drawer__message--error',
@@ -86,6 +86,7 @@
 		drawer.dataset.authInitialized = 'true'
 
 		const panel = drawer.querySelector(SELECTORS.panel)
+		const closedPanelPosition = () => window.matchMedia('(min-width: 768px)').matches ? 100 : -100
 
 		const overlay = drawer.querySelector(SELECTORS.overlay)
 
@@ -121,6 +122,7 @@
 		const clearAuthIntent = () => {
 			authIntent = null
 			authIntentUrl = null
+			delete drawer.dataset.authCheckout
 		}
 
 		const completeAuthIntent = () => {
@@ -774,7 +776,7 @@
 			})
 
 			gsap.set(panel, {
-				xPercent: -100
+				xPercent: closedPanelPosition()
 			})
 
 			if (overlay) {
@@ -907,7 +909,7 @@
 			timeline.to(
 				panel,
 				{
-					xPercent: -100,
+					xPercent: closedPanelPosition(),
 					duration: DRAWER_CLOSE_DURATION,
 					ease: 'power3.in'
 				},
@@ -1130,8 +1132,8 @@
 		   AJAX handlers
 		   ========================================================== */
 
-		const handleLogin = async form => {
-			clearMessages(form)
+		const handleLogin = async (form, feedbackForm = form, actionButton = null) => {
+			clearMessages(feedbackForm)
 
 			if (!validateForm(form)) {
 				return
@@ -1141,7 +1143,7 @@
 				return
 			}
 
-			const button = form.querySelector(SELECTORS.primaryButton)
+			const button = actionButton || form.querySelector(SELECTORS.primaryButton)
 
 			setButtonLoading(button, true)
 
@@ -1163,19 +1165,19 @@
 
 					clearCode()
 
-					showScreen(SCREEN_NAMES.code)
+					showScreen(form.hasAttribute('data-auth-sms-request') ? 'sms-login-code' : SCREEN_NAMES.code)
 
 					return
 				}
 
 				showMessage(
-					form,
+					feedbackForm,
 					'error',
 					response?.error || 'Не удалось выполнить вход.'
 				)
 			} catch (error) {
 				showMessage(
-					form,
+					feedbackForm,
 					'error',
 					error.message || 'Ошибка соединения с сервером.'
 				)
@@ -1258,6 +1260,10 @@
 				const response = await submitForm(form)
 
 				if (response?.success) {
+					if (form.hasAttribute('data-auth-sms-verify')) {
+						if (!completeAuthIntent()) window.location.reload()
+						return
+					}
 					if (response.welcome_offer_expires_at) {
 						document.dispatchEvent(new CustomEvent('welcome-offer:activated', {
 							detail: {
@@ -1439,6 +1445,13 @@
 				return
 			}
 
+			const resend = target.closest('[data-auth-sms-resend]')
+			if (resend) {
+				const requestForm = drawer.querySelector('[data-auth-sms-request]')
+				if (requestForm && !resend.disabled) handleLogin(requestForm, resend.form, resend)
+				return
+			}
+
 			const passwordButton = target.closest(SELECTORS.passwordToggle)
 
 			if (passwordButton) {
@@ -1543,7 +1556,7 @@
 			})
 
 			gsap.set(panel, {
-				xPercent: -100
+				xPercent: closedPanelPosition()
 			})
 
 			if (overlay) {
@@ -1570,6 +1583,7 @@
 
 				authIntent = 'checkout'
 				authIntentUrl = checkoutUrl
+				drawer.dataset.authCheckout = 'true'
 
 				openDrawer(SCREEN_NAMES.login)
 			},

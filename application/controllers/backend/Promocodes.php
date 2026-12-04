@@ -37,6 +37,15 @@ class Promocodes extends BackEndController
         $this->load->model(
             'promocodes_model'
         );
+        $this->data['promo_audience_supported'] = $this->db->field_exists('requires_login', 'promocodes')
+            && $this->db->field_exists('first_order_only', 'promocodes');
+        $this->data['promo_creator_supported'] = $this->db->field_exists('creator_client_id', 'promocodes')
+            && $this->db->field_exists('promo_creator_client_id', 'orders');
+        $this->data['promo_creators'] = array();
+        if ($this->data['promo_creator_supported']) {
+            $this->load->model('creators_model');
+            $this->data['promo_creators'] = $this->creators_model->listCreators('', 'active', 500);
+        }
 
         $this->load->model(
             'brands_model'
@@ -327,6 +336,7 @@ public function item($id = 0)
 
     $this->data['inner_view'] =
         'dashboard/promocodes/item';
+    $this->data['promo_used_count'] = $this->promocodes_model->countUsages($id);
 
     $this->data['title'] =
         lang('Edit')
@@ -467,7 +477,7 @@ public function item($id = 0)
                 null;
         }
 
-        return [
+        $data = [
 					'name' =>
 							trim(
 									(string) $this->input->post(
@@ -553,6 +563,18 @@ public function item($id = 0)
 									)
 							),
 				];
+        if ($this->data['promo_audience_supported']) {
+            $data['first_order_only'] = (int) (bool) $this->input->post('first_order_only');
+            $data['requires_login'] = (int) (bool) $this->input->post('requires_login');
+        }
+        if ($this->data['promo_creator_supported']) {
+            $creatorId = (int) $this->input->post('creator_client_id');
+            if ($creatorId > 0 && !in_array($creatorId, array_map('intval', array_column($this->data['promo_creators'], 'id')), true)) {
+                throw new InvalidArgumentException('Выберите активного креатора.');
+            }
+            $data['creator_client_id'] = $creatorId > 0 ? $creatorId : null;
+        }
+        return $data;
     }
 
     private function collectExcludedBrands()

@@ -25,8 +25,36 @@ class Creator_referrals extends CI_Controller
         if (!$this->legacy_creator_links_model->isAvailable()) return $this->jsonError(503, 'LINK_STORAGE_UNAVAILABLE');
         $links = array();
         foreach ($this->legacy_creator_links_model->listForClient($client->id) as $row) $links[] = $this->legacy_creator_links_model->present($row);
+        $global = $this->legacy_creator_links_model->globalLink((int) $client->id);
+        $this->load->model('legacy_creator_attribution_model');
         return $this->json(array('ok' => true, 'state' => 'active', 'configured' => true, 'canConnect' => false,
-            'canCreateLinks' => true, 'canUnlink' => false, 'linksAvailable' => true, 'links' => $links, 'analyticsAvailable' => false));
+            'canCreateLinks' => true, 'canUnlink' => false, 'linksAvailable' => true, 'links' => $links,
+            'globalLink' => $global ? $this->legacy_creator_links_model->present($global) : null,
+            'canCreateGlobalLink' => $this->legacy_creator_attribution_model->supportsPaidClaims(),
+            'analyticsAvailable' => false));
+    }
+
+    public function global_link()
+    {
+        if (!$this->requirePost()) return;
+        $client = $this->authenticatedCreator();
+        if (!$client) return $this->jsonError(403, 'CREATOR_ACCESS_REQUIRED');
+        if (!$this->validCsrf((int) $client->id)) return $this->jsonError(403, 'CSRF_INVALID');
+        $this->load->model('legacy_creator_attribution_model');
+        if (!$this->legacy_creator_attribution_model->supportsPaidClaims()) {
+            return $this->jsonError(503, 'LINK_STORAGE_UNAVAILABLE');
+        }
+        $clientId = (int) $client->id;
+        $link = $this->legacy_creator_links_model->globalLink($clientId);
+        if (!$link) {
+            $locale = $this->input->post('locale') === 'ru' ? 'ru' : 'ro';
+            $target = rtrim((string) $this->config->item('base_url'), '/') . '/' . $locale;
+            if (!$this->isAllowedLegacyTarget($target)) return $this->jsonError(503, 'LINK_STORAGE_UNAVAILABLE');
+            $link = $this->legacy_creator_links_model->create($clientId, 'Ссылка для шапки', 'homepage', $locale, $target, true)
+                ?: $this->legacy_creator_links_model->globalLink($clientId);
+        }
+        if (!$link) return $this->jsonError(503, 'LINK_CREATE_FAILED');
+        return $this->json(array('ok' => true, 'link' => $this->legacy_creator_links_model->present($link)));
     }
 
     public function create_link()
@@ -63,7 +91,7 @@ class Creator_referrals extends CI_Controller
         $row = $this->legacy_creator_links_model->registerClickAndGetTarget((string) $code);
         if (!$row || !$this->isAllowedLegacyTarget((string) $row['target_url'])) show_404();
         $this->load->model('legacy_creator_attribution_model');
-        $this->legacy_creator_attribution_model->issueForLink((int) $row['id']);
+        $this->legacy_creator_attribution_model->issueForLink((int) $row['id'], !empty($row['is_global']));
         redirect((string) $row['target_url'], 'location', 302);
     }
 

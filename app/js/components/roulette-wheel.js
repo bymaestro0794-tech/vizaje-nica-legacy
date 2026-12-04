@@ -72,7 +72,6 @@
 		},
 	}
 	const copy = translations[language]
-	const dialog = modal.querySelector('.roulette-modal__dialog')
 	const title = modal.querySelector('[data-roulette-title]')
 	const description = modal.querySelector('[data-roulette-description]')
 	const closeButtons = modal.querySelectorAll('[data-roulette-close]')
@@ -105,7 +104,6 @@
 		requestId: null,
 		spinning: false,
 		modalOpen: false,
-		focusBeforeOpen: null,
 		interactionStarted: false,
 		activeBrowseMs: 0,
 		lastTick: performance.now(),
@@ -163,42 +161,15 @@
 		return selectors.some(selector => Array.from(document.querySelectorAll(selector)).some(isVisible))
 	}
 
-	const setOpen = open => {
-		state.modalOpen = open
-		modal.classList.toggle('is-open', open)
-		modal.setAttribute('aria-hidden', open ? 'false' : 'true')
-		modal.inert = !open
-		document.documentElement.classList.toggle('roulette-lock', open)
-		if (open) {
-			state.focusBeforeOpen = document.activeElement
-			window.requestAnimationFrame(() => modal.querySelector('[data-roulette-close]')?.focus({ preventScroll: true }))
-			if (window.gsap && !reducedMotion.matches) {
-				window.gsap.fromTo(dialog, { y: 16, scale: 0.985 }, {
-					y: 0,
-					scale: 1,
-					duration: 0.42,
-					ease: 'power3.out',
-					clearProps: 'transform',
-				})
-			}
-			return
-		}
-		if (state.focusBeforeOpen instanceof HTMLElement && state.focusBeforeOpen.isConnected) {
-			state.focusBeforeOpen.focus({ preventScroll: true })
-		}
-	}
-
 	const openModal = ({ manual = false } = {}) => {
 		if (state.modalOpen || anotherDialogIsOpen() || cookieUiIsVisible()) return false
-		if (!state.api && !manual) return false
+		if (!state.api?.visible || state.api.enabled === false) return false
 		if (!manual && !state.activePrize && !state.api?.can_spin) return false
 		if (state.activePrize) {
 			showPrize(state.activePrize, { animate: false })
 		} else {
 			showSpinState()
-			if (manual && !state.api) {
-				showError(copy.networkError)
-			} else if (manual && !state.api.can_spin) {
+			if (manual && !state.api.can_spin) {
 				const reasonMessage = {
 					completed_order_required: copy.completedOrderRequired,
 					active_prize: copy.activePrize,
@@ -214,7 +185,8 @@
 				showError(reasonMessage)
 			}
 		}
-		setOpen(true)
+		if (!window.VNModal?.open(modal, { kind: 'roulette', onClose: closeModal })) return false
+		state.modalOpen = true
 		if (manual && window.VNSiteDialogManager) {
 			window.VNSiteDialogManager.cancel('roulette-auto')
 			state.autoRequested = false
@@ -230,7 +202,8 @@
 			state.activePrize
 			&& Date.parse(state.activePrize.expires_at) > Date.now() + state.serverOffsetMs
 		)
-		setOpen(false)
+		state.modalOpen = false
+		window.VNModal.close(modal)
 		storage.set('dismissed_session', '1', true)
 		storage.set('dismissed_mode', activePrizeIsValid ? 'prize' : 'spin', true)
 		storage.set('invite_at', Date.now())
@@ -474,7 +447,7 @@
 		// Profile/offers links are an intentional manual entry point. The server
 		// decides inside the dialog whether the weekly window is open. Automatic
 		// teaser/opening remains controlled by emitAvailability and auto-open.
-		const canOpenManually = Boolean(state.api?.visible)
+		const canOpenManually = Boolean(state.api?.visible && state.api.enabled !== false)
 		entryCards.forEach(entry => { entry.hidden = !canOpenManually })
 	}
 
@@ -624,7 +597,7 @@
 
 		updateCartCountdowns()
 		if (state.activePrize) updateCountdown()
-		if (state.autoOpened || state.activeBrowseMs < activeBrowseDelayMs || !state.api || !state.api.visible) return
+		if (state.autoOpened || state.activeBrowseMs < activeBrowseDelayMs || !state.api || !state.api.visible || state.api.enabled === false) return
 		if (storage.get('dismissed_session', true)) {
 			state.autoOpened = true
 			return
@@ -668,27 +641,6 @@
 		openModal({ manual: true })
 	}))
 	shopLink?.addEventListener('click', closeModal)
-
-	document.addEventListener('keydown', event => {
-		if (!state.modalOpen) return
-		if (event.key === 'Escape') {
-			event.preventDefault()
-			closeModal()
-			return
-		}
-		if (event.key !== 'Tab') return
-		const focusable = Array.from(modal.querySelectorAll('button:not([disabled]):not([hidden]), a[href]:not([hidden])'))
-		if (!focusable.length) return
-		const first = focusable[0]
-		const last = focusable[focusable.length - 1]
-		if (event.shiftKey && document.activeElement === first) {
-			event.preventDefault()
-			last.focus()
-		} else if (!event.shiftKey && document.activeElement === last) {
-			event.preventDefault()
-			first.focus()
-		}
-	})
 
 	refreshState()
 })()

@@ -7,9 +7,6 @@ $certificateUrl = '/ru/katalog/sertifikatyi/107557';
 ?>
 
 <section class="home-certificate" aria-labelledby="home-certificate-title">
-	<div class="home-editorial-marquee" aria-hidden="true">
-		<p class="home-editorial-marquee__title"><?= $isRomanian ? 'CARDURI CADOU' : 'ПОДАРОЧНЫЕ КАРТЫ' ?></p>
-	</div>
 	<div class="home-certificate__container _container">
 		<div class="home-certificate__art" aria-hidden="true">
 			<img
@@ -23,7 +20,7 @@ $certificateUrl = '/ru/katalog/sertifikatyi/107557';
 			>
 		</div>
 		<div class="home-certificate__content">
-			<h2 class="home-certificate__title sr-only" id="home-certificate-title">
+			<h2 class="home-certificate__title" id="home-certificate-title">
 				<?= $isRomanian ? 'Dăruiți frumusețe' : 'Подарите красоту' ?>
 			</h2>
 			<p class="home-certificate__description">

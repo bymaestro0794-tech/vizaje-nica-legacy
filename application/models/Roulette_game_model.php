@@ -69,6 +69,7 @@ class Roulette_game_model extends CI_Model
 		return array(
 			'eligible' => $qualified,
 			'visible' => !empty($configuration['visible']),
+			'enabled' => !empty($configuration['enabled']),
 			'can_spin' => $qualified && $weeklyWindowOpen && empty($outstandingSpin) && empty($weeklySpin) && $reason === null,
 			'reason' => $reason,
 			'server_time' => $this->toIso8601($now),

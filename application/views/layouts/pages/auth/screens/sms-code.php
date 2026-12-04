@@ -1,17 +1,18 @@
 <?php
 defined('BASEPATH') or exit('No direct script access allowed');
+$smsLogin = !empty($smsLogin);
 ?>
 
 <section
 	class="auth-drawer__screen"
-	data-auth-screen="sms-code"
+	data-auth-screen="<?= $smsLogin ? 'sms-login-code' : 'sms-code' ?>"
 	aria-hidden="true"
 >
 	<div class="auth-drawer__main">
 		<button
 			type="button"
 			class="auth-drawer__back"
-			data-auth-open="register"
+			data-auth-open="<?= $smsLogin ? 'sms-login' : 'register' ?>"
 			data-auth-back
 		>
 			<span aria-hidden="true">←</span>
@@ -21,12 +22,15 @@ defined('BASEPATH') or exit('No direct script access allowed');
 
 		<header class="auth-drawer__header">
 			<h2 class="auth-drawer__title">
-				<?= $isRomanian
+				<?= $smsLogin ? ($isRomanian ? 'Confirmă autentificarea' : 'Подтвердите вход') : ($isRomanian
 					? 'Cod din SMS'
-					: 'Код из SMS' ?>
+					: 'Код из SMS') ?>
 			</h2>
 
 			<p class="auth-drawer__description">
+				<?php if ($smsLogin) : ?>
+					<?= $isRomanian ? 'Introdu codul din 6 cifre primit prin SMS' : 'Введите 6-значный код из SMS' ?>
+				<?php else : ?>
 				<?= $isRomanian
 					? 'Am trimis codul la numărul'
 					: 'Мы отправили код на номер' ?>
@@ -34,6 +38,7 @@ defined('BASEPATH') or exit('No direct script access allowed');
 				<strong data-auth-phone-preview>
 					+373 6XX XXX XXX
 				</strong>
+				<?php endif; ?>
 			</p>
 		</header>
 
@@ -44,7 +49,8 @@ defined('BASEPATH') or exit('No direct script access allowed');
 				'UTF-8'
 			) ?>"
 			method="post"
-			class="auth-drawer__form login_formcode"
+			class="auth-drawer__form<?= $smsLogin ? '' : ' login_formcode' ?>"
+			<?= $smsLogin ? 'data-auth-sms-verify' : '' ?>
 			novalidate
 		>
 			<div
@@ -92,6 +98,7 @@ defined('BASEPATH') or exit('No direct script access allowed');
 					required
 				>
 
+				<?php if (!$smsLogin) : ?>
 				<p class="auth-code__timer">
 					<?= $isRomanian
 						? 'Retrimite codul peste'
@@ -101,12 +108,13 @@ defined('BASEPATH') or exit('No direct script access allowed');
 						00:45
 					</strong>
 				</p>
+				<?php endif; ?>
 
 				<button
 					type="button"
 					class="auth-code__resend"
 					data-auth-code-resend
-					disabled
+					<?= $smsLogin ? 'data-auth-sms-resend' : 'disabled' ?>
 				>
 					<?= $isRomanian
 						? 'Retrimite codul'
@@ -114,6 +122,7 @@ defined('BASEPATH') or exit('No direct script access allowed');
 				</button>
 			</div>
 
+			<?php if (!$smsLogin) : ?>
 			<button
 				type="button"
 				class="auth-drawer__code-change"
@@ -124,6 +133,7 @@ defined('BASEPATH') or exit('No direct script access allowed');
 					? 'Schimbă numărul de telefon'
 					: 'Изменить номер телефона' ?>
 			</button>
+			<?php endif; ?>
 
 			<button
 				type="submit"
@@ -131,7 +141,7 @@ defined('BASEPATH') or exit('No direct script access allowed');
 			>
 				<?= $isRomanian
 					? 'Confirmă'
-					: 'Подтвердить' ?>
+					: ($smsLogin ? 'Подтвердить код' : 'Подтвердить') ?>
 			</button>
 		</form>
 	</div>

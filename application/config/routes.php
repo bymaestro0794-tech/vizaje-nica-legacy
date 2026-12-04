@@ -76,8 +76,12 @@ $route[ADM_CONTROLLER . '/creator_feedback/update/(:num)'] = 'backend/creator_fe
 // Legacy-hosted creator referral links and short-link redirects.
 $route['account/creator-link/dashboard'] = 'creator_referrals/dashboard';
 $route['account/creator-link/create'] = 'creator_referrals/create_link';
+$route['account/creator-link/global'] = 'creator_referrals/global_link';
 $route['account/creator-link/revoke/(:num)'] = 'creator_referrals/revoke_link/$1';
 $route['r/([A-Za-z0-9_-]{12})'] = 'creator_referrals/go/$1';
+$route['creators/([a-z0-9-]+)'] = 'frontend/creator_profile/show/$1';
+$route[$langs . '/creators/([a-z0-9-]+)'] = 'frontend/creator_profile/show/$2';
+$route['creators/([a-z0-9-]+)/activity'] = 'frontend/creator_profile/activity/$1';
 
 // M5.1 internal, HMAC-authenticated catalog resolver.
 $route['internal/v1/referrals/resolve-target'] = 'internal_referrals/resolve_target';
@@ -217,6 +221,14 @@ $route[$langs.'/(zakazyi|comenzile-mele|password-recovery)/(:any)'] = "frontend/
 $route[$langs.'/registration_form'] = "frontend/account/registration_form";
 $route[$langs.'/login_form'] = "frontend/account/login_form";
 $route[$langs.'/login_form_code'] = "frontend/account/login_form_code";
+$route[$langs.'/sms_login_request'] = "frontend/account/sms_login_request";
+$route[$langs.'/sms_login_verify'] = "frontend/account/sms_login_verify";
+$route['auth/social/google/callback'] = 'frontend/account/social_google_callback';
+$route[$langs.'/auth/social/google/start'] = 'frontend/account/social_google_start';
+$route['auth/social/telegram/callback'] = 'frontend/account/social_telegram_callback';
+$route[$langs.'/auth/social/telegram/start'] = 'frontend/account/social_telegram_start';
+$route[$langs.'/auth/social/phone'] = 'frontend/account/social_phone';
+$route[$langs.'/auth/social/test'] = 'frontend/account/social_test';
 $route[$langs.'/reset_form'] = "frontend/account/reset_form";
 
 $route[$langs.'/sendSMS'] = "frontend/account/sendSMS";

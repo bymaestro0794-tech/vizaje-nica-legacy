@@ -24,11 +24,20 @@ class Creator_payouts_model extends CI_Model
             . 'JOIN legacy_creator_referral_links l ON l.id = a.link_id '
             . 'WHERE l.client_id = ? AND o.status = ?', array((int) $clientId, 'finished')
         )->row_array();
+        $earnedOnCodes = 0.0;
+        if ($this->db->field_exists('promo_creator_client_id', 'orders')) {
+            $codeTotal = $this->db->query(
+                'SELECT COALESCE(SUM(creator_commission_amount), 0) AS amount FROM orders
+                 WHERE promo_creator_client_id = ? AND status = ? AND (payment <> 2 OR pay_success = 1)',
+                array((int) $clientId, 'finished')
+            )->row_array();
+            $earnedOnCodes = (float) ($codeTotal['amount'] ?? 0);
+        }
         $reserved = $this->db->query(
             'SELECT COALESCE(SUM(amount_mdl), 0) AS amount FROM creator_payout_requests '
             . 'WHERE client_id = ? AND status IN (?, ?, ?)', array((int) $clientId, 'pending', 'approved', 'paid')
         )->row_array();
-        return max(0, round((float) ($earned['amount'] ?? 0) - (float) ($reserved['amount'] ?? 0), 2));
+        return max(0, round((float) ($earned['amount'] ?? 0) + $earnedOnCodes - (float) ($reserved['amount'] ?? 0), 2));
     }
 
     public function listForClient($clientId)

@@ -6,30 +6,27 @@ $storesPageUri = !empty($menu['all'][7]->uri)
 	? $menu['all'][7]->uri
 	: ($isRomanian ? 'magazine' : 'magaziny');
 $storesUrl = '/' . ($lclang ?? 'ru') . '/' . $storesPageUri;
-$storesTitle = $isRomanian ? 'Magazinele noastre' : 'Наши магазины';
+$storesTitle = $isRomanian ? 'magazinele noastre sunt aproape de voi' : 'наши магазины рядом с вами';
 ?>
 
 <section class="home-stores" aria-labelledby="home-stores-title">
-	<div class="home-editorial-marquee" aria-hidden="true">
-		<p class="home-editorial-marquee__title"><?= $isRomanian ? 'MAGAZINE VIZAJE-NICA' : 'МАГАЗИНЫ VIZAJE-NICA' ?></p>
-	</div>
 	<div class="home-stores__container _container">
 		<div class="home-stores__content">
-			<h2 class="home-stores__title sr-only" id="home-stores-title">
+			<h2 class="home-stores__title" id="home-stores-title">
 				<?= htmlspecialchars($storesTitle, ENT_QUOTES, 'UTF-8') ?>
 			</h2>
 
 			<p class="home-stores__description">
 				<?= $isRomanian
-					? '12 magazine de frumusețe, aproape de tine. Te așteptăm să descoperi universul Vizaje-Nica.'
-					: '12 магазинов красоты рядом с вами. Приходите знакомиться с миром Vizaje-Nica.' ?>
+					? 'Vizitați VIZAJE NICA, descoperiți brandurile preferate, încercați parfumuri și găsiți cosmeticele care vi se potrivesc.'
+					: 'Загляните в VIZAJE NICA: познакомьтесь с любимыми брендами, попробуйте ароматы и найдите косметику, которая подходит именно вам.' ?>
 			</p>
 
 			<a
 				href="<?= htmlspecialchars($storesUrl, ENT_QUOTES, 'UTF-8') ?>"
 				class="home-stores__link"
 			>
-				<span><?= $isRomanian ? 'Descoperă magazinele' : 'Найти магазин' ?></span>
+				<span><?= $isRomanian ? 'Găsește un magazin' : 'Найти магазин' ?></span>
 			</a>
 		</div>
 

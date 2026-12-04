@@ -39,41 +39,82 @@
 	position: absolute;
 	z-index: 0;
 	inset: 0;
-
 	width: 100%;
 	height: 100%;
-
-	opacity: 0;
+	overflow: hidden;
 	visibility: hidden;
 	pointer-events: none;
-
-	transform: scale(1.015);
-
-	transition:
-		opacity 760ms cubic-bezier(0.4, 0, 0.2, 1),
-		visibility 760ms cubic-bezier(0.4, 0, 0.2, 1),
-		transform 900ms cubic-bezier(0.4, 0, 0.2, 1);
 }
 
 .home-hero__slide.is-active {
 	z-index: 2;
-
-	opacity: 1;
 	visibility: visible;
 	pointer-events: auto;
-
-	transform: scale(1);
 }
 
+.home-hero__slide.is-entering,
 .home-hero__slide.is-leaving {
-	z-index: 1;
-
-	opacity: 0;
+	z-index: 3;
 	visibility: visible;
 	pointer-events: none;
-
-	transform: scale(1.01);
 }
+
+.home-hero__dots {
+	--hero-dot-step: 22px;
+	--hero-dot-count: 6;
+	position: absolute;
+	z-index: 7;
+	left: 50%;
+	bottom: 16px;
+	width: calc(var(--hero-dot-step) * var(--hero-dot-count));
+	overflow: hidden;
+	transform: translateX(calc((var(--hero-dots-before-active, 2) + .5) * -1 * var(--hero-dot-step)));
+}
+
+.home-hero__dots-track {
+	display: flex;
+}
+
+.home-hero__dots button {
+	display: grid;
+	flex: 0 0 var(--hero-dot-step);
+	height: 28px;
+	padding: 0;
+	place-items: center;
+	border: 0;
+	background: none;
+	cursor: pointer;
+}
+
+.home-hero__dots button::after {
+	width: 6px;
+	height: 6px;
+	border-radius: 50%;
+	background: #caa6b6;
+	content: '';
+}
+
+.home-hero__dots button[hidden] {
+	display: none;
+}
+
+.home-hero__dots button[aria-current='true']::after {
+	background: #fff;
+}
+
+.home-hero[data-dot-theme='dark'] .home-hero__dots button[aria-current='true']::after {
+	background: #000;
+}
+
+.home-hero__dots button:focus-visible {
+	outline: 1px solid currentColor;
+	outline-offset: -2px;
+}
+
+.home-hero:not(.is-initialized) .home-hero__dots {
+	display: none;
+}
+
 
 .home-hero__link,
 .home-hero__picture {
@@ -325,83 +366,6 @@
 }
 
 /* ==========================================================================
-   Progress
-   ========================================================================== */
-
-.home-hero__progress {
-	position: absolute;
-	z-index: 7;
-	left: 50%;
-	bottom: 24px;
-
-	display: flex;
-	align-items: center;
-	gap: 7px;
-
-	min-height: 32px;
-	padding: 8px 12px;
-
-	border: 1px solid rgba(255, 255, 255, 0.22);
-	border-radius: 99px;
-	background: rgba(17, 17, 17, 0.14);
-	backdrop-filter: blur(8px);
-	-webkit-backdrop-filter: blur(8px);
-
-	font-size: 12px;
-	font-weight: 500;
-	line-height: 1;
-	font-variant-numeric: tabular-nums;
-
-	color: #ffffff;
-
-	transform: translateX(-50%);
-}
-
-.home-hero__progress-current,
-.home-hero__progress-total,
-.home-hero__progress-separator {
-	flex: 0 0 auto;
-}
-
-.home-hero__progress-track {
-	position: relative;
-
-	display: block;
-
-	width: clamp(96px, 8vw, 142px);
-	height: 2px;
-	overflow: hidden;
-
-	background: rgba(255, 255, 255, 0.34);
-}
-
-.home-hero__progress-value {
-	position: absolute;
-	inset: 0;
-
-	background: #ffffff;
-
-	transform: scaleX(0);
-	transform-origin: left center;
-	will-change: transform;
-}
-
-.home-hero[data-progress-theme='dark'] .home-hero__progress {
-	border-color: rgba(17, 17, 17, 0.12);
-	background: rgba(255, 255, 255, 0.42);
-
-	color: #111111;
-}
-
-.home-hero[data-progress-theme='dark'] .home-hero__progress-track {
-	background: rgba(17, 17, 17, 0.2);
-}
-
-.home-hero[data-progress-theme='dark'] .home-hero__progress-value {
-	background: #111111;
-}
-
-/* ==========================================================================
    Initial state before JavaScript
    ========================================================================== */
 
@@ -439,9 +403,6 @@
 		height: 50px;
 	}
 
-	.home-hero__progress {
-		bottom: 18px;
-	}
 }
 
 /* ==========================================================================
@@ -465,50 +426,8 @@
 		display: none;
 	}
 
-	.home-hero__progress {
-		bottom: 14px;
 
-		min-height: 28px;
-		padding: 7px 10px;
-		gap: 6px;
 
-		font-size: 11px;
-	}
-
-	.home-hero__progress-track {
-		width: 84px;
-	}
-
-	.home-hero__slide {
-		transform: scale(1.01);
-
-		transition:
-			opacity 620ms cubic-bezier(0.4, 0, 0.2, 1),
-			visibility 620ms cubic-bezier(0.4, 0, 0.2, 1),
-			transform 760ms cubic-bezier(0.4, 0, 0.2, 1);
-	}
-
-	.home-hero__slide.is-active {
-		transform: scale(1);
-	}
-
-	.home-hero__slide.is-leaving {
-		transform: scale(1.006);
-	}
-}
-
-/* ==========================================================================
-   Small mobile
-   ========================================================================== */
-
-@media (max-width: 420px) {
-	.home-hero__progress {
-		bottom: 12px;
-	}
-
-	.home-hero__progress-track {
-		width: 72px;
-	}
 }
 
 /* ==========================================================================
@@ -540,9 +459,6 @@
 		transition-duration: 0.01ms !important;
 	}
 
-	.home-hero__progress-value {
-		transform: scaleX(1);
-	}
 }
 
 /* ==========================================================================
@@ -588,12 +504,8 @@
 .home-hero__cursor.is-previous .home-hero__cursor-icon--navigation {
 	transform: rotate(180deg);
 }
-@media (hover: hover) and (pointer: fine) {
-	.home-hero__viewport {
-		cursor: none;
-	}
-
-	.home-hero__link {
+@media (min-width: 768px) and (hover: hover) and (pointer: fine) {
+	.home-hero__link[data-hero-link] {
 		cursor: none;
 	}
 }

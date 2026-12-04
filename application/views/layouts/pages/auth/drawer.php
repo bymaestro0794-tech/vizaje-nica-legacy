@@ -140,6 +140,8 @@ $authData = [
 
 $authScreens = [
 	'login',
+	'sms-login',
+	'sms-login-code',
 	'register',
 	'forgot',
 	'forgot-sent',

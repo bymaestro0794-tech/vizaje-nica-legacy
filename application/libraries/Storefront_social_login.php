@@ -1,0 +1,157 @@
+<?php
+defined('BASEPATH') or exit('No direct script access allowed');
+
+class Storefront_social_login
+{
+    private $settings;
+
+    public function __construct()
+    {
+        $path = getenv('VIZAJE_SOCIAL_LOGIN_CONFIG') ?: dirname(rtrim(FCPATH, '/\\')) . '/.env.social-login';
+        $this->settings = is_readable($path) ? (parse_ini_file($path, false, INI_SCANNER_RAW) ?: []) : [];
+    }
+
+    public function enabled($provider = 'google')
+    {
+        if (!in_array($provider, ['google', 'telegram'], true)) return false;
+        $prefix = strtoupper($provider);
+        $redirectUri = $this->settings[$prefix . '_REDIRECT_URI'] ?? '';
+        $redirectScheme = strtolower((string) parse_url($redirectUri, PHP_URL_SCHEME));
+        $redirectHost = strtolower((string) parse_url($redirectUri, PHP_URL_HOST));
+        $secureRedirect = $redirectScheme === 'https'
+            || ($redirectScheme === 'http' && $redirectHost === 'localhost');
+        return function_exists('curl_init') && function_exists('openssl_verify')
+            && !empty($this->settings[$prefix . '_CLIENT_ID'])
+            && !empty($this->settings[$prefix . '_CLIENT_SECRET'])
+            && filter_var($redirectUri, FILTER_VALIDATE_URL)
+            && $secureRedirect;
+    }
+
+    public function authorizationUrl(array $flow)
+    {
+        $telegram = $flow['provider'] === 'telegram';
+        $prefix = strtoupper($flow['provider']);
+        $endpoint = $telegram ? 'https://oauth.telegram.org/auth' : 'https://accounts.google.com/o/oauth2/v2/auth';
+        $params = [
+            'client_id' => $this->settings[$prefix . '_CLIENT_ID'],
+            'redirect_uri' => $this->settings[$prefix . '_REDIRECT_URI'],
+            'response_type' => 'code',
+            'scope' => $telegram ? 'openid profile phone' : 'openid email profile',
+            'state' => $flow['state'],
+            'nonce' => $flow['nonce'],
+            'code_challenge' => $this->encode(hash('sha256', $flow['verifier'], true)),
+            'code_challenge_method' => 'S256',
+        ];
+        if (!$telegram) $params['prompt'] = 'select_account';
+        return $endpoint . '?' . http_build_query($params, '', '&', PHP_QUERY_RFC3986);
+    }
+
+    public function identity($code, array $flow)
+    {
+        $provider = $flow['provider'];
+        $telegram = $provider === 'telegram';
+        $prefix = strtoupper($provider);
+        $clientId = $this->settings[$prefix . '_CLIENT_ID'];
+        $secret = $this->settings[$prefix . '_CLIENT_SECRET'];
+        $post = [
+            'code' => $code,
+            'code_verifier' => $flow['verifier'],
+            'client_id' => $clientId,
+            'redirect_uri' => $this->settings[$prefix . '_REDIRECT_URI'],
+            'grant_type' => 'authorization_code',
+        ];
+        if (!$telegram) $post['client_secret'] = $secret;
+        $tokens = $this->request(
+            $telegram ? 'https://oauth.telegram.org/token' : 'https://oauth2.googleapis.com/token',
+            $post,
+            $telegram ? $clientId . ':' . $secret : null
+        );
+        $parts = explode('.', $tokens['id_token'] ?? '');
+        if (count($parts) !== 3) return null;
+        $header = json_decode($this->decode($parts[0]), true);
+        $claims = json_decode($this->decode($parts[1]), true);
+        if (($header['alg'] ?? '') !== 'RS256' || !is_string($header['kid'] ?? null) || !is_array($claims)) return null;
+        $certificate = $this->verificationKey($provider, $header['kid']);
+        if (!is_string($certificate)
+            || openssl_verify($parts[0] . '.' . $parts[1], $this->decode($parts[2]), $certificate, OPENSSL_ALGO_SHA256) !== 1) return null;
+        $issuers = $telegram ? ['https://oauth.telegram.org'] : ['https://accounts.google.com', 'accounts.google.com'];
+        if (!in_array($claims['iss'] ?? '', $issuers, true)
+            || ($claims['aud'] ?? '') !== $clientId
+            || (isset($claims['azp']) && $claims['azp'] !== $clientId)
+            || ($claims['exp'] ?? 0) <= time()
+            || ($claims['iat'] ?? PHP_INT_MAX) > time() + 60
+            || ((!$telegram || isset($claims['nonce'])) && ($claims['nonce'] ?? '') !== $flow['nonce'])
+            || !preg_match('/^[!-~]{1,255}$/D', (string) ($claims['sub'] ?? ''))) return null;
+        return [
+            'provider' => $provider,
+            'subject' => $claims['sub'],
+            'email' => ($claims['email_verified'] ?? false) === true ? (string) ($claims['email'] ?? '') : '',
+            'name' => (string) ($claims['given_name'] ?? ''),
+            'surname' => (string) ($claims['family_name'] ?? ''),
+            'phone' => $telegram && ($claims['phone_number_verified'] ?? false) === true
+                ? (string) ($claims['phone_number'] ?? '') : '',
+        ];
+    }
+
+    private function verificationKey($provider, $keyId)
+    {
+        if ($provider === 'google') {
+            $certificates = $this->request('https://www.googleapis.com/oauth2/v1/certs');
+            return $certificates[$keyId] ?? null;
+        }
+        $jwks = $this->request('https://oauth.telegram.org/.well-known/jwks.json');
+        foreach ($jwks['keys'] ?? [] as $key) {
+            if (($key['kid'] ?? '') !== $keyId || ($key['kty'] ?? '') !== 'RSA'
+                || ($key['alg'] ?? 'RS256') !== 'RS256' || ($key['use'] ?? 'sig') !== 'sig') continue;
+            $modulus = $this->decode((string) ($key['n'] ?? ''));
+            $exponent = $this->decode((string) ($key['e'] ?? ''));
+            if (strlen($modulus) < 256 || $exponent === '') return null;
+            $rsa = $this->der(0x30, $this->derUnsignedInteger($modulus) . $this->derUnsignedInteger($exponent));
+            $spki = $this->der(0x30, hex2bin('300d06092a864886f70d0101010500') . $this->der(0x03, "\x00" . $rsa));
+            return "-----BEGIN PUBLIC KEY-----\n" . chunk_split(base64_encode($spki), 64, "\n") . "-----END PUBLIC KEY-----\n";
+        }
+        return null;
+    }
+
+    private function derUnsignedInteger($bytes)
+    {
+        $bytes = ltrim($bytes, "\x00");
+        if ($bytes === '' || ord($bytes[0]) >= 128) $bytes = "\x00" . $bytes;
+        return $this->der(0x02, $bytes);
+    }
+
+    private function der($tag, $bytes)
+    {
+        $length = strlen($bytes);
+        $encoded = $length < 128 ? chr($length) : ltrim(pack('N', $length), "\x00");
+        if ($length >= 128) $encoded = chr(0x80 | strlen($encoded)) . $encoded;
+        return chr($tag) . $encoded . $bytes;
+    }
+
+    private function request($url, array $post = [], $credentials = null)
+    {
+        $handle = curl_init($url);
+        curl_setopt_array($handle, [
+            CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_CONNECTTIMEOUT => 4,
+            CURLOPT_TIMEOUT => 8,
+            CURLOPT_FOLLOWLOCATION => false,
+        ]);
+        if ($post) curl_setopt($handle, CURLOPT_POSTFIELDS, http_build_query($post));
+        if ($credentials !== null) curl_setopt($handle, CURLOPT_USERPWD, $credentials);
+        $body = curl_exec($handle);
+        $status = curl_getinfo($handle, CURLINFO_HTTP_CODE);
+        curl_close($handle);
+        return $status === 200 && is_string($body) ? (json_decode($body, true) ?: []) : [];
+    }
+
+    private function encode($value)
+    {
+        return rtrim(strtr(base64_encode($value), '+/', '-_'), '=');
+    }
+
+    private function decode($value)
+    {
+        return base64_decode(strtr($value, '-_', '+/'), true) ?: '';
+    }
+}
