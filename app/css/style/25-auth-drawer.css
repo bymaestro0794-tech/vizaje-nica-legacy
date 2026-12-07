@@ -1982,6 +1982,18 @@ html.auth-drawer-lock body {
 }
 
 .auth-drawer__social-confirm-form { gap: 16px; }
+.auth-drawer [data-auth-social-code-form] {
+	--otp-gap: 14px;
+	--otp-cell-height: 76px;
+	--otp-cell-bg: #f5f5f5;
+	--otp-cell-border: #dedede;
+}
+@media (max-width: 767px) {
+	.auth-drawer [data-auth-social-code-form] {
+		--otp-gap: 8px;
+		--otp-cell-height: clamp(42px, 14vw, 62px);
+	}
+}
 .auth-drawer__social-confirm-form .auth-drawer__primary-button { margin-top: 12px; }
 .auth-drawer__social-consent { display: flex; align-items: baseline; gap: 10px; font-size: 14px; line-height: 1.45; }
 .auth-drawer__social-consent input { accent-color: #111; }

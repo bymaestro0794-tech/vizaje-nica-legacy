@@ -61,7 +61,13 @@ $token = html_escape($socialPending['token']);
             <?php else : ?>
                 <div class="auth-drawer__field">
                     <label class="auth-drawer__label" for="auth-social-phone"><?= $tr('Телефон', 'Telefon') ?></label>
-                    <input id="auth-social-phone" class="auth-drawer__input" type="tel" name="phone" autocomplete="tel" inputmode="tel" placeholder="+373 __ ___ ___" maxlength="20" value="<?= html_escape($socialPending['provider_phone'] ?? '') ?>" <?= !empty($socialPending['provider_phone']) ? 'readonly' : 'required' ?>>
+                    <?php $providerPhone = $socialPending['provider_phone'] ?? ''; ?>
+                    <div class="auth-phone">
+                        <div class="auth-phone__prefix" aria-label="Moldova +373">
+                            <span>MD</span><span>+373</span>
+                        </div>
+                        <input id="auth-social-phone" class="auth-drawer__input auth-phone__input" type="tel" name="phone" autocomplete="tel-national" inputmode="numeric" placeholder="__ ___ ___" maxlength="10" value="<?= html_escape($providerPhone ? substr($providerPhone, -8, 2) . ' ' . substr($providerPhone, -6, 3) . ' ' . substr($providerPhone, -3) : '') ?>" data-auth-phone-input <?= $providerPhone ? 'readonly' : 'required' ?>>
+                    </div>
                 </div>
                 <button type="submit" class="auth-drawer__primary-button"><?= $tr('Получить код', 'Obține codul') ?></button>
             <?php endif; ?>

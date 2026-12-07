@@ -391,7 +391,9 @@
 
 					const pastedValue = event.clipboardData?.getData('text') || ''
 
-					input.value = formatLocalPhoneInput(pastedValue)
+					const pastedDigits = pastedValue.replace(/\D/g, '')
+					const localDigits = /^373\d{8}$/.test(pastedDigits) ? pastedDigits.slice(3) : pastedDigits
+					input.value = formatLocalPhoneInput(localDigits)
 
 					input.dispatchEvent(
 						new Event('input', {
