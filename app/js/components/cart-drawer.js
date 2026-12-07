@@ -843,6 +843,7 @@
 		const progress = shipping.querySelector('[data-cart-shipping-progress]')
 
 		const threshold = shipping.querySelector('[data-cart-shipping-threshold]')
+		const remaining = shipping.querySelector('[data-cart-shipping-remaining]')
 
 		const nextProgress = Math.max(
 			0,
@@ -853,6 +854,9 @@
 
 		if (threshold) {
 			threshold.textContent = formatMoney(shippingState.threshold)
+		}
+		if (remaining) {
+			remaining.textContent = formatMoney(shippingState.remaining)
 		}
 
 		/*

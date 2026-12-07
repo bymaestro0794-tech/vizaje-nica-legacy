@@ -1419,6 +1419,11 @@
 				return
 			}
 
+			if (form.matches('[data-auth-social-code-form]')) {
+				form.elements.code.value = Array.from(form.querySelectorAll(SELECTORS.codeInput), input => input.value).join('')
+				return
+			}
+
 			if (form.matches(SELECTORS.formLogin)) {
 				event.preventDefault()
 				handleLogin(form)
@@ -1734,6 +1739,19 @@
 		initializeCodeInputs()
 		initializePhoneInputs()
 
+		const socialResend = drawer.querySelector('[data-auth-social-resend]')
+		if (socialResend) {
+			const countdown = drawer.querySelector('[data-auth-social-resend-time]')
+			const availableAt = Date.now() + Number(socialResend.dataset.authSocialResend) * 1000
+			const update = () => {
+				const remaining = Math.max(0, Math.ceil((availableAt - Date.now()) / 1000))
+				socialResend.disabled = remaining > 0
+				countdown.textContent = remaining ? '00:' + String(remaining).padStart(2, '0') : ''
+				if (remaining) window.setTimeout(update, 250)
+			}
+			update()
+		}
+
 		window.authDrawer = {
 			open: (screenName = SCREEN_NAMES.login) => {
 				clearAuthIntent()
@@ -1774,7 +1792,9 @@
 		}
 
 		const autoOpen = document.querySelector('[data-account-auth-auto-open]')
-		if (autoOpen) {
+		if (drawer.hasAttribute('data-auth-social-confirm')) {
+			openDrawer('social-confirm')
+		} else if (autoOpen) {
 			autoOpen.click()
 		} else if (new URLSearchParams(window.location.search).get('login') === '1') {
 			openDrawer(SCREEN_NAMES.login)

@@ -1981,6 +1981,13 @@ html.auth-drawer-lock body {
 	color: #a33545;
 }
 
+.auth-drawer__social-confirm-form { gap: 16px; }
+.auth-drawer__social-confirm-form .auth-drawer__primary-button { margin-top: 12px; }
+.auth-drawer__social-consent { display: flex; align-items: baseline; gap: 10px; font-size: 14px; line-height: 1.45; }
+.auth-drawer__social-consent input { accent-color: #111; }
+.auth-drawer__social-resend { display: flex; align-items: center; gap: 12px; margin-top: 20px; }
+.auth-drawer__social-resend button:disabled { color: #777; cursor: default; }
+
 .auth-drawer .auth-drawer__social .auth-drawer__separator {
 	order: -1;
 	display: grid;

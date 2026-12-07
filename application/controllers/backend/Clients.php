@@ -182,11 +182,50 @@ class Clients extends BackEndController
         $this->data['parent_title'] = $this->index_title;
         $this->data['item'] = $item;
 
+        $this->data['social_identities'] = [];
+        if ($this->admin_role === 'admin' && $this->db->table_exists('client_social_identities')) {
+            $this->data['social_identities'] = $this->db
+                ->select('provider, linked_at')
+                ->where('client_id', $id)
+                ->where_in('provider', ['google', 'telegram'])
+                ->get('client_social_identities')->result_array();
+            if (empty($_SESSION['admin_social_unlink_csrf'])) {
+                $_SESSION['admin_social_unlink_csrf'] = bin2hex(random_bytes(32));
+            }
+            $this->data['social_unlink_csrf'] = $_SESSION['admin_social_unlink_csrf'];
+        }
+
         $this->data['promocode_events'] =
             $promocodeEvents;
 
         $this->load->vars($this->data);
         $this->load->view($this->main_layout);
+    }
+
+    public function unlink_social($id = 0)
+    {
+        if ($this->admin_role !== 'admin' || empty($_SESSION['admin_id'])) show_error('Доступ запрещён.', 403);
+        if ($this->input->method() !== 'post') show_404();
+
+        $token = $_SESSION['admin_social_unlink_csrf'] ?? '';
+        if ($token === '' || !hash_equals($token, (string) $this->input->post('token'))) {
+            show_error('Недействительный запрос.', 403);
+        }
+
+        $id = (int) $id;
+        $provider = $this->input->post('provider');
+        if ($id <= 0 || !in_array($provider, ['google', 'telegram'], true)
+            || !$this->db->table_exists('client_social_identities') || !$this->clients_model->find_first($id)) {
+            show_404();
+        }
+
+        $deleted = $this->db->where('client_id', $id)->where('provider', $provider)->delete('client_social_identities');
+        if ($deleted && $this->db->affected_rows() === 1) {
+            $_SESSION['success'] = 'Привязка удалена.';
+        } else {
+            $_SESSION['error'] = ['Не удалось удалить привязку. Обновите карточку клиента.'];
+        }
+        redirect('/' . ADM_CONTROLLER . '/clients/item/' . $id);
     }
 
     public function delete($id = false)

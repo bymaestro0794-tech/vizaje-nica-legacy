@@ -1,3 +1,10 @@
+<?php
+$socialConfirmRequested = ($_GET['social_confirm'] ?? '') === '1';
+if ($socialConfirmRequested) {
+    $this->output->set_header('Cache-Control: no-store, private');
+    $this->output->set_header('X-Robots-Tag: noindex');
+}
+?>
 <!DOCTYPE html>
 <html lang="<?= $lclang ?>">
 
@@ -884,7 +891,7 @@ if (!empty($is_legal_document_page)) {
 
     <?php } ?>
     <?php $this->load->view('layouts/pages/modal-shell'); ?>
-    <?php if (!empty($welcome_offer_prompt_enabled) && empty($client_info)) { ?>
+    <?php if (!$socialConfirmRequested && !empty($welcome_offer_prompt_enabled) && empty($client_info)) { ?>
         <?php $this->load->view('layouts/pages/welcome-offer-modal'); ?>
     <?php } ?>
     <?php if (!empty($site_dialogs)) { ?>

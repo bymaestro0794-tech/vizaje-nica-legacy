@@ -138,13 +138,16 @@ $authData = [
 	),
 ];
 
+$socialPending = ($_GET['social_confirm'] ?? '') === '1' ? ($_SESSION['social_pending'] ?? []) : [];
+if (($socialPending['expires_at'] ?? 0) > time()) {
+	$authData['socialPending'] = $socialPending;
+	unset($_SESSION['social_pending']['form_error']);
+}
+
 $authScreens = [
 	'login',
 	'sms-login',
 	'sms-login-code',
-	'social-phone',
-	'social-phone-code',
-	'social-phone-success',
 	'register',
 	'forgot',
 	'forgot-sent',
@@ -152,11 +155,15 @@ $authScreens = [
 	'sms-code',
 	'register-success',
 ];
+if (isset($authData['socialPending'])) {
+	$authScreens[] = 'social-confirm';
+}
 ?>
 
 <div
 	class="auth-drawer"
 	data-auth-drawer
+	<?= isset($authData['socialPending']) ? 'data-auth-social-confirm' : '' ?>
 	aria-hidden="true"
 >
 	<button

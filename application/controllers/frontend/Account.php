@@ -985,15 +985,12 @@ class Account extends FrontEndController
             } elseif ($this->input->post('action') === 'link' && !empty($pending['verified_phone'])) {
                 $error = $this->linkSocialIdentity($pending);
             }
-            $_SESSION['social_pending'] = $pending;
+            $pending['form_error'] = $error;
         }
-        $this->load->view('pages/account/social_phone', [
-            'pending' => $pending,
-            'error' => $error,
-            'lclang' => $this->lclang,
-            'existing' => !empty($pending['verified_phone'])
-                && count($this->socialPhoneAccounts($pending['verified_phone'])) > 0,
-        ]);
+        $pending['existing'] = !empty($pending['verified_phone'])
+            && count($this->socialPhoneAccounts($pending['verified_phone'])) > 0;
+        $_SESSION['social_pending'] = $pending;
+        redirect('/' . $this->lclang . '?social_confirm=1', 'location', 303);
     }
 
     private function sendSocialPhoneCode(array &$pending)
@@ -1098,9 +1095,18 @@ class Account extends FrontEndController
             $user = $this->clients_model->get_client($accounts[0]->id);
             if (!$user || (int) $user->id !== (int) $accounts[0]->id || empty($user->active)) return $fail('account_lookup_failed');
         } else {
-            if ($identity['provider'] === 'telegram') {
-                $identity['email'] = trim((string) $this->input->post('email'));
-                $pending['contact_email'] = $identity['email'];
+            foreach (['name', 'surname', 'email'] as $field) {
+                $value = trim((string) ($identity[$field] ?? ''));
+                if ($value === '') {
+                    $input = $this->input->post($field);
+                    $value = is_string($input) ? trim($input) : '';
+                    $limit = $field === 'email' ? 254 : 60;
+                    $pending['registration_draft'][$field] = mb_substr($value, 0, $limit);
+                    if ($value === '' || mb_strlen($value) > $limit || preg_match('/[\x00-\x1f\x7f]/', $value)) {
+                        return $fail('registration_details_invalid');
+                    }
+                }
+                $identity[$field] = $value;
             }
             if (strlen($identity['email']) > 254 || !filter_var($identity['email'], FILTER_VALIDATE_EMAIL)
                 || $this->input->post('consent') !== '1') return $fail('registration_details_invalid');

@@ -324,9 +324,7 @@ if (
         </div>
 
         <div class="cart-drawer-shipping__values">
-            <span>
-                0 MDL
-            </span>
+            <span data-cart-shipping-remaining aria-live="polite"><?= mdl_format($remainingForFreeShipping) ?> MDL</span>
 
             <span data-cart-shipping-threshold>
                 <?= mdl_format($freeShippingValue) ?>

@@ -416,6 +416,21 @@
                     </div>
                 </div>
             </form>
+            <?php if (!empty($social_identities)) : ?>
+                <div class="well">
+                    <h3>Вход через Google и Telegram</h3>
+                    <?php foreach ($social_identities as $identity) : ?>
+                        <?php $providerName = $identity['provider'] === 'telegram' ? 'Telegram' : 'Google'; ?>
+                        <form method="post" action="/<?= ADM_CONTROLLER ?>/clients/unlink_social/<?= (int) $item->id ?>" onsubmit="return confirm('Отвязать <?= $providerName ?> от этого клиента?');">
+                            <input type="hidden" name="token" value="<?= html_escape($social_unlink_csrf) ?>">
+                            <input type="hidden" name="provider" value="<?= html_escape($identity['provider']) ?>">
+                            <strong><?= $providerName ?></strong>
+                            <span><?= html_escape($identity['linked_at']) ?></span>
+                            <button type="submit" class="btn btn-default btn-sm">Отвязать <?= $providerName ?></button>
+                        </form>
+                    <?php endforeach; ?>
+                </div>
+            <?php endif; ?>
         </div>
     </div>
 </div>
