@@ -18,7 +18,7 @@ $challenge = $pending['challenge'] ?? null;
 </head>
 <body>
 <main class="social-confirm">
-	<a class="social-confirm__back" href="/<?= $ro ? 'ro' : 'ru' ?>/auth/social/test"><?= $tr('Вернуться к тесту входа', 'Înapoi la testul de autentificare') ?></a>
+	<a class="social-confirm__back" href="/<?= $ro ? 'ro' : 'ru' ?>?login=1"><?= $tr('Вернуться ко входу', 'Înapoi la autentificare') ?></a>
 	<h1><?= $verified ? $tr('Привяжите аккаунт', 'Asociați contul') : $tr('Подтвердите телефон', 'Confirmați telefonul') ?></h1>
 	<?php if ($error) : ?>
 		<p class="social-confirm__error" role="alert"><?= $verified

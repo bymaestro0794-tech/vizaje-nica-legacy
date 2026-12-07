@@ -222,16 +222,88 @@
 	box-shadow: none;
 }
 .page--account-creator .creator-account__card { padding: 0; border: 0; border-radius: 0; background: #fff; }
-.page--account-creator .creator-account__section { margin-top: 42px; }
+.page--account-creator .creator-account__description { margin: 20px 0 0; color: #777; font-size: 14px; line-height: 1.5; }
+.page--account-creator .creator-account__section { margin-top: 48px; padding: 0; border: 0; }
 .page--account-creator .creator-account__section-heading h4 { font-size: 28px; font-weight: 500; }
-.page--account-creator .creator-account__link-create { padding: 24px; border-radius: 0; background: #f5f5f5; }
-.page--account-creator .creator-account__button { border-radius: 999px; }
+.page--account-creator .creator-account__link-create,
+.page--account-creator .creator-account__share,
+.page--account-creator .creator-account__payout-card { padding: 24px; border: 0; border-radius: 0; background: #f5f5f5; }
+.page--account-creator .creator-account__share { display: grid; gap: 12px; justify-items: start; }
+.page--account-creator .creator-account__share h4 { margin: 0; font-size: 20px; font-weight: 500; }
+.page--account-creator .creator-account__share p { margin: 0; line-height: 1.5; }
+.page--account-creator .creator-account__share p:empty { display: none; }
+.page--account-creator .creator-account__share [hidden],
+.page--account-creator .creator-account__links-list[hidden] { display: none; }
+.page--account-creator .creator-account__share .creator-account__text-button { min-height: 36px; padding: 6px 20px; border-radius: 999px; background: #fff; color: #111; }
+.page--account-creator .creator-account__share input,
+.page--account-creator [data-creator-global-url] { width: 100%; min-width: 0; padding: 14px 16px; border: 0; background: #ededed; overflow-wrap: anywhere; }
+.page--account-creator .creator-account__button { min-height: 44px; border-radius: 999px; }
+.page--account-creator .creator-account__button:not(:disabled) { background: #000; color: #fff; }
+.page--account-creator .creator-account__form-grid { grid-template-columns: minmax(0, 1fr); }
+.page--account-creator #creator-link-form input { min-height: 56px; padding: 12px 16px; border: 1px solid transparent; border-radius: 0; background: #ededed; }
+.page--account-creator #creator-link-form input:focus-visible { border-color: #111; box-shadow: none; }
+.page--account-creator .creator-account__link-card { align-items: start; gap: 14px 24px; padding: 20px 24px 10px; border: 0; border-radius: 0; background: #f5f5f5; box-shadow: none; }
+.page--account-creator .creator-account__link-card-heading { grid-column: 1; }
+.page--account-creator .creator-account__link-card-identity { display: grid; gap: 6px; }
+.page--account-creator .creator-account__link-card-identity strong { font-size: 21px; font-weight: 500; }
+.page--account-creator .creator-account__link-card-metrics { grid-area: 1 / 2; gap: 26px; }
+.page--account-creator .creator-account__link-metric { display: flex; align-items: baseline; gap: 6px; min-width: 0; padding: 4px 0; background: transparent; }
+.page--account-creator .creator-account__link-metric :is(span, strong) { color: #111; font-size: 14px; font-weight: 500; }
+.page--account-creator .creator-account__link-actions { justify-content: start; padding-top: 8px; border-color: #e5e5e5; }
+.page--account-creator .creator-account__link-actions :is(a, button) { display: flex; min-height: 36px; align-items: center; justify-content: center; padding: 6px 24px; border: 0; border-radius: 999px; background: #fff; color: #111; }
+.page--account-creator .creator-account__link-actions a { background: #111; color: #fff; }
+.page--account-creator .creator-account__link-actions .creator-account__qr-button { width: auto; height: auto; padding: 6px 24px !important; border: 0 !important; }
+.page--account-creator .creator-account__link-actions .creator-account__link-delete { background: #fbe6e9; color: #9a3030; }
+.page--account-creator .creator-account__link-actions a:hover { background: #333; }
+.page--account-creator .creator-account__link-actions button:hover { filter: brightness(.94); }
+.page--account-creator .creator-account__orders-wrap { border: 0; border-radius: 0; }
+.page--account-creator .creator-account__orders-table { min-width: 0; font-size: 14px; }
+.page--account-creator .creator-account__orders-table th { background: #fff; }
+.page--account-creator .creator-account__orders-table :is(th, td) { padding: 16px; }
+.creator-account__order-date { display: block; margin-top: 4px; color: #777; font-size: 11px; }
+.creator-account__order-label { display: none; }
+.page--account-creator .creator-account__payout-card { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 24px; margin-top: 28px; }
+.page--account-creator .creator-account__payout-summary { display: block; margin: 0; padding: 0; border: 0; background: transparent; }
+.page--account-creator .creator-account__payout-summary > div { min-width: 0; gap: 16px; }
+.page--account-creator .creator-account__payout-summary > div span { color: #111; font-size: 16px; }
+.page--account-creator .creator-account__payout-summary > div strong { font-size: 48px; font-weight: 500; }
+.page--account-creator .creator-account__payout-note { grid-column: 1 / -1; margin: 0; color: #777; font-size: 13px; line-height: 1.5; }
+.page--account-creator .creator-payout__trigger { min-height: 52px; padding-inline: 40px; font-size: 12px; font-weight: 500; text-transform: uppercase; }
+.page--account-creator .creator-account__switch { width: 48px; height: 28px; flex-basis: 48px; }
+.page--account-creator .creator-account__switch input + span { background: url('/app/img/account/creator-switch-off.svg') center no-repeat; }
+.page--account-creator .creator-account__switch input:checked + span { background: url('/app/img/account/creator-switch-on.svg') center no-repeat; }
+.page--account-creator .creator-account__switch > span::after { content: none; }
 
 @media (max-width: 767px) {
 	.page--account-orders .orders-main-account__title,
 	.page--account-creator .creator-account__title { font-size: 32px; }
-	.page--account-creator .creator-account__section-heading h4 { font-size: 24px; }
-	.page--account-creator .creator-account__link-create { padding: 16px; }
+	.page--account-creator .account-mobile-heading__back { width: auto; height: 44px; flex: 0 0 auto; gap: 8px; font: 500 15px Geist, sans-serif; }
+	.page--account-creator .account-profile-mobile-bar { font-size: 19px; }
+	.page--account-creator .account-mobile-heading { margin: 12px 0 26px; }
+	.page--account-creator .creator-account__section-heading h4 { font-size: 25px; }
+	.page--account-creator .creator-account__link-create,
+	.page--account-creator .creator-account__share,
+	.page--account-creator .creator-account__payout-card { padding: 17px; }
+	.page--account-creator .creator-account__link-card { grid-template-columns: minmax(0, 1fr); padding: 17px; }
+	.page--account-creator .creator-account__link-card-identity strong { font-size: 18px; }
+	.page--account-creator .creator-account__link-card-metrics { grid-area: auto; grid-row: 4; gap: 12px; border-top: 1px solid #e4e4e4; padding-top: 12px; }
+	.page--account-creator .creator-account__link-actions { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px 12px; padding-top: 0; border: 0; }
+	.page--account-creator .creator-account__link-actions :is(a, button) { width: 100%; min-width: 0; padding-inline: 5px; white-space: normal; }
+	.page--account-creator .creator-account__link-actions .creator-account__qr-button { width: 100%; padding-inline: 5px !important; }
+	.page--account-creator #creator-link-form > .creator-account__button,
+	.page--account-creator .creator-account__share .creator-account__button { width: 100%; }
+	.page--account-creator .creator-account__orders-table,
+	.page--account-creator .creator-account__orders-table tbody { display: block; }
+	.page--account-creator .creator-account__orders-table thead { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+	.page--account-creator .creator-account__orders-table tbody { display: grid; gap: 12px; }
+	.page--account-creator .creator-account__orders-table tbody tr { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px 12px; padding: 16px; background: #f7f7f7; }
+	.page--account-creator .creator-account__orders-table td { padding: 0; border: 0; overflow-wrap: anywhere; }
+	.page--account-creator .creator-account__orders-table td:nth-child(2) { text-align: right; color: #777; font-size: 12px; }
+	.creator-account__order-label { display: block; margin-bottom: 5px; color: #777; font-size: 12px; }
+	.page--account-creator .creator-account__payout-card { grid-template-columns: minmax(0, 1fr); gap: 18px; }
+	.page--account-creator .creator-account__payout-summary > div strong { font-size: 36px; }
+	.page--account-creator .creator-account__switch input + span { background-image: url('/app/img/account/creator-switch-mobile-off.svg'); }
+	.page--account-creator .creator-account__switch input:checked + span { background-image: url('/app/img/account/creator-switch-mobile-on.svg'); }
 }
 .account-hub__nav { grid-area: nav; padding-right: 24px; }
 .account-hub__nav-link { display: flex; align-items: center; justify-content: space-between; min-height: 47px; color: #111; font-size: 25px; font-weight: 500; }

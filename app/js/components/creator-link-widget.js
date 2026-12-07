@@ -7,7 +7,7 @@
         linksUnavailable: 'Linkurile nu sunt disponibile momentan.',
         created: 'Linkul a fost creat.',
         createFailed: 'Linkul nu a putut fi creat.', copied: 'Copiat', open: 'Deschide', copyLink: 'Copiază',
-        qrTitle: 'Codul QR al linkului', qrDescription: 'Deschide sau salvează linkul scurt pentru publicul tău.', downloadPng: 'Descarcă PNG', qrAction: 'Arată codul QR', close: 'Închide', destination: 'Pagina țintă',
+        qrTitle: 'Codul QR al linkului', downloadPng: 'Descarcă codul QR', qrCopy: 'Copiază linkul', qrAction: 'Arată codul QR', close: 'Închide', destination: 'Pagina țintă',
         linkErrors: { INVALID_LINK_INPUT: 'Verificați adresa: folosiți o pagină Vizaje-Nica în limba română sau rusă.', LINK_CREATE_FAILED: 'Linkul nu a putut fi salvat. Verificați baza de date și încercați din nou.', LINK_STORAGE_UNAVAILABLE: 'Stocarea linkurilor nu este disponibilă.', CSRF_INVALID: 'Sesiunea a expirat. Reîncărcați pagina.', CREATOR_ACCESS_REQUIRED: 'Este necesar accesul activ de creator.' },
         deleteLink: 'Șterge', deleteConfirm: 'Ștergeți linkul? Nu va mai funcționa, iar istoricul comenzilor și accesărilor va fi păstrat.',
         actionFailed: 'Acțiunea nu a putut fi finalizată.',
@@ -18,7 +18,7 @@
         linksUnavailable: 'Ссылки сейчас недоступны.',
         created: 'Ссылка создана.',
         createFailed: 'Не удалось создать ссылку.', copied: 'Скопировано', open: 'Открыть', copyLink: 'Копировать',
-        qrTitle: 'QR-код ссылки', qrDescription: 'Откройте или сохраните короткую ссылку для своей аудитории.', downloadPng: 'Скачать PNG', qrAction: 'Показать QR-код', close: 'Закрыть', destination: 'Целевая страница',
+        qrTitle: 'QR-код ссылки', downloadPng: 'Скачать QR-код', qrCopy: 'Скопировать ссылку', qrAction: 'Показать QR-код', close: 'Закрыть', destination: 'Целевая страница',
         linkErrors: { INVALID_LINK_INPUT: 'Проверьте адрес: укажите страницу Vizaje-Nica на русском или румынском языке.', LINK_CREATE_FAILED: 'Не удалось сохранить ссылку. Проверьте базу данных и попробуйте ещё раз.', LINK_STORAGE_UNAVAILABLE: 'Хранилище ссылок недоступно.', CSRF_INVALID: 'Сессия истекла. Обновите страницу.', CREATOR_ACCESS_REQUIRED: 'Нужен активный доступ к кабинету креатора.' },
         deleteLink: 'Удалить', deleteConfirm: 'Удалить ссылку? Она перестанет работать, а история переходов и заказов сохранится.',
         actionFailed: 'Не удалось выполнить действие.',
@@ -33,6 +33,7 @@
     const accountRoot = document.querySelector('[data-creator-dashboard-root]');
     const roots = [accountRoot, widget].filter(Boolean);
     let qrModal;
+    let qrTrigger;
     let widgetCloseTimer;
 
     function setMessage(node, text, error) {
@@ -58,41 +59,115 @@
         return result;
     }
 
+    function bindSheetSwipe(sheet, handle, onClose) {
+        let drag = null;
+        let dragged = false;
+        handle.addEventListener('click', event => {
+            if (!dragged || event.detail === 0) return;
+            event.stopImmediatePropagation();
+        }, true);
+        handle.addEventListener('pointerdown', event => {
+            if (!event.isPrimary || event.button !== 0) return;
+            dragged = false;
+            drag = { id: event.pointerId, startY: event.clientY, distance: 0 };
+            handle.setPointerCapture(event.pointerId);
+            sheet.classList.add('is-dragging');
+        });
+        handle.addEventListener('pointermove', event => {
+            if (!drag || drag.id !== event.pointerId) return;
+            drag.distance = Math.max(0, event.clientY - drag.startY);
+            if (drag.distance > 8) dragged = true;
+            sheet.style.setProperty('--creator-sheet-drag-y', drag.distance + 'px');
+        });
+        const finishDrag = event => {
+            if (!drag || drag.id !== event.pointerId) return;
+            const distance = drag.distance;
+            drag = null;
+            sheet.classList.remove('is-dragging');
+            if (event.type === 'pointerup' && distance >= 80) {
+                sheet.classList.add('is-swipe-closing');
+                onClose();
+            }
+            sheet.style.removeProperty('--creator-sheet-drag-y');
+        };
+        handle.addEventListener('pointerup', finishDrag);
+        handle.addEventListener('pointercancel', finishDrag);
+        handle.addEventListener('lostpointercapture', finishDrag);
+    }
+
     function ensureQrModal() {
         if (qrModal) return qrModal;
         qrModal = document.createElement('div');
         qrModal.className = 'creator-qr-modal';
         qrModal.hidden = true;
-        qrModal.innerHTML = '<button class="creator-qr-modal__backdrop" type="button" data-qr-close></button>'
-            + '<section class="creator-qr-modal__dialog" role="dialog" aria-modal="true" aria-labelledby="creator-qr-title">'
-            + '<header class="creator-qr-modal__header"><div><h2 id="creator-qr-title"></h2><p></p></div><button class="creator-qr-modal__close" type="button" data-qr-close>×</button></header>'
-            + '<div class="creator-qr-modal__body"><div class="creator-qr-modal__image" data-qr-image></div><a class="creator-qr-modal__url" data-qr-url target="_blank" rel="noopener noreferrer"></a>'
-            + '<button class="creator-qr-modal__download" type="button" data-qr-download></button></div></section>';
+        qrModal.innerHTML = '<div class="creator-qr-modal__backdrop" data-qr-close aria-hidden="true"></div>'
+            + '<section class="creator-qr-modal__dialog" role="dialog" aria-modal="true" aria-labelledby="creator-qr-title" tabindex="-1">'
+            + '<button class="creator-qr-modal__handle" type="button" data-qr-close></button>'
+            + '<button class="creator-qr-modal__close" type="button" data-qr-close><img src="/app/img/account/creator-qr-close.svg" width="20" height="20" alt=""></button>'
+            + '<header class="creator-qr-modal__header"><h2 id="creator-qr-title"></h2><p data-qr-name></p><a class="creator-qr-modal__url" data-qr-url target="_blank" rel="noopener noreferrer"></a></header>'
+            + '<div class="creator-qr-modal__image" data-qr-image role="img"></div>'
+            + '<footer class="creator-qr-modal__actions"><button type="button" data-qr-download></button>'
+            + '<button type="button" data-qr-copy data-creator-copy></button></footer></section>';
         document.body.appendChild(qrModal);
         qrModal.querySelectorAll('[data-qr-close]').forEach((button) => {
             button.setAttribute('aria-label', copy.close);
             button.addEventListener('click', hideQrModal);
         });
+        bindSheetSwipe(qrModal.querySelector('.creator-qr-modal__dialog'), qrModal.querySelector('.creator-qr-modal__handle'), hideQrModal);
         qrModal.querySelector('[data-qr-download]').addEventListener('click', () => {
             const image = qrModal.querySelector('[data-qr-image] canvas, [data-qr-image] img');
             if (!image) return;
-            const href = image.tagName === 'CANVAS' ? image.toDataURL('image/png') : image.src;
+            const size = image.tagName === 'CANVAS' ? image.width : image.naturalWidth;
+            if (!size) return;
+            const padding = Math.ceil(size / 5);
+            const png = document.createElement('canvas');
+            png.width = png.height = size + padding * 2;
+            const context = png.getContext('2d');
+            if (!context) return;
+            context.fillStyle = '#fff';
+            context.fillRect(0, 0, png.width, png.height);
+            context.drawImage(image, padding, padding, size, size);
             const anchor = document.createElement('a');
-            anchor.href = href;
+            anchor.href = png.toDataURL('image/png');
             anchor.download = 'vizaje-creator-link-qr.png';
             document.body.appendChild(anchor);
             anchor.click();
             anchor.remove();
         });
-        document.addEventListener('keydown', (event) => { if (event.key === 'Escape' && !qrModal.hidden) hideQrModal(); });
+        document.addEventListener('keydown', event => {
+            if (!qrModal.classList.contains('is-open')) return;
+            if (event.key === 'Escape') {
+                hideQrModal();
+                return;
+            }
+            if (event.key !== 'Tab') return;
+            const focusable = Array.from(qrModal.querySelectorAll('button, a[href]')).filter(node => node.getClientRects().length);
+            if (!focusable.length) return;
+            const first = focusable[0];
+            const last = focusable[focusable.length - 1];
+            if (event.shiftKey && (document.activeElement === first || !focusable.includes(document.activeElement))) {
+                event.preventDefault();
+                last.focus();
+            } else if (!event.shiftKey && (document.activeElement === last || !focusable.includes(document.activeElement))) {
+                event.preventDefault();
+                first.focus();
+            }
+        });
         return qrModal;
     }
 
     function hideQrModal() {
-        if (!qrModal) return;
+        if (!qrModal || !qrTrigger) return;
         qrModal.classList.remove('is-open');
-        window.setTimeout(() => { if (qrModal && !qrModal.classList.contains('is-open')) qrModal.hidden = true; }, 180);
-        closeCreatorWidget();
+        document.documentElement.classList.remove('creator-qr-open');
+        const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+        const mobileSheet = window.matchMedia('(max-width: 767px)').matches;
+        const closeDuration = reducedMotion ? 0 : (mobileSheet ? 620 : 180);
+        window.setTimeout(() => {
+            if (!qrTrigger) qrModal.hidden = true;
+        }, closeDuration);
+        if (qrTrigger?.isConnected) qrTrigger.focus();
+        qrTrigger = null;
     }
 
     function closeCreatorWidget() {
@@ -115,17 +190,29 @@
         const modal = ensureQrModal();
         const url = new URL(link.short_url, window.location.origin).href;
         modal.querySelector('#creator-qr-title').textContent = copy.qrTitle;
-        modal.querySelector('.creator-qr-modal__header p').textContent = copy.qrDescription;
+        const name = modal.querySelector('[data-qr-name]');
+        name.textContent = link.title || '';
+        name.hidden = !name.textContent;
         modal.querySelector('[data-qr-download]').textContent = copy.downloadPng;
+        const copyButton = modal.querySelector('[data-qr-copy]');
+        copyButton.textContent = copy.qrCopy;
+        copyButton.dataset.creatorCopy = url;
         const urlNode = modal.querySelector('[data-qr-url]');
         urlNode.href = url;
         urlNode.textContent = url;
         const image = modal.querySelector('[data-qr-image]');
+        image.setAttribute('aria-label', copy.qrTitle);
         image.replaceChildren();
         new window.QRCode(image, { text: url, width: 280, height: 280, colorDark: '#111111', colorLight: '#ffffff', correctLevel: window.QRCode.CorrectLevel.M });
+        qrTrigger = document.activeElement;
+        modal.querySelector('.creator-qr-modal__dialog').classList.remove('is-swipe-closing');
         modal.hidden = false;
-        requestAnimationFrame(() => modal.classList.add('is-open'));
-        modal.querySelector('[data-qr-close]').focus();
+        document.documentElement.classList.add('creator-qr-open');
+        requestAnimationFrame(() => {
+            if (!qrTrigger) return;
+            modal.classList.add('is-open');
+            modal.querySelector('.creator-qr-modal__dialog').focus();
+        });
     }
 
     function linkErrorMessage(error) {
@@ -200,7 +287,7 @@
             const type = document.createElement('span'); type.className = 'creator-account__link-type'; type.textContent = copy.types[link.type] || link.type;
             const title = document.createElement('strong'); title.textContent = link.title || copy.types[link.type] || link.type;
             const status = document.createElement('span'); status.className = 'creator-account__link-status'; status.textContent = copy.statuses[link.status] || link.status || '—';
-            identity.append(type, title);
+            identity.append(title, type);
             heading.append(identity, status);
             const destination = document.createElement('div'); destination.className = 'creator-account__link-card-destination';
             const urlLabel = document.createElement('span'); urlLabel.textContent = locale === 'ro' ? 'Link scurt' : 'Короткая ссылка';
@@ -219,13 +306,15 @@
                 item.append(caption, amount); metrics.appendChild(item);
             };
             addMetric(locale === 'ro' ? 'Accesări' : 'Переходы', Number.isFinite(Number(link.clicks)) ? Number(link.clicks) : 0);
-            addMetric(locale === 'ro' ? 'Comenzi finalizate' : 'Завершённые заказы', Number.isFinite(Number(link.orders)) ? Number(link.orders) : 0);
+            addMetric(locale === 'ro' ? 'Cumpărături' : 'Покупки', Number.isFinite(Number(link.orders)) ? Number(link.orders) : 0);
             const created = document.createElement('span'); created.className = 'creator-account__link-created';
             created.textContent = `${link.locale === 'ro' ? 'RO' : 'RU'} · ${link.created_at || '—'}`;
             const actions = document.createElement('div'); actions.className = 'creator-account__link-actions';
             const open = document.createElement('a'); open.href = absoluteShortUrl; open.target = '_blank'; open.rel = 'noopener noreferrer'; open.textContent = copy.open;
             const copyButton = document.createElement('button'); copyButton.type = 'button'; copyButton.textContent = copy.copyLink; copyButton.setAttribute('data-creator-copy', absoluteShortUrl);
             const qrButton = makeQrButton(absoluteShortUrl);
+            qrButton.textContent = locale === 'ro' ? 'Cod QR' : 'QR-код';
+            qrButton.dataset.creatorQrTitle = title.textContent;
             actions.append(open, document.createTextNode(' '), copyButton, document.createTextNode(' '), qrButton);
             if (link.id && link.status !== 'revoked' && !link.is_global) {
                 const remove = document.createElement('button'); remove.type = 'button'; remove.className = 'creator-account__link-delete'; remove.textContent = copy.deleteLink;
@@ -376,7 +465,7 @@
         root.addEventListener('click', async (event) => {
             const qrButton = event.target.closest('[data-creator-qr]');
             if (qrButton && root.contains(qrButton)) {
-                showQrModal({ short_url: qrButton.getAttribute('data-creator-qr') });
+                showQrModal({ short_url: qrButton.dataset.creatorQr, title: qrButton.dataset.creatorQrTitle });
                 return;
             }
             const button = event.target.closest('[data-creator-delete]');
@@ -392,77 +481,87 @@
         });
     });
 
-    document.querySelectorAll('[data-payout-form]').forEach((form) => {
-        const mode = form.querySelector('[data-payout-mode]');
-        const amount = form.querySelector('[data-payout-amount]');
-        const range = form.querySelector('[data-payout-range]');
-        const slider = form.querySelector('[data-payout-slider]');
-        const note = form.querySelector('[data-payout-amount-note]');
-        if (!mode || !amount || !range || !slider) return;
-
-        const fullAmount = Number(amount.max);
-        const minimum = Number(amount.min) || 0.01;
-        const syncRange = (value) => {
-            const normalized = Math.min(fullAmount, Math.max(minimum, Number(value) || minimum));
-            range.value = normalized.toFixed(2);
-            const progress = fullAmount > minimum ? ((normalized - minimum) / (fullAmount - minimum)) * 100 : 100;
-            range.style.setProperty('--payout-progress', `${progress}%`);
-        };
-        const setAmount = (value) => {
-            const normalized = Math.min(fullAmount, Math.max(minimum, Number(value) || minimum));
-            amount.value = normalized.toFixed(2);
-            syncRange(normalized);
-        };
-        const updateMode = () => {
-            const custom = mode.value === 'custom';
-            amount.readOnly = !custom;
-            slider.hidden = !custom;
-            if (note) {
-                note.hidden = custom;
-                note.textContent = locale === 'ro'
-                    ? 'Se va solicita soldul disponibil integral.'
-                    : 'Будет запрошен весь доступный баланс.';
-            }
-            if (!custom) setAmount(fullAmount);
-            else setAmount(amount.value || fullAmount);
-        };
-
-        mode.addEventListener('change', updateMode);
-        range.addEventListener('input', () => setAmount(range.value));
-        amount.addEventListener('input', () => {
-            if (amount.value === '') return;
-            syncRange(amount.value);
+    document.querySelectorAll('[data-payout-dialog]').forEach(payout => {
+        const opener = payout.parentElement.querySelector('[data-payout-open]');
+        const fullAmount = payout.querySelector('[value="all"][data-payout-mode]');
+        const partialAmount = payout.querySelector('[value="custom"][data-payout-mode]');
+        const amount = payout.querySelector('[data-payout-amount]');
+        const range = payout.querySelector('[data-payout-range]');
+        const selected = payout.querySelector('[data-payout-selected]');
+        const slider = payout.querySelector('[data-payout-slider]');
+        const title = payout.querySelector('h2');
+        const formatter = new Intl.NumberFormat(locale === 'ro' ? 'ro-MD' : 'ru-MD', {
+            minimumFractionDigits: 2, maximumFractionDigits: 2,
         });
-        amount.addEventListener('blur', () => setAmount(amount.value));
-        updateMode();
+
+        const syncAmount = () => {
+            slider.hidden = !partialAmount.checked;
+            amount.value = partialAmount.checked ? range.value : range.max;
+            selected.value = formatter.format(Number(amount.value)) + ' MDL';
+        };
+
+        const close = () => payout.close();
+        opener.addEventListener('click', () => {
+            payout.classList.remove('is-swipe-closing');
+            fullAmount.checked = true;
+            range.value = range.max;
+            syncAmount();
+            payout.showModal();
+            document.documentElement.classList.add('creator-payout-open');
+            title.focus();
+        });
+        payout.addEventListener('close', () => {
+            document.documentElement.classList.remove('creator-payout-open');
+            opener.focus();
+        });
+        payout.addEventListener('click', event => {
+            if (event.target === payout) {
+                const bounds = payout.getBoundingClientRect();
+                if (event.clientX < bounds.left || event.clientX > bounds.right
+                    || event.clientY < bounds.top || event.clientY > bounds.bottom) close();
+            }
+        });
+        payout.querySelectorAll('[data-payout-close]').forEach(button => button.addEventListener('click', close));
+        bindSheetSwipe(payout, payout.querySelector('.creator-payout__handle'), close);
+        fullAmount.addEventListener('change', syncAmount);
+        partialAmount.addEventListener('change', syncAmount);
+        range.addEventListener('input', syncAmount);
     });
 
     if (widget && dialog && backdrop && closeButton) {
         const closeWidget = closeCreatorWidget;
+        const handle = dialog.querySelector('[data-creator-widget-handle]');
+        if (handle) {
+            handle.addEventListener('click', closeWidget);
+            bindSheetSwipe(dialog, handle, closeWidget);
+        }
         document.querySelectorAll('[data-creator-widget-open]').forEach((button) => button.addEventListener('click', (event) => {
             event.preventDefault();
             if (widget.hidden) return;
             window.clearTimeout(widgetCloseTimer);
+            dialog.classList.remove('is-swipe-closing');
             dialog.hidden = false; backdrop.hidden = false;
             document.documentElement.classList.add('creator-widget-open');
             requestAnimationFrame(() => {
+                if (!document.documentElement.classList.contains('creator-widget-open')) return;
                 dialog.classList.add('is-open');
                 backdrop.classList.add('is-open');
             });
-            closeButton.focus();
+            dialog.focus({ preventScroll: true });
             loadDashboard(widget);
         }));
         closeButton.addEventListener('click', closeWidget);
         backdrop.addEventListener('click', closeWidget);
         document.addEventListener('keydown', (event) => {
-            if (dialog.hidden) return;
+            if (dialog.hidden || (qrModal && !qrModal.hidden)) return;
             if (event.key === 'Escape') closeWidget();
             if (event.key === 'Tab') {
                 const focusable = Array.from(dialog.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]), select:not([disabled])')).filter((element) => element.offsetParent !== null);
                 if (!focusable.length) return;
                 const first = focusable[0], last = focusable[focusable.length - 1];
-                if (event.shiftKey && document.activeElement === first) { event.preventDefault(); last.focus(); }
-                else if (!event.shiftKey && document.activeElement === last) { event.preventDefault(); first.focus(); }
+                const outsideControls = !focusable.includes(document.activeElement);
+                if (event.shiftKey && (document.activeElement === first || outsideControls)) { event.preventDefault(); last.focus(); }
+                else if (!event.shiftKey && (document.activeElement === last || outsideControls)) { event.preventDefault(); first.focus(); }
             }
         });
     }

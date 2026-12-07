@@ -25,6 +25,12 @@ defined('BASEPATH') or exit('No direct script access allowed');
 			</p>
 		</header>
 
+		<?php if (($_GET['login'] ?? '') === '1' && ($_GET['social_error'] ?? '') === '1') : ?>
+			<p class="auth-drawer__message auth-drawer__social-error" role="alert">
+				<?= $isRomanian ? 'Autentificarea nu a fost finalizată. Încercați din nou.' : 'Вход не завершён. Попробуйте ещё раз.' ?>
+			</p>
+		<?php endif; ?>
+
 		<form
 			action="<?= htmlspecialchars(
 				$loginAction,
@@ -164,22 +170,35 @@ defined('BASEPATH') or exit('No direct script access allowed');
 			<button type="button" class="auth-drawer__text-link auth-drawer__sms-switch" data-auth-open="sms-login">
 				<?= $isRomanian ? 'Intră prin SMS' : 'Войти по SMS' ?>
 			</button>
-			<p class="auth-drawer__switch">
-				<span>
-					<?= $isRomanian
-						? 'Nu aveți cont?'
-						: 'Нет аккаунта?' ?>
-				</span>
+			<div class="auth-drawer__login-options">
+				<p class="auth-drawer__switch">
+					<span>
+						<?= $isRomanian
+							? 'Nu aveți cont?'
+							: 'Нет аккаунта?' ?>
+					</span>
 
-				<button
-					type="button"
-					data-auth-open="register"
-				>
-					<?= $isRomanian
-						? 'Înregistrați-vă'
-						: 'Зарегистрироваться' ?>
-				</button>
-			</p>
+					<button
+						type="button"
+						data-auth-open="register"
+					>
+						<?= $isRomanian
+							? 'Înregistrați-vă'
+							: 'Зарегистрироваться' ?>
+					</button>
+				</p>
+				<div class="auth-drawer__social">
+					<div class="auth-drawer__separator" aria-hidden="true">
+						<?= $isRomanian ? 'sau' : 'или' ?>
+					</div>
+					<?php foreach (['google' => 'Google', 'telegram' => 'Telegram'] as $provider => $name) : ?>
+						<a class="auth-drawer__provider" href="/<?= $isRomanian ? 'ro' : 'ru' ?>/auth/social/<?= $provider ?>/start">
+							<img src="/app/img/auth/<?= $provider ?>.svg" alt="" width="20" height="20">
+							<?= ($isRomanian ? 'Continuă cu ' : 'Продолжить с ') . $name ?>
+						</a>
+					<?php endforeach; ?>
+				</div>
+			</div>
 		</form>
 	</div>
 </section>

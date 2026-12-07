@@ -822,23 +822,7 @@ class Account extends FrontEndController
 
     public function social_test()
     {
-        $this->load->library('storefront_social_login');
-        $databaseReady = $this->socialLoginReady();
-        $providers = [];
-        foreach (['google' => 'Google', 'telegram' => 'Telegram'] as $provider => $name) {
-            $providers[$provider] = [
-                'name' => $name,
-                'configured' => $this->storefront_social_login->enabled($provider),
-            ];
-        }
-        $this->output->set_header('Cache-Control: no-store, private');
-        $this->output->set_header('X-Robots-Tag: noindex, nofollow');
-        $this->load->view('pages/account/social_test', [
-            'lclang' => $this->lclang,
-            'providers' => $providers,
-            'databaseReady' => $databaseReady,
-            'authError' => preg_replace('/[^a-z0-9_-]/i', '', (string) $this->input->get('auth_error')),
-        ]);
+        redirect('/' . $this->lclang . '?login=1');
     }
 
     public function social_google_start()
@@ -921,7 +905,7 @@ class Account extends FrontEndController
                 $reason,
                 $providerError !== '' ? 'provider_error=' . $providerError : ''
             );
-            redirect('/' . $language . '/auth/social/test?auth_error=' . rawurlencode($reason));
+            redirect('/' . $language . '?login=1&social_error=1');
         }
         if (!$this->storefront_social_login->enabled($provider)) {
             $this->logSocialDiagnostic($provider, 'callback', 'provider_not_configured_or_runtime_missing');
@@ -977,13 +961,13 @@ class Account extends FrontEndController
         $pending = $_SESSION['social_pending'] ?? null;
         if (!$pending) {
             $this->logSocialDiagnostic('unknown', 'phone_step', 'pending_identity_missing');
-            redirect('/' . $this->lclang . '#login');
+            redirect('/' . $this->lclang . '?login=1');
         }
         $provider = $pending['identity']['provider'] ?? 'unknown';
         if (($pending['expires_at'] ?? 0) <= time()) {
             $this->logSocialDiagnostic($provider, 'phone_step', 'pending_identity_expired');
             unset($_SESSION['social_pending']);
-            redirect('/' . $this->lclang . '#login');
+            redirect('/' . $this->lclang . '?login=1');
         }
         if (empty($pending['sms_verified'])) unset($pending['verified_phone']);
         $this->output->set_header('Cache-Control: no-store, private');

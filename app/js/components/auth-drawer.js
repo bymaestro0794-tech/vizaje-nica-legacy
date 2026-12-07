@@ -1773,7 +1773,12 @@
 			setPhone: setCodePhone
 		}
 
-		document.querySelector('[data-account-auth-auto-open]')?.click()
+		const autoOpen = document.querySelector('[data-account-auth-auto-open]')
+		if (autoOpen) {
+			autoOpen.click()
+		} else if (new URLSearchParams(window.location.search).get('login') === '1') {
+			openDrawer(SCREEN_NAMES.login)
+		}
 	}
 
 	if (document.readyState === 'loading') {

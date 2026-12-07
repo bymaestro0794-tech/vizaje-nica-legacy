@@ -65,19 +65,19 @@ $giftCertificateUri = $lclang === 'ro'
             <span class="vn-new-year-account-decoration vn-new-year-account-decoration--bell" aria-hidden="true"></span>
             <span class="vn-new-year-account-decoration vn-new-year-account-decoration--candy-cane" aria-hidden="true"></span>
         <?php endif; ?>
-        <?php if (isset($_GET['profile']) || isset($_GET['orders'])) : ?>
-            <div class="account-profile-mobile-bar" aria-hidden="true"><?= isset($_GET['orders']) ? html_escape($menu['all'][16]->title) : ($lclang === 'ro' ? 'Profilul meu' : 'Мой профиль') ?></div>
+        <?php if (isset($_GET['profile']) || isset($_GET['orders']) || $isCreatorSection) : ?>
+            <div class="account-profile-mobile-bar" aria-hidden="true"><?= $isCreatorSection || isset($_GET['orders']) ? html_escape($accountSectionTitle) : ($lclang === 'ro' ? 'Profilul meu' : 'Мой профиль') ?></div>
         <?php endif; ?>
         <div class="account__container _container">
             <?php if (!$isAccountDashboard) { ?>
                 <div class="account-mobile-heading">
                     <a class="account-mobile-heading__back" href="<?= htmlspecialchars($accountUri, ENT_QUOTES, 'UTF-8') ?>" aria-label="<?= $lclang === 'ro' ? 'Înapoi la contul meu' : 'Назад в личный кабинет' ?>">
-                        <?php if (isset($_GET['profile']) || isset($_GET['orders'])) : ?>
+                        <?php if (isset($_GET['profile']) || isset($_GET['orders']) || $isCreatorSection) : ?>
                             <img src="/app/img/account/privacy-back.svg" width="20" height="20" alt="">
                         <?php else : ?>
                             <img src="/app/img/account/previous.svg" width="24" height="24" alt="">
                         <?php endif; ?>
-                        <?php if (isset($_GET['favorite']) || isset($_GET['profile']) || isset($_GET['orders'])) : ?>
+                        <?php if (isset($_GET['favorite']) || isset($_GET['profile']) || isset($_GET['orders']) || $isCreatorSection) : ?>
                             <span><?= $lclang === 'ro' ? 'Înapoi' : 'Назад' ?></span>
                         <?php endif; ?>
                     </a>
@@ -199,4 +199,3 @@ $giftCertificateUri = $lclang === 'ro'
     </section>
 </main>
 <?php if (isset($_GET['orders'])) : ?><script src="<?= asset_url('app/js/components/account-orders.js') ?>" defer></script><?php endif; ?>
-<?php if (!empty($client_info->id)) { ?><script src="<?= asset_url('app/js/components/qrcode.min.js') ?>" defer></script><script src="<?= asset_url('app/js/components/creator-link-widget.js') ?>" defer></script><?php } ?>

@@ -1,5 +1,7 @@
 <?php
-$creatorCurrentUrl = trim((string) ($without_get_url ?? $full_url ?? ''));
+$creatorOrderLabels = $lclang === 'ro'
+    ? ['Comandă', 'Link', 'Suma comenzii', 'Comision']
+    : ['Заказ', 'Ссылка', 'Сумма заказа', 'Начислено'];
 ?>
 <div class="creator-account__card" data-creator-dashboard-root
     data-dashboard-url="/account/creator-link/dashboard"
@@ -9,14 +11,14 @@ $creatorCurrentUrl = trim((string) ($without_get_url ?? $full_url ?? ''));
     data-locale="<?= htmlspecialchars($lclang === 'ro' ? 'ro' : 'ru', ENT_QUOTES, 'UTF-8') ?>">
     <header class="creator-account__header">
         <div>
-            <h3 class="creator-account__title"><?= $lclang === 'ro' ? 'Panoul creatorului' : 'Кабинет креатора' ?></h3>
+            <h1 class="creator-account__title"><?= $lclang === 'ro' ? 'Panoul creatorului' : 'Кабинет креатора' ?></h1>
         </div>
     </header>
     <p class="creator-account__description"><?= $lclang === 'ro'
-        ? 'Creează și administrează linkurile de recomandare direct aici.'
-        : 'Создавайте и управляйте реферальными ссылками прямо здесь.' ?></p>
+        ? 'Gestionează linkurile, comenzile și plățile'
+        : 'Управление ссылками, заказами и выплатами' ?></p>
     <?php if (!empty($creator_public_share_url)) : ?>
-        <section class="creator-account__section">
+        <section class="creator-account__section creator-account__share">
             <h4><?= $lclang === 'ro' ? 'Link pentru profilul Instagram' : 'Ссылка для шапки Instagram' ?></h4>
             <input class="form-control" readonly value="<?= html_escape($creator_public_share_url) ?>" aria-label="<?= $lclang === 'ro' ? 'Link public' : 'Публичная ссылка' ?>" data-creator-public-link>
             <button type="button" class="creator-account__text-button" data-creator-copy-public
@@ -35,11 +37,11 @@ $creatorCurrentUrl = trim((string) ($without_get_url ?? $full_url ?? ''));
         });
         </script>
     <?php endif; ?>
-    <section class="creator-account__section" aria-labelledby="creator-global-link-title">
-        <h4 id="creator-global-link-title"><?= $lclang === 'ro' ? 'Link pentru bio' : 'Ссылка для шапки профиля' ?></h4>
+    <section class="creator-account__section creator-account__share" aria-labelledby="creator-global-link-title">
+        <h4 id="creator-global-link-title"><?= $lclang === 'ro' ? 'Link general pentru bio' : 'Общая ссылка для шапки профиля' ?></h4>
         <p class="creator-account__state"><?= $lclang === 'ro'
-            ? 'Linkul deschide pagina principală. Prima comandă eligibilă din următoarele 7 zile poate fi atribuită linkului.'
-            : 'Ссылка ведёт на главную. Первый заказ в течение 7 дней может засчитаться вам с любой страницы магазина.' ?></p>
+            ? 'Adaugă linkul în descrierea profilului, sub un videoclip de recenzie sau într-o postare. Linkul duce la pagina principală a magazinului online VIZAJE NICA. Dacă cineva accesează linkul, prima sa comandă eligibilă din următoarele 7 zile îți poate fi atribuită, indiferent de pagina magazinului de pe care o plasează.'
+            : 'Разместите ссылку в шапке профиля, в описании под видеообзором или в публикации. Она ведёт на главную страницу интернет-магазина VIZAJE NICA. Если покупатель перейдёт по ссылке, его первый заказ в течение 7 дней может засчитаться вам, даже если он оформит его с другой страницы магазина.' ?></p>
         <button class="creator-account__button" type="button" data-creator-create-global disabled><?= $lclang === 'ro' ? 'Creează linkul pentru bio' : 'Создать ссылку для шапки' ?></button>
         <a data-creator-global-url hidden target="_blank" rel="noopener noreferrer"></a>
         <button class="creator-account__text-button" type="button" data-creator-global-copy hidden><?= $lclang === 'ro' ? 'Copiază linkul' : 'Скопировать ссылку' ?></button>
@@ -48,21 +50,20 @@ $creatorCurrentUrl = trim((string) ($without_get_url ?? $full_url ?? ''));
     <section class="creator-account__section" id="creator-links" aria-labelledby="creator-links-title">
         <div class="creator-account__section-heading">
             <h4 id="creator-links-title"><?= $lclang === 'ro' ? 'Linkurile mele' : 'Мои ссылки' ?></h4>
-            <a class="creator-account__text-button" href="#creator-link-form"><?= $lclang === 'ro' ? 'Creează link' : 'Создать ссылку' ?> <span aria-hidden="true">+</span></a>
         </div>
         <p class="creator-account__state" data-creator-links-pane="loading"><?= $lclang === 'ro' ? 'Se încarcă linkurile…' : 'Загружаем ссылки…' ?></p>
         <p class="creator-account__state" data-creator-links-pane="empty" hidden><?= $lclang === 'ro' ? 'Nu ai creat încă linkuri.' : 'Вы ещё не создали ссылки.' ?></p>
         <p class="creator-account__state creator-account__state--error" data-creator-links-pane="error" role="alert" hidden><?= $lclang === 'ro' ? 'Linkurile nu sunt disponibile momentan.' : 'Ссылки сейчас недоступны.' ?></p>
         <div class="creator-account__links-list" data-creator-links-table hidden data-creator-links></div>
+    </section>
 
+    <section class="creator-account__section" aria-labelledby="creator-link-form-title">
+        <div class="creator-account__section-heading"><h4 id="creator-link-form-title"><?= $lclang === 'ro' ? 'Creează un link nou' : 'Создать новую ссылку' ?></h4></div>
         <form class="creator-account__link-create" id="creator-link-form" data-creator-link-form data-create-url="/account/creator-link/create" data-csrf-token="<?= htmlspecialchars((string) ($creator_csrf_token ?? ''), ENT_QUOTES, 'UTF-8') ?>" data-locale="<?= htmlspecialchars($lclang === 'ro' ? 'ro' : 'ru', ENT_QUOTES, 'UTF-8') ?>">
-            <h5><?= $lclang === 'ro' ? 'Link nou' : 'Новая ссылка' ?></h5>
-            <p class="creator-account__state"><?= $lclang === 'ro' ? 'Tipul paginii este detectat automat. Limba paginii nu schimbă atribuirea creatorului.' : 'Тип страницы определяется по адресу автоматически. Язык страницы не меняет идентификатор креатора.' ?></p>
             <div class="creator-account__form-grid">
-                <label><?= $lclang === 'ro' ? 'Denumire (opțional)' : 'Название (необязательно)' ?><input type="text" maxlength="120" data-creator-link-title></label>
-                <label><?= $lclang === 'ro' ? 'Pagina țintă' : 'Целевая страница' ?><input type="url" value="<?= htmlspecialchars($creatorCurrentUrl, ENT_QUOTES, 'UTF-8') ?>" required data-creator-link-target></label>
+                <label><?= $lclang === 'ro' ? 'Denumirea linkului · opțional' : 'Название ссылки · необязательно' ?><input type="text" maxlength="120" placeholder="<?= $lclang === 'ro' ? 'De exemplu, selecție de parfumuri' : 'Например, подборка ароматов' ?>" data-creator-link-title></label>
+                <label><?= $lclang === 'ro' ? 'Link către pagină *' : 'Ссылка на страницу *' ?><input type="url" placeholder="https://vizaje-nica.com/<?= $lclang === 'ro' ? 'ro' : 'ru' ?>/…" required data-creator-link-target></label>
             </div>
-            <div class="creator-link-widget__preview"><span><?= $lclang === 'ro' ? 'Pagina de destinație' : 'Страница назначения' ?></span><strong data-creator-link-preview><?= htmlspecialchars($creatorCurrentUrl, ENT_QUOTES, 'UTF-8') ?></strong></div>
             <button class="creator-account__button" type="submit" data-creator-link-submit disabled><?= $lclang === 'ro' ? 'Creează link' : 'Создать ссылку' ?></button>
             <p class="creator-account__state" data-creator-create-message role="status" aria-live="polite"></p>
         </form>
@@ -76,9 +77,25 @@ $creatorCurrentUrl = trim((string) ($without_get_url ?? $full_url ?? ''));
         <?php } elseif (empty($creator_referral_orders)) { ?>
             <p class="creator-account__state"><?= $lclang === 'ro' ? 'Nu există încă comenzi recomandate finalizate.' : 'Завершённых заказов по вашим ссылкам пока нет.' ?></p>
         <?php } else { ?>
-            <div class="creator-account__links-table-wrap"><table class="creator-account__links-table"><thead><tr><th><?= $lclang === 'ro' ? 'Comandă' : 'Заказ' ?></th><th><?= $lclang === 'ro' ? 'Data finalizării' : 'Дата завершения' ?></th><th><?= $lclang === 'ro' ? 'Suma' : 'Сумма' ?></th><th><?= $lclang === 'ro' ? 'Comision' : 'Комиссия' ?></th><th><?= $lclang === 'ro' ? 'Link' : 'Ссылка' ?></th></tr></thead><tbody>
-            <?php foreach ($creator_referral_orders as $referralOrder) { ?><tr><td>#<?= html_escape((string) $referralOrder['order_id']) ?></td><td><?= html_escape((string) $referralOrder['updated']) ?></td><td><?= number_format((float) $referralOrder['total'], 2, '.', ' ') ?> MDL</td><td><?= number_format((float) $referralOrder['creator_commission_amount'], 2, '.', ' ') ?> MDL <small>(<?= number_format((float) $referralOrder['creator_commission_percent'], 2, '.', ' ') ?>%)</small></td><td><?= html_escape((string) ($referralOrder['label'] ?: strtoupper($referralOrder['locale']))) ?></td></tr><?php } ?>
-            </tbody></table></div>
+            <div class="creator-account__links-table-wrap creator-account__orders-wrap">
+                <table class="creator-account__links-table creator-account__orders-table" role="table">
+                    <thead role="rowgroup"><tr role="row">
+                        <?php foreach ($creatorOrderLabels as $label) : ?>
+                            <th scope="col" role="columnheader"><?= html_escape($label) ?></th>
+                        <?php endforeach; ?>
+                    </tr></thead>
+                    <tbody role="rowgroup">
+                        <?php foreach ($creator_referral_orders as $referralOrder) : ?>
+                            <tr role="row">
+                                <td role="cell">№<?= html_escape((string) $referralOrder['order_id']) ?><small class="creator-account__order-date"><?= html_escape((string) $referralOrder['updated']) ?></small></td>
+                                <td role="cell"><?= html_escape((string) ($referralOrder['label'] ?: strtoupper($referralOrder['locale']))) ?></td>
+                                <td role="cell"><span class="creator-account__order-label" aria-hidden="true"><?= html_escape($creatorOrderLabels[2]) ?></span><?= number_format((float) $referralOrder['total'], 2, ',', ' ') ?> MDL</td>
+                                <td role="cell"><span class="creator-account__order-label" aria-hidden="true"><?= html_escape($creatorOrderLabels[3]) ?></span><?= number_format((float) $referralOrder['creator_commission_amount'], 2, ',', ' ') ?> MDL <small>(<?= number_format((float) $referralOrder['creator_commission_percent'], 2, ',', ' ') ?>%)</small></td>
+                            </tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                </table>
+            </div>
         <?php } ?>
     </section>
 
@@ -100,33 +117,53 @@ $creatorCurrentUrl = trim((string) ($without_get_url ?? $full_url ?? ''));
             <p class="creator-account__state"><?= $lclang === 'ro' ? 'Solicitările de plată nu sunt momentan disponibile.' : 'Запросы на выплату пока недоступны.' ?></p>
         <?php } else { ?>
             <?php $creatorPayoutBalance = round((float) ($creator_payout_available_balance ?? 0), 2); $creatorPayoutMaximum = number_format($creatorPayoutBalance, 2, '.', ''); ?>
+            <div class="creator-account__payout-card">
             <div class="creator-account__payout-summary">
-                <div><span><?= $lclang === 'ro' ? 'Sold disponibil pentru solicitare' : 'Доступно к выплате' ?></span><strong><?= number_format($creatorPayoutBalance, 2, '.', ' ') ?> MDL</strong></div>
-                <p><?= $lclang === 'ro' ? 'Plata se efectuează în data de 15 a lunii următoare solicitării, după procesarea de către contabilitate.' : 'Выплата производится 15-го числа месяца после месяца запроса, после обработки бухгалтерией.' ?></p>
+                <div><span><?= $lclang === 'ro' ? 'Sold disponibil pentru solicitare' : 'Доступно к выплате' ?></span><strong><?= number_format($creatorPayoutBalance, 2, ',', ' ') ?> MDL</strong></div>
             </div>
             <?php $payoutLabels = array('pending' => $lclang === 'ro' ? 'În examinare' : 'На рассмотрении', 'approved' => $lclang === 'ro' ? 'Aprobată' : 'Одобрена', 'rejected' => $lclang === 'ro' ? 'Respinsă' : 'Отклонена', 'paid' => $lclang === 'ro' ? 'Plătită' : 'Выплачено'); ?>
             <?php $hasPendingPayout = false; foreach (($creator_payout_requests ?? array()) as $payout) { if ($payout['status'] === 'pending') $hasPendingPayout = true; } ?>
-            <?php if (!$hasPendingPayout && (float) ($creator_payout_available_balance ?? 0) <= 0) { ?>
+            <?php if ($hasPendingPayout) { ?>
+                <p class="creator-account__state creator-account__payout-pending" role="status"><?= $lclang === 'ro'
+                    ? 'Aveți o solicitare de plată în așteptare. Puteți trimite o nouă solicitare după aprobarea celei active.'
+                    : 'У вас есть запрос на выплату в ожидании. Новый запрос можно будет подать после одобрения текущего.' ?></p>
+            <?php } elseif ($creatorPayoutBalance <= 0) { ?>
                 <p class="creator-account__state"><?= $lclang === 'ro' ? 'Solicitările pentru plată vor fi disponibile după finalizarea comenzilor recomandate.' : 'Запросить выплату можно будет после завершения заказов по вашим ссылкам.' ?></p>
-            <?php } elseif (!$hasPendingPayout) { ?>
-                <details class="creator-account__payout-disclosure">
-                    <summary><?= $lclang === 'ro' ? 'Solicită plata' : 'Запросить выплату' ?><span aria-hidden="true">+</span></summary>
-                    <form class="creator-account__link-create creator-account__payout-form" method="post" action="/creator-payouts/request" data-payout-form>
-                        <h5><?= $lclang === 'ro' ? 'Solicitare nouă' : 'Новый запрос' ?></h5>
-                        <input type="hidden" name="creator_payout_csrf" value="<?= htmlspecialchars((string) ($creator_payout_csrf ?? ''), ENT_QUOTES, 'UTF-8') ?>">
-                        <div class="creator-account__form-grid creator-account__payout-fields">
-                            <div class="creator-account__payout-amount">
-                                <label><?= $lclang === 'ro' ? 'Tipul sumei' : 'Сумма запроса' ?><select data-payout-mode aria-label="<?= $lclang === 'ro' ? 'Tipul sumei' : 'Способ выбора суммы' ?>"><option value="all"><?= $lclang === 'ro' ? 'Soldul complet' : 'Вся сумма' ?></option><option value="custom"><?= $lclang === 'ro' ? 'Sumă personalizată' : 'Своя сумма' ?></option></select></label>
-                                <label><?= $lclang === 'ro' ? 'Sumă, MDL' : 'Сумма, MDL' ?><input type="number" name="amount_mdl" min="0.01" max="<?= htmlspecialchars($creatorPayoutMaximum, ENT_QUOTES, 'UTF-8') ?>" value="<?= htmlspecialchars($creatorPayoutMaximum, ENT_QUOTES, 'UTF-8') ?>" step="0.01" inputmode="decimal" required readonly data-payout-amount></label>
-                                <div class="creator-account__payout-slider" data-payout-slider hidden><input type="range" min="0.01" max="<?= htmlspecialchars($creatorPayoutMaximum, ENT_QUOTES, 'UTF-8') ?>" value="<?= htmlspecialchars($creatorPayoutMaximum, ENT_QUOTES, 'UTF-8') ?>" step="0.01" aria-label="<?= $lclang === 'ro' ? 'Alege suma plății' : 'Выберите сумму выплаты' ?>" data-payout-range></div>
-                                <small class="creator-account__payout-amount-note" data-payout-amount-note><?= $lclang === 'ro' ? 'Se va solicita soldul disponibil integral.' : 'Будет запрошен весь доступный баланс.' ?></small>
-                            </div>
-                            <label><?= $lclang === 'ro' ? 'Comentariu (opțional)' : 'Комментарий (необязательно)' ?><textarea name="comment" maxlength="1000" rows="3" placeholder="<?= $lclang === 'ro' ? 'Adăugați detalii dacă este necesar' : 'Добавьте детали, если нужно' ?>"></textarea></label>
+            <?php } else { ?>
+                <button class="creator-account__button creator-payout__trigger" type="button" data-payout-open aria-haspopup="dialog"><?= $lclang === 'ro' ? 'Solicită plata' : 'Запросить выплату' ?></button>
+                <dialog class="creator-payout" data-payout-dialog aria-labelledby="creator-payout-title">
+                    <button class="creator-payout__handle" type="button" data-payout-close aria-label="<?= $lclang === 'ro' ? 'Închide' : 'Закрыть' ?>"></button>
+                    <button class="creator-payout__close" type="button" data-payout-close aria-label="<?= $lclang === 'ro' ? 'Închide' : 'Закрыть' ?>"><img src="/app/img/account/creator-qr-close.svg" width="20" height="20" alt=""></button>
+                    <form method="post" action="/creator-payouts/request" data-payout-form>
+                        <h2 id="creator-payout-title" tabindex="-1"><?= $lclang === 'ro' ? 'Solicită plata' : 'Запросить выплату' ?></h2>
+                        <input type="hidden" name="creator_payout_csrf" value="<?= html_escape((string) ($creator_payout_csrf ?? '')) ?>">
+                        <div class="creator-payout__balance">
+                            <span><?= $lclang === 'ro' ? 'Disponibil pentru plată' : 'Доступно к выплате' ?></span>
+                            <strong><?= number_format($creatorPayoutBalance, 2, ',', ' ') ?> MDL</strong>
                         </div>
-                        <button class="creator-account__button" type="submit"><?= $lclang === 'ro' ? 'Trimite solicitarea' : 'Отправить запрос' ?></button>
+                        <fieldset class="creator-payout__modes" aria-label="<?= $lclang === 'ro' ? 'Suma plății' : 'Сумма выплаты' ?>">
+                            <label>
+                                <input type="radio" name="payout_mode" value="all" data-payout-mode checked>
+                                <span><?= $lclang === 'ro' ? 'Toată suma' : 'Вся сумма' ?><small><?= number_format($creatorPayoutBalance, 2, ',', ' ') ?> MDL</small></span>
+                            </label>
+                            <label>
+                                <input type="radio" name="payout_mode" value="custom" data-payout-mode>
+                                <span><?= $lclang === 'ro' ? 'Alege suma' : 'Выбрать сумму самостоятельно' ?></span>
+                            </label>
+                        </fieldset>
+                        <input type="hidden" name="amount_mdl" value="<?= html_escape($creatorPayoutMaximum) ?>" data-payout-amount>
+                        <div class="creator-payout__custom" data-payout-slider hidden>
+                            <output for="creator-payout-range" data-payout-selected><?= number_format($creatorPayoutBalance, 2, ',', ' ') ?> MDL</output>
+                            <input id="creator-payout-range" type="range" min="0.01" max="<?= html_escape($creatorPayoutMaximum) ?>" value="<?= html_escape($creatorPayoutMaximum) ?>" step="0.01" aria-label="<?= $lclang === 'ro' ? 'Alege suma plății' : 'Выберите сумму выплаты' ?>" data-payout-range>
+                            <div class="creator-payout__limits"><span>0,01 MDL</span><span><?= number_format($creatorPayoutBalance, 2, ',', ' ') ?> MDL</span></div>
+                        </div>
+                        <p class="creator-payout__note"><?= $lclang === 'ro' ? 'Plata se efectuează în data de 15 a lunii următoare solicitării, după procesarea de către contabilitate.' : 'Выплата производится 15-го числа месяца после месяца запроса, после обработки бухгалтерией.' ?></p>
+                        <button class="creator-payout__submit" type="submit"><?= $lclang === 'ro' ? 'Solicită plata' : 'Запросить выплату' ?></button>
                     </form>
-                </details>
+                </dialog>
             <?php } ?>
+            <p class="creator-account__payout-note"><?= $lclang === 'ro' ? 'Plata se efectuează în data de 15 a lunii următoare solicitării, după procesarea de către contabilitate.' : 'Выплата производится 15-го числа месяца после месяца запроса, после обработки бухгалтерией.' ?></p>
+            </div>
             <?php if (!empty($creator_payout_requests)) { ?>
                 <div class="creator-account__payout-history">
                     <h5><?= $lclang === 'ro' ? 'Istoricul solicitărilor' : 'История запросов' ?></h5>
@@ -158,9 +195,9 @@ $creatorCurrentUrl = trim((string) ($without_get_url ?? $full_url ?? ''));
         <?php } ?>
     </section>
 
-    <section class="creator-account__section creator-account__feedback" aria-labelledby="creator-feedback-title">
+    <?php $this->load->view('partials/telegram-support', array('class' => 'vn-telegram-support--creator')); ?>
+    <section class="creator-account__section creator-account__feedback" aria-labelledby="creator-feedback-title" hidden>
         <?php
-        $this->load->view('partials/telegram-support', array('class' => 'vn-telegram-support--creator'));
         $creatorFeedbackNotices = array(
             'sent' => $lclang === 'ro' ? 'Mesajul a fost trimis. Echipa noastră vă va răspunde.' : 'Сообщение отправлено. Команда поддержки свяжется с вами.',
             'unavailable' => $lclang === 'ro' ? 'Formularul este temporar indisponibil.' : 'Форма временно недоступна. Сначала примените SQL-патч.',
