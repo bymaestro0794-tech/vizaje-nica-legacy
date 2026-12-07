@@ -187,6 +187,7 @@ class Storefront_social_login
         $handle = curl_init($url);
         curl_setopt_array($handle, [
             CURLOPT_RETURNTRANSFER => true,
+            CURLOPT_ENCODING => '',
             CURLOPT_CONNECTTIMEOUT => 4,
             CURLOPT_TIMEOUT => 8,
             CURLOPT_FOLLOWLOCATION => false,
