@@ -4,6 +4,21 @@ defined('BASEPATH') or exit('No direct script access allowed');
 class Storefront_social_login
 {
     private $settings;
+    private $lastDiagnostic = 'not_started';
+    private $lastRequestDiagnostic = '';
+
+    public function lastDiagnostic()
+    {
+        return $this->lastDiagnostic;
+    }
+
+    private function identityFailure($reason, $detail = '')
+    {
+        $reason = preg_replace('/[^a-zA-Z0-9_-]/', '', (string) $reason);
+        $detail = preg_replace('/[^a-zA-Z0-9_=:.-]/', '', substr((string) $detail, 0, 160));
+        $this->lastDiagnostic = $reason . ($detail !== '' ? ':' . $detail : '');
+        return null;
+    }
 
     public function __construct()
     {
@@ -63,6 +78,7 @@ class Storefront_social_login
 
     public function identity($code, array $flow)
     {
+        $this->lastDiagnostic = 'identity_started';
         $provider = $flow['provider'];
         $telegram = $provider === 'telegram';
         $prefix = strtoupper($provider);
@@ -81,22 +97,44 @@ class Storefront_social_login
             $post,
             $telegram ? $clientId . ':' . $secret : null
         );
-        $parts = explode('.', $tokens['id_token'] ?? '');
-        if (count($parts) !== 3) return null;
+        $idToken = $tokens['id_token'] ?? '';
+        if (!is_string($idToken) || $idToken === '') {
+            return $this->identityFailure('id_token_missing', $this->lastRequestDiagnostic);
+        }
+        $parts = explode('.', $idToken);
+        if (count($parts) !== 3) return $this->identityFailure('id_token_malformed');
         $header = json_decode($this->decode($parts[0]), true);
         $claims = json_decode($this->decode($parts[1]), true);
-        if (($header['alg'] ?? '') !== 'RS256' || !is_string($header['kid'] ?? null) || !is_array($claims)) return null;
+        if (!is_array($header)) return $this->identityFailure('jwt_header_invalid');
+        if (($header['alg'] ?? '') !== 'RS256') return $this->identityFailure('signing_algorithm_unsupported');
+        if (!is_string($header['kid'] ?? null) || $header['kid'] === '') return $this->identityFailure('signing_key_id_missing');
+        if (!is_array($claims)) return $this->identityFailure('jwt_claims_invalid');
         $certificate = $this->verificationKey($provider, $header['kid']);
-        if (!is_string($certificate)
-            || openssl_verify($parts[0] . '.' . $parts[1], $this->decode($parts[2]), $certificate, OPENSSL_ALGO_SHA256) !== 1) return null;
+        if (!is_string($certificate)) {
+            return $this->identityFailure('signing_key_not_found', $this->lastRequestDiagnostic);
+        }
+        $signatureResult = openssl_verify(
+            $parts[0] . '.' . $parts[1],
+            $this->decode($parts[2]),
+            $certificate,
+            OPENSSL_ALGO_SHA256
+        );
+        if ($signatureResult !== 1) {
+            return $this->identityFailure('signature_invalid', 'openssl_result=' . (int) $signatureResult);
+        }
         $issuers = $telegram ? ['https://oauth.telegram.org'] : ['https://accounts.google.com', 'accounts.google.com'];
-        if (!in_array($claims['iss'] ?? '', $issuers, true)
-            || ($claims['aud'] ?? '') !== $clientId
-            || (isset($claims['azp']) && $claims['azp'] !== $clientId)
-            || ($claims['exp'] ?? 0) <= time()
-            || ($claims['iat'] ?? PHP_INT_MAX) > time() + 60
-            || ((!$telegram || isset($claims['nonce'])) && ($claims['nonce'] ?? '') !== $flow['nonce'])
-            || !preg_match('/^[!-~]{1,255}$/D', (string) ($claims['sub'] ?? ''))) return null;
+        if (!in_array($claims['iss'] ?? '', $issuers, true)) return $this->identityFailure('issuer_mismatch');
+        if (($claims['aud'] ?? '') !== $clientId) return $this->identityFailure('audience_mismatch');
+        if (isset($claims['azp']) && $claims['azp'] !== $clientId) return $this->identityFailure('authorized_party_mismatch');
+        if (($claims['exp'] ?? 0) <= time()) return $this->identityFailure('token_expired_or_expiration_missing');
+        if (($claims['iat'] ?? PHP_INT_MAX) > time() + 60) return $this->identityFailure('issued_at_in_future');
+        if ((!$telegram || isset($claims['nonce'])) && ($claims['nonce'] ?? '') !== $flow['nonce']) {
+            return $this->identityFailure('nonce_mismatch');
+        }
+        if (!preg_match('/^[!-~]{1,255}$/D', (string) ($claims['sub'] ?? ''))) {
+            return $this->identityFailure('subject_invalid');
+        }
+        $this->lastDiagnostic = 'verified';
         return [
             'provider' => $provider,
             'subject' => $claims['sub'],
@@ -145,6 +183,7 @@ class Storefront_social_login
 
     private function request($url, array $post = [], $credentials = null)
     {
+        $this->lastRequestDiagnostic = 'request_failed';
         $handle = curl_init($url);
         curl_setopt_array($handle, [
             CURLOPT_RETURNTRANSFER => true,
@@ -155,9 +194,37 @@ class Storefront_social_login
         if ($post) curl_setopt($handle, CURLOPT_POSTFIELDS, http_build_query($post));
         if ($credentials !== null) curl_setopt($handle, CURLOPT_USERPWD, $credentials);
         $body = curl_exec($handle);
+        $curlErrorNumber = curl_errno($handle);
         $status = curl_getinfo($handle, CURLINFO_HTTP_CODE);
         curl_close($handle);
-        return $status === 200 && is_string($body) ? (json_decode($body, true) ?: []) : [];
+
+        if ($body === false) {
+            $this->lastRequestDiagnostic = 'transport_error_curl_errno=' . (int) $curlErrorNumber;
+            return [];
+        }
+        if ($status !== 200) {
+            $errorCode = '';
+            $errorPayload = json_decode((string) $body, true);
+            if (is_array($errorPayload) && is_string($errorPayload['error'] ?? null)) {
+                $errorCode = preg_replace('/[^a-zA-Z0-9_.-]/', '', substr($errorPayload['error'], 0, 64));
+            }
+            $this->lastRequestDiagnostic = 'http_status=' . (int) $status
+                . ($errorCode !== '' ? ':provider_error=' . $errorCode : '');
+            return [];
+        }
+
+        $payload = json_decode((string) $body, true);
+        if (json_last_error() !== JSON_ERROR_NONE || !is_array($payload)) {
+            $this->lastRequestDiagnostic = 'response_json_invalid';
+            return [];
+        }
+        if (!$payload) {
+            $this->lastRequestDiagnostic = 'response_empty';
+            return [];
+        }
+
+        $this->lastRequestDiagnostic = 'request_ok';
+        return $payload;
     }
 
     private function encode($value)

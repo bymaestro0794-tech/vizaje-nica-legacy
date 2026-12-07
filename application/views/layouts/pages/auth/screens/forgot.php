@@ -101,6 +101,16 @@ defined('BASEPATH') or exit('No direct script access allowed');
 
 			<button
 				type="button"
+				class="auth-drawer__text-link auth-drawer__demo-link"
+				data-auth-open="password-success"
+			>
+				<?= $isRomanian
+					? 'Previzualizează resetarea reușită (test)'
+					: 'Показать успешный сброс (тест)' ?>
+			</button>
+
+			<button
+				type="button"
 				class="auth-drawer__text-link"
 				data-auth-open="login"
 				data-auth-back

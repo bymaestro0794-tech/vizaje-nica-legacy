@@ -1059,8 +1059,17 @@ textarea.input:disabled {
 .auth-drawer__status-icon,
 .auth-drawer__screen[data-auth-screen='forgot-sent'] .auth-drawer__status-icon,
 .auth-drawer__screen[data-auth-screen='register-success'] .auth-drawer__status-icon {
-	background: var(--b2c-color-cream);
-	color: var(--b2c-color-black);
+	background: #e2f3e8;
+	color: #286844;
+}
+
+.auth-code__resend:disabled {
+	display: none;
+	cursor: default;
+}
+
+.auth-code__timer.is-complete {
+	visibility: hidden;
 }
 
 .vn-toast__message,

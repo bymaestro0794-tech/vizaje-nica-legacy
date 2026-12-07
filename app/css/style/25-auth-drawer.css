@@ -1707,15 +1707,17 @@ html.auth-drawer-lock body {
 }
 .auth-drawer [data-auth-screen='sms-login-code'] .auth-code__resend {
 	grid-area: resend;
-	margin: 24px 0 0;
+	margin: 0;
 	color: #111;
 	font-size: 15px;
 	justify-self: start;
 }
+.auth-drawer [data-auth-screen='sms-login-code'] .auth-code__timer { grid-area: timer; }
 .auth-drawer [data-auth-screen='sms-login-code'] .auth-code { display: contents; }
 .auth-drawer [data-auth-screen='sms-login-code'] .auth-drawer__form {
 	display: grid;
-	grid-template-areas: 'digits' 'error' 'resend' 'confirm';
+	grid-template-areas: 'digits' 'error' 'timer' 'resend' '.' 'confirm';
+	grid-template-rows: var(--otp-cell-height) 48px 24px 30px 38px 50px;
 	grid-template-columns: minmax(0, 1fr);
 }
 .auth-drawer [data-auth-screen='sms-login-code'] .auth-drawer__primary-button {
@@ -1952,4 +1954,248 @@ html.auth-drawer-lock body {
 	.auth-drawer__screen[data-auth-screen='sms-code'] .auth-drawer__form { margin-top: 76px; }
 	.auth-drawer__screen[data-auth-screen='sms-code'] .auth-drawer__primary-button { order: 3; margin-top: 26px; }
 	.auth-code__timer, .auth-code__resend { text-align: left; margin-inline: 0; }
+}
+
+/* Test-only phone-code preview. */
+.auth-drawer [data-auth-screen='login'] .auth-drawer__primary-button {
+	order: 13;
+}
+
+.auth-drawer [data-auth-screen='forgot'] .auth-drawer__demo-link {
+	order: 19;
+	margin-top: 14px;
+	color: #777;
+	font-size: 11px;
+}
+
+.auth-drawer [data-auth-screen='social-phone-code'] .auth-drawer__form {
+	margin-top: 64px;
+}
+
+.auth-drawer__social-code-form .auth-code {
+	margin-top: 0;
+}
+
+.auth-drawer__demo-note {
+	margin: 22px 0 0;
+	color: #777;
+	font-size: 12px;
+	line-height: 1.5;
+}
+
+.auth-drawer__demo-code {
+	margin: 22px 0 0;
+	color: #777;
+	font-size: 12px;
+	line-height: 1.5;
+}
+
+.auth-drawer__demo-code-error {
+	min-height: 1.4em;
+	margin: 8px 0 0;
+	color: #a33545;
+	font-size: 12px;
+	line-height: 1.4;
+}
+
+/* Keep status actions within the drawer, including on short screens. */
+.auth-drawer__main:has(> .auth-drawer__status) {
+	height: 100%;
+	min-height: 0;
+	justify-content: safe center;
+	padding-block: 72px max(24px, env(safe-area-inset-bottom));
+}
+
+.auth-drawer__main > .auth-drawer__status {
+	min-height: 0;
+	flex: none;
+	padding: 0;
+}
+
+.auth-drawer__status .auth-drawer__status-icon {
+	border-color: transparent;
+	background: #e2f3e8;
+	color: #286844;
+}
+
+.auth-drawer__status .auth-drawer__primary-button {
+	position: relative;
+	margin-top: 32px;
+}
+
+.auth-drawer :is([data-auth-screen='sms-code'], [data-auth-screen='sms-login-code'], [data-auth-screen='social-phone-code']) {
+	--otp-top: 152px;
+	--otp-heading: 58px;
+	--otp-description: 73px;
+	--otp-gap: 14px;
+	--otp-cell-height: 76px;
+	--otp-cell-bg: #f5f5f5;
+	--otp-cell-border: #dedede;
+}
+
+.auth-drawer :is([data-auth-screen='sms-code'], [data-auth-screen='sms-login-code'], [data-auth-screen='social-phone-code']) .auth-drawer__main {
+	padding-top: var(--otp-top);
+}
+
+.auth-drawer :is([data-auth-screen='sms-code'], [data-auth-screen='sms-login-code'], [data-auth-screen='social-phone-code']) .auth-drawer__title {
+	min-height: var(--otp-heading);
+}
+
+.auth-drawer :is([data-auth-screen='sms-code'], [data-auth-screen='sms-login-code'], [data-auth-screen='social-phone-code']) .auth-drawer__description {
+	min-height: var(--otp-description);
+	margin-top: 5px;
+	max-width: none;
+	font-size: 16px;
+}
+
+.auth-drawer :is([data-auth-screen='sms-code'], [data-auth-screen='sms-login-code'], [data-auth-screen='social-phone-code']) .auth-drawer__form {
+	margin-top: 48px;
+}
+
+.auth-drawer .auth-code__inputs {
+	gap: var(--otp-gap);
+}
+
+.auth-drawer .auth-code__input {
+	height: var(--otp-cell-height);
+	border-radius: 0;
+	background: var(--otp-cell-bg);
+	border-color: var(--otp-cell-border);
+}
+
+.auth-drawer .auth-code__input:focus {
+	border-color: #111;
+	box-shadow: inset 0 0 0 .5px #111;
+}
+
+.auth-drawer :is([data-auth-screen='sms-login-code'], [data-auth-screen='social-phone-code']) .auth-drawer__form {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+}
+
+.auth-drawer__social-code-form .auth-code { grid-area: digits; }
+.auth-drawer__social-code-form .auth-drawer__demo-code { grid-area: hint; }
+.auth-drawer__social-code-form .auth-drawer__demo-code-error { grid-area: error; }
+.auth-drawer [data-auth-screen='social-phone-code'] .auth-drawer__form {
+	grid-template-areas: 'digits' 'hint' 'error' 'timer' 'resend' '.' 'confirm';
+	grid-template-rows: var(--otp-cell-height) auto 42px 24px 28px 28px 50px;
+}
+.auth-drawer__social-code-form .auth-code__timer { grid-area: timer; }
+.auth-drawer__social-code-form .auth-code__resend { grid-area: resend; }
+.auth-drawer :is([data-auth-screen='sms-login-code'], [data-auth-screen='social-phone-code']) .auth-code__timer {
+	margin: 0;
+	color: #777;
+	font-size: 13px;
+	text-align: left;
+}
+
+.auth-drawer [data-auth-screen='social-phone'] .auth-drawer__main {
+	padding-top: 149px;
+}
+
+.auth-drawer__social-phone-form {
+	margin-top: 48px;
+}
+
+.auth-drawer__social-phone-form .auth-drawer__field {
+	margin-bottom: 0;
+}
+
+.auth-drawer__social-phone-form .auth-drawer__primary-button {
+	margin-top: 26px;
+}
+
+.auth-drawer__demo-phone-error {
+	min-height: 1.4em;
+	margin: 10px 0 0;
+	color: #a33545;
+	font-size: 13px;
+	line-height: 1.4;
+}
+
+.auth-drawer__social-code-form:has(.auth-drawer__demo-code-error:not(:empty)) .auth-code__input {
+	background: #fbe5e7;
+	border-color: #a33545;
+	color: #a33545;
+	box-shadow: none;
+}
+
+.auth-drawer [data-auth-screen='sms-code'] .auth-code__resend {
+	margin: 36px 0 0;
+	color: #111;
+	font-size: 14px;
+}
+
+.auth-drawer :is([data-auth-screen='sms-login-code'], [data-auth-screen='social-phone-code']) .auth-drawer__primary-button {
+	grid-area: confirm;
+	margin: 0;
+}
+
+.auth-drawer [data-auth-screen='sms-login-code'] .auth-code__resend,
+.auth-drawer__social-code-form .auth-drawer__demo-code,
+.auth-drawer__social-code-form .auth-code__resend {
+	margin: 0;
+}
+
+.auth-drawer [data-auth-screen='sms-login-code'] .auth-drawer__message--error,
+.auth-drawer__social-code-form .auth-drawer__demo-code-error {
+	margin-top: 17px;
+	font-size: 14px;
+}
+
+.auth-drawer__social-code-form:has(.auth-drawer__demo-code-error:not(:empty)) .auth-code__input {
+	background: #fbe5e7;
+	border-color: #a33545;
+	color: #a33545;
+}
+
+@media (max-width: 767px) {
+	.auth-drawer [data-auth-screen='social-phone'] .auth-drawer__main {
+		padding-top: 91px;
+	}
+
+	.auth-drawer__social-phone-form {
+		margin-top: 43px;
+	}
+
+	.auth-drawer :is([data-auth-screen='sms-code'], [data-auth-screen='sms-login-code'], [data-auth-screen='social-phone-code']) {
+		--otp-top: 91px;
+		--otp-heading: 48px;
+		--otp-description: 58px;
+		--otp-gap: 5px;
+		--otp-cell-height: 62px;
+		--otp-cell-bg: #f4f4f4;
+		--otp-cell-border: #e2e2e2;
+	}
+
+	.auth-drawer :is([data-auth-screen='sms-code'], [data-auth-screen='sms-login-code'], [data-auth-screen='social-phone-code']) .auth-drawer__title { font-size: 29px; }
+	.auth-drawer :is([data-auth-screen='sms-code'], [data-auth-screen='sms-login-code'], [data-auth-screen='social-phone-code']) .auth-drawer__description {
+		margin-top: 17px;
+		font-size: 15px;
+	}
+
+	.auth-drawer :is([data-auth-screen='sms-code'], [data-auth-screen='sms-login-code'], [data-auth-screen='social-phone-code']) .auth-drawer__form { margin-top: 43px; }
+	.auth-drawer :is([data-auth-screen='sms-login-code'], [data-auth-screen='social-phone-code']) .auth-drawer__form {
+		grid-template-rows: var(--otp-cell-height) 48px 24px 30px 38px 50px;
+	}
+	.auth-drawer [data-auth-screen='social-phone-code'] .auth-drawer__form {
+		grid-template-rows: var(--otp-cell-height) auto 42px 24px 28px 28px 50px;
+	}
+
+	.auth-drawer [data-auth-screen='sms-login-code'] .auth-code__resend { font-size: 14px; }
+}
+
+.auth-drawer__social-code-form .auth-drawer__primary-button {
+	margin-top: 28px;
+}
+
+@media (max-width: 767px) {
+	.auth-drawer [data-auth-screen='social-phone-code'] .auth-drawer__main {
+		padding-top: 91px;
+	}
+
+	.auth-drawer [data-auth-screen='social-phone-code'] .auth-drawer__form {
+		margin-top: 43px;
+	}
+
 }

@@ -851,10 +851,32 @@ class Account extends FrontEndController
         $this->startSocialLogin('telegram');
     }
 
+    private function logSocialDiagnostic($provider, $stage, $reason, $detail = '')
+    {
+        $provider = in_array($provider, ['google', 'telegram'], true) ? $provider : 'unknown';
+        $stage = preg_replace('/[^a-zA-Z0-9_-]/', '', (string) $stage);
+        $reason = preg_replace('/[^a-zA-Z0-9_-]/', '', (string) $reason);
+        $detail = preg_replace('/[^a-zA-Z0-9_=:.-]/', '', substr((string) $detail, 0, 180));
+        log_message(
+            'error',
+            'Social login diagnostic: provider=' . $provider
+                . ' stage=' . $stage
+                . ' reason=' . $reason
+                . ($detail !== '' ? ' detail=' . $detail : '')
+        );
+    }
+
     private function startSocialLogin($provider)
     {
         $this->load->library('storefront_social_login');
-        if (!$this->storefront_social_login->enabled($provider) || !$this->socialLoginReady()) show_404();
+        if (!$this->storefront_social_login->enabled($provider)) {
+            $this->logSocialDiagnostic($provider, 'start', 'provider_not_configured_or_runtime_missing');
+            show_404();
+        }
+        if (!$this->socialLoginReady()) {
+            $this->logSocialDiagnostic($provider, 'start', 'required_database_tables_missing');
+            show_404();
+        }
         unset($_SESSION['social_pending']);
         $flow = [
             'provider' => $provider,
@@ -884,7 +906,7 @@ class Account extends FrontEndController
         $flow = $_SESSION['social_login_flow'] ?? null;
         $state = (string) $this->input->get('state');
         if (!$flow || $flow['provider'] !== $provider || !hash_equals($flow['state'], $state)) {
-            log_message('error', 'Social login callback rejected: provider=' . $provider . ' reason=flow_or_state_invalid');
+            $this->logSocialDiagnostic($provider, 'callback', 'flow_or_state_invalid');
             show_error('Invalid sign-in request.', 400);
         }
         unset($_SESSION['social_login_flow']);
@@ -893,14 +915,30 @@ class Account extends FrontEndController
         if ($code === '' || $flow['expires_at'] <= time()) {
             $reason = $code === '' ? 'authorization_code_missing' : 'flow_expired';
             $providerError = preg_replace('/[^a-zA-Z0-9_.-]/', '', substr((string) $this->input->get('error'), 0, 80));
-            log_message('error', 'Social login callback rejected: provider=' . $provider . ' reason=' . $reason
-                . ($providerError !== '' ? ' provider_error=' . $providerError : ''));
+            $this->logSocialDiagnostic(
+                $provider,
+                'callback',
+                $reason,
+                $providerError !== '' ? 'provider_error=' . $providerError : ''
+            );
             redirect('/' . $language . '/auth/social/test?auth_error=' . rawurlencode($reason));
         }
-        if (!$this->storefront_social_login->enabled($provider) || !$this->socialLoginReady()) show_404();
+        if (!$this->storefront_social_login->enabled($provider)) {
+            $this->logSocialDiagnostic($provider, 'callback', 'provider_not_configured_or_runtime_missing');
+            show_404();
+        }
+        if (!$this->socialLoginReady()) {
+            $this->logSocialDiagnostic($provider, 'callback', 'required_database_tables_missing');
+            show_404();
+        }
         $identity = $this->storefront_social_login->identity($code, $flow);
         if (!$identity) {
-            log_message('error', 'Social login callback rejected: provider=' . $provider . ' reason=identity_verification_failed');
+            $this->logSocialDiagnostic(
+                $provider,
+                'identity',
+                'identity_verification_failed',
+                $this->storefront_social_login->lastDiagnostic()
+            );
             show_error('Sign-in could not be verified. Please try again.', 400);
         }
 
@@ -910,7 +948,10 @@ class Account extends FrontEndController
         ])->row();
         if ($linked) {
             $user = $this->clients_model->get_client($linked->client_id);
-            if (!$user) show_error('This account is unavailable.', 403);
+            if (!$user) {
+                $this->logSocialDiagnostic($provider, 'account_lookup', 'linked_account_unavailable');
+                show_error('This account is unavailable.', 403);
+            }
             $this->completeSocialLogin($user, $language);
             return;
         }
@@ -934,13 +975,25 @@ class Account extends FrontEndController
     public function social_phone()
     {
         $pending = $_SESSION['social_pending'] ?? null;
-        if (!$pending || $pending['expires_at'] <= time()) redirect('/' . $this->lclang . '#login');
+        if (!$pending) {
+            $this->logSocialDiagnostic('unknown', 'phone_step', 'pending_identity_missing');
+            redirect('/' . $this->lclang . '#login');
+        }
+        $provider = $pending['identity']['provider'] ?? 'unknown';
+        if (($pending['expires_at'] ?? 0) <= time()) {
+            $this->logSocialDiagnostic($provider, 'phone_step', 'pending_identity_expired');
+            unset($_SESSION['social_pending']);
+            redirect('/' . $this->lclang . '#login');
+        }
         if (empty($pending['sms_verified'])) unset($pending['verified_phone']);
         $this->output->set_header('Cache-Control: no-store, private');
         $this->output->set_header('X-Robots-Tag: noindex');
         $error = false;
         if ($this->input->method() === 'post') {
-            if (!hash_equals($pending['token'], (string) $this->input->post('token'))) show_error('Invalid request.', 400);
+            if (!hash_equals($pending['token'], (string) $this->input->post('token'))) {
+                $this->logSocialDiagnostic($provider, 'phone_step', 'request_token_invalid');
+                show_error('Invalid request.', 400);
+            }
             if ($this->input->post('action') === 'send') {
                 $error = $this->sendSocialPhoneCode($pending);
             } elseif ($this->input->post('action') === 'verify') {
@@ -962,15 +1015,32 @@ class Account extends FrontEndController
     private function sendSocialPhoneCode(array &$pending)
     {
         if (!empty($pending['verified_phone'])) return true;
+        $provider = $pending['identity']['provider'] ?? 'unknown';
         $phone = $pending['provider_phone'] ?? preg_replace('/\s+/', '', (string) $this->input->post('phone'));
-        if (!preg_match('/^(?:\+373)?([0-9]{8})$/D', $phone, $matches)) return true;
-        if (time() - ($_SESSION['sms_login_sent_at'] ?? 0) < 60
-            || !$this->consumeSmsLoginQuota('ip:' . $this->input->ip_address(), 12, 3600)
-            || !$this->consumeSmsLoginQuota('phone:' . $matches[1], 4, 3600)) return true;
+        if (!preg_match('/^(?:\+373)?([0-9]{8})$/D', $phone, $matches)) {
+            $this->logSocialDiagnostic($provider, 'phone_sms', 'phone_format_invalid');
+            return true;
+        }
+        $cooldown = 60 - (time() - ($_SESSION['sms_login_sent_at'] ?? 0));
+        if ($cooldown > 0) {
+            $this->logSocialDiagnostic($provider, 'phone_sms', 'session_cooldown_active', 'retry_after_seconds=' . $cooldown);
+            return true;
+        }
+        if (!$this->consumeSmsLoginQuota('ip:' . $this->input->ip_address(), 12, 3600)) {
+            $this->logSocialDiagnostic($provider, 'phone_sms', 'ip_hourly_limit_reached_or_quota_storage_failed');
+            return true;
+        }
+        if (!$this->consumeSmsLoginQuota('phone:' . $matches[1], 4, 3600)) {
+            $this->logSocialDiagnostic($provider, 'phone_sms', 'phone_hourly_limit_reached_or_quota_storage_failed');
+            return true;
+        }
         $_SESSION['sms_login_sent_at'] = time();
         unset($pending['challenge']);
         $code = (string) random_int(100000, 999999);
-        if (!$this->sendSMS($matches[1], $code)) return true;
+        if (!$this->sendSMS($matches[1], $code, $provider)) {
+            $this->logSocialDiagnostic($provider, 'phone_sms', 'sms_provider_delivery_failed');
+            return true;
+        }
         $pending['challenge'] = [
             'phone' => '+373' . $matches[1],
             'hash' => password_hash($code, PASSWORD_DEFAULT),
@@ -982,14 +1052,34 @@ class Account extends FrontEndController
 
     private function verifySocialPhoneCode(array &$pending)
     {
+        $provider = $pending['identity']['provider'] ?? 'unknown';
         $challenge = $pending['challenge'] ?? null;
-        if (!$challenge || $challenge['expires_at'] <= time() || $challenge['attempts'] >= 5) {
+        if (!$challenge) {
+            $this->logSocialDiagnostic($provider, 'phone_verify', 'challenge_missing');
+            unset($pending['challenge']);
+            return true;
+        }
+        if ($challenge['expires_at'] <= time()) {
+            $this->logSocialDiagnostic($provider, 'phone_verify', 'challenge_expired');
+            unset($pending['challenge']);
+            return true;
+        }
+        if ($challenge['attempts'] >= 5) {
+            $this->logSocialDiagnostic($provider, 'phone_verify', 'attempt_limit_reached');
             unset($pending['challenge']);
             return true;
         }
         $pending['challenge']['attempts']++;
         $code = (string) $this->input->post('code');
-        if (!preg_match('/^[0-9]{6}$/D', $code) || !password_verify($code, $challenge['hash'])) return true;
+        if (!preg_match('/^[0-9]{6}$/D', $code) || !password_verify($code, $challenge['hash'])) {
+            $this->logSocialDiagnostic(
+                $provider,
+                'phone_verify',
+                'code_invalid',
+                'attempt=' . (int) $pending['challenge']['attempts']
+            );
+            return true;
+        }
         $pending['verified_phone'] = $challenge['phone'];
         $pending['sms_verified'] = true;
         unset($pending['challenge']);
@@ -1008,12 +1098,13 @@ class Account extends FrontEndController
 
     private function linkSocialIdentity(array &$pending)
     {
-        $fail = static function ($reason) {
-            log_message('error', 'Social account linking failed: ' . $reason);
+        $identity = $pending['identity'] ?? [];
+        $provider = $identity['provider'] ?? 'unknown';
+        $fail = function ($reason) use ($provider) {
+            $this->logSocialDiagnostic($provider, 'account_link', $reason);
             return true;
         };
         if (empty($pending['sms_verified'])) return $fail('sms_not_verified');
-        $identity = $pending['identity'];
         $phone = $pending['verified_phone'];
         $accounts = $this->socialPhoneAccounts($phone);
         if (count($accounts) > 1) return $fail('multiple_accounts_for_phone');
@@ -1124,7 +1215,7 @@ class Account extends FrontEndController
             return $this->smsLoginResponse(['error' => $this->lclang === 'ro' ? 'Autentificarea prin SMS nu este disponibilă momentan.' : 'Вход по SMS пока недоступен.']);
         }
         $now = time();
-        if (($now - ($_SESSION['sms_login_sent_at'] ?? 0)) < 60
+        if (($now - ($_SESSION['sms_login_sent_at'] ?? 0)) < 45
             || !$this->consumeSmsLoginQuota('ip:' . $this->input->ip_address(), 12, 3600)
             || !$this->consumeSmsLoginQuota('phone:' . $number, 4, 3600)) {
             return $this->smsLoginResponse(['error' => $this->lclang === 'ro' ? 'Încercați din nou mai târziu.' : 'Попробуйте запросить код позже.']);
@@ -1324,6 +1415,7 @@ class Account extends FrontEndController
                                     $response['code_auth'] = 1;
                                     $response['number'] = $number;
                                     $_SESSION['pending_welcome_registration_id'] = (int) $clientId;
+                                    $_SESSION['registration_code_sent_at'] = time();
                                 } else {
                                     $this->db
                                         ->where('id', $clientId)
@@ -1352,6 +1444,63 @@ class Account extends FrontEndController
         } else {
             throw_on_404();
         }
+    }
+
+    public function registration_code_resend()
+    {
+        if ($this->input->method() !== 'post' || !$this->input->is_ajax_request()) {
+            show_404();
+        }
+
+        $clientId = (int) ($_SESSION['pending_welcome_registration_id'] ?? 0);
+        $now = time();
+        $error = $this->lclang === 'ro'
+            ? 'Nu am putut retrimite codul. Încercați din nou mai târziu.'
+            : 'Не удалось отправить код повторно. Попробуйте позже.';
+
+        if (!$clientId) {
+            return $this->smsLoginResponse(['error' => $error]);
+        }
+        if (($now - ($_SESSION['registration_code_sent_at'] ?? 0)) < 45) {
+            return $this->smsLoginResponse(['error' => $error]);
+        }
+        if (!$this->db->table_exists('sms_login_limits')
+            || !$this->consumeSmsLoginQuota('ip:' . $this->input->ip_address(), 12, 3600)) {
+            return $this->smsLoginResponse(['error' => $error]);
+        }
+
+        $client = $this->db
+            ->select('id, phone, code')
+            ->where('id', $clientId)
+            ->get('clients')
+            ->row();
+        if (!$client || (string) $client->code === '1') {
+            unset($_SESSION['pending_welcome_registration_id']);
+            return $this->smsLoginResponse(['error' => $error]);
+        }
+
+        $number = substr(preg_replace('/\D+/', '', (string) $client->phone), -8);
+        if (!preg_match('/^[0-9]{8}$/D', $number)
+            || !$this->consumeSmsLoginQuota('phone:' . $number, 4, 3600)) {
+            return $this->smsLoginResponse(['error' => $error]);
+        }
+
+        $code = (string) random_int(100000, 999999);
+        $updated = $this->db
+            ->where('id', $clientId)
+            ->update('clients', ['code' => $code]);
+        if ($updated === false) {
+            return $this->smsLoginResponse(['error' => $error]);
+        }
+        if (!$this->sendSMS($number, $code)) {
+            $this->db
+                ->where('id', $clientId)
+                ->update('clients', ['code' => $client->code]);
+            return $this->smsLoginResponse(['error' => $error]);
+        }
+
+        $_SESSION['registration_code_sent_at'] = $now;
+        return $this->smsLoginResponse(['success' => 1]);
     }
 
     public function login_form_code()
@@ -1689,18 +1838,46 @@ class Account extends FrontEndController
         }
     }
 
-    public function sendSMS($number, $code)
+    private function smsProviderSetting($name)
+    {
+        $value = getenv($name);
+        if (($value === false || trim((string) $value) === '') && isset($_SERVER[$name])) {
+            $value = $_SERVER[$name];
+        }
+        if ($value !== false && trim((string) $value) !== '') {
+            return trim((string) $value);
+        }
+
+        $configuredPath = getenv('VIZAJE_SMS_CONFIG') ?: '';
+        $documentRoot = rtrim(FCPATH, '/\\');
+        $candidates = $configuredPath !== ''
+            ? [$configuredPath]
+            : [dirname($documentRoot) . DIRECTORY_SEPARATOR . '.env', $documentRoot . DIRECTORY_SEPARATOR . '.env'];
+        foreach (array_unique($candidates) as $path) {
+            if (!is_readable($path)) continue;
+            $settings = parse_ini_file($path, false, INI_SCANNER_RAW);
+            if (is_array($settings) && isset($settings[$name]) && trim((string) $settings[$name]) !== '') {
+                return trim((string) $settings[$name]);
+            }
+        }
+        return false;
+    }
+
+    public function sendSMS($number, $code, $diagnosticProvider = '')
 {
 	$text = 'Vizaje-Nica. Cod de autorizare: ' . $code;
+	$diagnosticProvider = in_array($diagnosticProvider, ['google', 'telegram'], true)
+		? $diagnosticProvider : 'general';
+	$smsUsername = $this->smsProviderSetting('VIZAJE_SMS_USERNAME');
+	$smsPassword = $this->smsProviderSetting('VIZAJE_SMS_PASSWORD');
+	if ($smsUsername === false || $smsPassword === false) {
+		log_message('error', 'SMS sending failed: provider=' . $diagnosticProvider . ' reason=credentials_not_configured');
+		return false;
+	}
 
 	$query = http_build_query([
-		'username' => 'vizaje',
-
-		/*
-		 * Сюда вставляется старое значение,
-		 * которое раньше стояло в URL после password=
-		 */
-		'password' => 'z2ZLaKc8',
+		'username' => $smsUsername,
+		'password' => $smsPassword,
 
 		'from' => 'Vizaje-Nica',
 		'to' => '+373' . $number,
@@ -1733,7 +1910,6 @@ class Account extends FrontEndController
 
 	$response = curl_exec($curl);
 
-	$curlError = curl_error($curl);
 	$curlErrno = curl_errno($curl);
 
 	$httpCode = (int) curl_getinfo(
@@ -1742,6 +1918,7 @@ class Account extends FrontEndController
 	);
 
 	curl_close($curl);
+	$responseBytes = is_string($response) ? strlen($response) : 0;
 
 	if (
 		$response === false
@@ -1751,14 +1928,14 @@ class Account extends FrontEndController
 	) {
 		log_message(
 			'error',
-			'SMS sending failed. Number: +373'
-			. $number
-			. '; HTTP: '
+			'SMS sending failed: provider='
+			. $diagnosticProvider
+			. ' http_status='
 			. $httpCode
-			. '; cURL errno: '
+			. ' curl_errno='
 			. $curlErrno
-			. '; cURL error: '
-			. $curlError
+			. ' response_bytes='
+			. $responseBytes
 		);
 
 		return false;
@@ -1766,10 +1943,12 @@ class Account extends FrontEndController
 
 	log_message(
 		'debug',
-		'SMS API response for +373'
-		. $number
-		. ': '
-		. substr((string) $response, 0, 500)
+		'SMS delivery accepted: provider='
+		. $diagnosticProvider
+		. ' http_status='
+		. $httpCode
+		. ' response_bytes='
+		. $responseBytes
 	);
 
 	return true;

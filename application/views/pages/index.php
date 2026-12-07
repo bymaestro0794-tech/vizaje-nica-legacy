@@ -1019,7 +1019,7 @@ if (!empty($is_legal_document_page)) {
         src="<?= asset_url('app/js/components/site-feedback.js') ?>"
         defer
     ></script> -->
-    <script src="/app/js/components/auth-drawer.js?v=20261201-account-entry" defer></script>
+    <script src="<?= asset_url('app/js/components/auth-drawer.js') ?>" defer></script>
     <script src="<?= asset_url('app/js/components/modal-shell.js') ?>" defer></script>
     <script src="<?= asset_url('app/js/components/site-dialog-manager.js?v=20261113-1') ?>" defer></script>
     <script src="<?= asset_url('app/js/components/welcome-offer.js') ?>" defer></script>

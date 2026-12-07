@@ -142,9 +142,13 @@ $authScreens = [
 	'login',
 	'sms-login',
 	'sms-login-code',
+	'social-phone',
+	'social-phone-code',
+	'social-phone-success',
 	'register',
 	'forgot',
 	'forgot-sent',
+	'password-success',
 	'sms-code',
 	'register-success',
 ];

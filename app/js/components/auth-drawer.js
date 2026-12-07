@@ -71,6 +71,7 @@
 	const SCREEN_ITEM_STAGGER = 0.035
 
 	const CODE_LENGTH = 6
+	const CODE_RESEND_SECONDS = 45
 
 	function initAuthDrawer() {
 		const drawer = document.querySelector(SELECTORS.drawer)
@@ -111,6 +112,7 @@
 
 		let authIntent = null
 		let authIntentUrl = null
+		let codeCountdownInterval = null
 
 		/* ==========================================================
 		   Helpers
@@ -373,11 +375,15 @@
 				if (!(input instanceof HTMLInputElement)) {
 					return
 				}
+				const demoError = input
+					.closest('[data-auth-screen="social-phone"]')
+					?.querySelector('[data-auth-demo-phone-error]')
 
 				input.addEventListener('input', () => {
 					const formatted = formatLocalPhoneInput(input.value)
 
 					input.value = formatted
+					if (demoError) demoError.textContent = ''
 				})
 
 				input.addEventListener('paste', event => {
@@ -413,7 +419,7 @@
 				return
 			}
 
-			button.disabled = false
+			button.disabled = button.dataset.authResendWaiting === 'true'
 			button.classList.remove('is-loading')
 			button.removeAttribute('aria-busy')
 
@@ -442,7 +448,7 @@
 			return data
 		}
 
-		const submitForm = async form => {
+		const submitRequest = async (url, body = new FormData()) => {
 			const controller = new AbortController()
 
 			const timeoutId = window.setTimeout(() => {
@@ -450,9 +456,9 @@
 			}, 20000)
 
 			try {
-				const response = await fetch(form.action, {
+				const response = await fetch(url, {
 					method: 'POST',
-					body: new FormData(form),
+					body,
 
 					headers: {
 						'X-Requested-With': 'XMLHttpRequest',
@@ -474,6 +480,10 @@
 			} finally {
 				window.clearTimeout(timeoutId)
 			}
+		}
+
+		const submitForm = form => {
+			return submitRequest(form.action, new FormData(form))
 		}
 
 		/* ==========================================================
@@ -997,6 +1007,41 @@
 			})
 		}
 
+		const startCodeResendTimer = screen => {
+			if (!screen) return
+
+			const timer = screen.querySelector(SELECTORS.codeTimer)
+			const resend = screen.querySelector(SELECTORS.codeResend)
+			if (!timer || !(resend instanceof HTMLButtonElement)) return
+			const timerValue = timer.querySelector('strong') || timer
+
+			if (codeCountdownInterval) window.clearInterval(codeCountdownInterval)
+
+			const expiresAt = Date.now() + CODE_RESEND_SECONDS * 1000
+			resend.disabled = true
+			resend.dataset.authResendWaiting = 'true'
+			timer.classList.remove('is-complete')
+
+			const renderCountdown = () => {
+				const remaining = Math.max(0, Math.ceil((expiresAt - Date.now()) / 1000))
+				const minutes = String(Math.floor(remaining / 60)).padStart(2, '0')
+				const seconds = String(remaining % 60).padStart(2, '0')
+				timerValue.textContent = `${minutes}:${seconds}`
+
+				if (remaining <= 0) {
+					window.clearInterval(codeCountdownInterval)
+					codeCountdownInterval = null
+					resend.disabled = false
+					delete resend.dataset.authResendWaiting
+					timer.classList.add('is-complete')
+					return
+				}
+			}
+
+			renderCountdown()
+			codeCountdownInterval = window.setInterval(renderCountdown, 1000)
+		}
+
 		const setCodePhone = number => {
 			const normalized = normalizePhone(number)
 
@@ -1016,10 +1061,14 @@
 				const inputs = Array.from(
 					codeBlock.querySelectorAll(SELECTORS.codeInput)
 				)
+				const demoError = codeBlock
+					.closest('[data-auth-screen="social-phone-code"]')
+					?.querySelector('[data-auth-demo-code-error]')
 
 				inputs.forEach((input, index) => {
 					input.addEventListener('input', () => {
 						input.value = input.value.replace(/\D/g, '').slice(0, 1)
+						if (demoError) demoError.textContent = ''
 
 						syncCodeValue(codeBlock)
 
@@ -1164,8 +1213,11 @@
 					setCodePhone(response.number)
 
 					clearCode()
-
-					showScreen(form.hasAttribute('data-auth-sms-request') ? 'sms-login-code' : SCREEN_NAMES.code)
+					const codeScreenName = form.hasAttribute('data-auth-sms-request')
+						? 'sms-login-code'
+						: SCREEN_NAMES.code
+					showScreen(codeScreenName)
+					startCodeResendTimer(getScreen(codeScreenName))
 
 					return
 				}
@@ -1183,6 +1235,7 @@
 				)
 			} finally {
 				setButtonLoading(button, false)
+				if (button?.dataset.authResendWaiting === 'true') button.disabled = true
 			}
 		}
 
@@ -1225,6 +1278,7 @@
 					clearCode()
 
 					showScreen(SCREEN_NAMES.code)
+					startCodeResendTimer(getScreen(SCREEN_NAMES.code))
 
 					return
 				}
@@ -1242,6 +1296,31 @@
 				)
 			} finally {
 				setButtonLoading(button, false)
+			}
+		}
+
+		const handleRegisterResend = async button => {
+			const screen = button.closest('[data-auth-screen="sms-code"]')
+			const form = screen?.querySelector('form')
+			const url = button.dataset.authRegisterResendUrl
+			if (!form || !url || button.disabled) return
+
+			clearMessages(form)
+			setButtonLoading(button, true)
+
+			try {
+				const response = await submitRequest(url)
+				if (response?.success) {
+					clearCode()
+					startCodeResendTimer(screen)
+				} else {
+					showMessage(form, 'error', response?.error || 'Не удалось отправить код повторно.')
+				}
+			} catch (error) {
+				showMessage(form, 'error', error.message || 'Ошибка соединения с сервером.')
+			} finally {
+				setButtonLoading(button, false)
+				if (button.dataset.authResendWaiting === 'true') button.disabled = true
 			}
 		}
 
@@ -1417,6 +1496,21 @@
 				event.preventDefault()
 
 				const screenName = screenButton.getAttribute('data-auth-open')
+				if (screenName === 'social-phone-code') {
+					const demoScreen = getScreen(screenName)
+					demoScreen?.querySelectorAll(SELECTORS.codeInput).forEach(input => {
+						input.value = ''
+					})
+					const demoError = demoScreen?.querySelector('[data-auth-demo-code-error]')
+					if (demoError) demoError.textContent = ''
+				}
+				if (screenName === 'social-phone' && !screenButton.hasAttribute('data-auth-back')) {
+					const phoneScreen = getScreen(screenName)
+					const phoneInput = phoneScreen?.querySelector(SELECTORS.phoneInput)
+					if (phoneInput instanceof HTMLInputElement) phoneInput.value = ''
+					const phoneError = phoneScreen?.querySelector('[data-auth-demo-phone-error]')
+					if (phoneError) phoneError.textContent = ''
+				}
 
 				const direction = screenButton.hasAttribute('data-auth-back') ? -1 : 1
 
@@ -1424,6 +1518,65 @@
 					direction
 				})
 
+				return
+			}
+
+			const demoPhoneSubmit = target.closest('[data-auth-demo-phone-submit]')
+			if (demoPhoneSubmit) {
+				event.preventDefault()
+
+				const phoneScreen = demoPhoneSubmit.closest('[data-auth-screen="social-phone"]')
+				const phoneInput = phoneScreen?.querySelector(SELECTORS.phoneInput)
+				const phoneError = phoneScreen?.querySelector('[data-auth-demo-phone-error]')
+				const phone = normalizePhone(phoneInput?.value)
+
+				if (phone.length !== 8) {
+					if (phoneError) phoneError.textContent = phoneScreen?.dataset.authDemoPhoneMessage || ''
+					phoneInput?.focus()
+					return
+				}
+
+				if (phoneError) phoneError.textContent = ''
+				const codeScreen = getScreen('social-phone-code')
+				const phonePreview = codeScreen?.querySelector('[data-auth-demo-phone-preview]')
+				if (phonePreview) phonePreview.textContent = formatPhone(phone)
+				codeScreen?.querySelectorAll(SELECTORS.codeInput).forEach(input => {
+					input.value = ''
+				})
+				const codeError = codeScreen?.querySelector('[data-auth-demo-code-error]')
+				if (codeError) codeError.textContent = ''
+				showScreen('social-phone-code')
+				startCodeResendTimer(codeScreen)
+				return
+			}
+
+			const demoCodeSubmit = target.closest('[data-auth-demo-code-submit]')
+			if (demoCodeSubmit) {
+				event.preventDefault()
+
+				const demoScreen = demoCodeSubmit.closest('[data-auth-screen="social-phone-code"]')
+				const inputs = Array.from(demoScreen?.querySelectorAll(SELECTORS.codeInput) || [])
+				const code = inputs.map(input => input.value).join('')
+				const error = demoScreen?.querySelector('[data-auth-demo-code-error]')
+
+				if (code.length !== CODE_LENGTH) {
+					if (error) {
+						error.textContent = demoScreen?.dataset.authDemoCodeMessageIncomplete || ''
+					}
+					inputs.find(input => !input.value)?.focus()
+					return
+				}
+
+				if (code !== '123456') {
+					if (error) {
+						error.textContent = demoScreen?.dataset.authDemoCodeMessageInvalid || ''
+					}
+					inputs[0]?.focus()
+					return
+				}
+
+				if (error) error.textContent = ''
+				showScreen('social-phone-success')
 				return
 			}
 
@@ -1445,10 +1598,22 @@
 				return
 			}
 
-			const resend = target.closest('[data-auth-sms-resend]')
+			const resend = target.closest(SELECTORS.codeResend)
 			if (resend) {
-				const requestForm = drawer.querySelector('[data-auth-sms-request]')
-				if (requestForm && !resend.disabled) handleLogin(requestForm, resend.form, resend)
+				event.preventDefault()
+				if (resend.disabled) return
+
+				if (resend.hasAttribute('data-auth-sms-resend')) {
+					const requestForm = drawer.querySelector('[data-auth-sms-request]')
+					if (requestForm) handleLogin(requestForm, resend.form, resend)
+				} else if (resend.hasAttribute('data-auth-register-resend')) {
+					handleRegisterResend(resend)
+				} else if (resend.hasAttribute('data-auth-demo-code-resend')) {
+					const screen = resend.closest('[data-auth-screen="social-phone-code"]')
+					const error = screen?.querySelector('[data-auth-demo-code-error]')
+					if (error) error.textContent = ''
+					startCodeResendTimer(screen)
+				}
 				return
 			}
 

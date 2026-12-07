@@ -161,10 +161,6 @@ defined('BASEPATH') or exit('No direct script access allowed');
 			>
 				<?= CONTINUE_NO_REGISTRATION ?>
 			</button>
-			<div class="auth-drawer__separator" aria-hidden="true">
-				<span><?= $isRomanian ? 'sau' : 'или' ?></span>
-			</div>
-
 			<button type="button" class="auth-drawer__text-link auth-drawer__sms-switch" data-auth-open="sms-login">
 				<?= $isRomanian ? 'Intră prin SMS' : 'Войти по SMS' ?>
 			</button>

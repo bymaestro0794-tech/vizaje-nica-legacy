@@ -98,7 +98,6 @@ $smsLogin = !empty($smsLogin);
 					required
 				>
 
-				<?php if (!$smsLogin) : ?>
 				<p class="auth-code__timer">
 					<?= $isRomanian
 						? 'Retrimite codul peste'
@@ -108,13 +107,15 @@ $smsLogin = !empty($smsLogin);
 						00:45
 					</strong>
 				</p>
-				<?php endif; ?>
 
 				<button
 					type="button"
 					class="auth-code__resend"
 					data-auth-code-resend
-					<?= $smsLogin ? 'data-auth-sms-resend' : 'disabled' ?>
+					<?= $smsLogin
+						? 'data-auth-sms-resend'
+						: 'data-auth-register-resend data-auth-register-resend-url="/' . htmlspecialchars($lclang, ENT_QUOTES, 'UTF-8') . '/registration_code_resend"' ?>
+					disabled
 				>
 					<?= $isRomanian
 						? 'Retrimite codul'

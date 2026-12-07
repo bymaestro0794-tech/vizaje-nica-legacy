@@ -219,6 +219,7 @@ $route[$langs.'/(zakazyi|comenzile-mele|password-recovery)'] = "frontend/account
 $route[$langs.'/(zakazyi|comenzile-mele|password-recovery)/(:any)'] = "frontend/account/order_item";
 
 $route[$langs.'/registration_form'] = "frontend/account/registration_form";
+$route[$langs.'/registration_code_resend'] = "frontend/account/registration_code_resend";
 $route[$langs.'/login_form'] = "frontend/account/login_form";
 $route[$langs.'/login_form_code'] = "frontend/account/login_form_code";
 $route[$langs.'/sms_login_request'] = "frontend/account/sms_login_request";
