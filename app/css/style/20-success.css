@@ -289,3 +289,29 @@ body.order-success-page .order-success-page__main {
 		transition: none;
 	}
 }
+
+.order-success__raffle {
+	display: grid;
+	grid-template-columns: auto minmax(0, 1fr) auto;
+	align-items: center;
+	gap: 10px 16px;
+	box-sizing: border-box;
+	width: min(100%, 560px);
+	margin: 16px auto 0;
+	padding: 16px 20px;
+	border: 1px solid #e8d4ac;
+	border-radius: 12px;
+	background: #fff8e9;
+	color: #302719;
+	text-align: left;
+}
+.order-success__raffle img { object-fit: contain; }
+.order-success__raffle-title { margin: 0; font-size: 15px; font-weight: 500; }
+.order-success__raffle-note { margin: 4px 0 0; color: #65502d; font-size: 12px; line-height: 1.4; }
+.order-success__raffle-number { white-space: nowrap; font-size: 14px; font-weight: 500; font-variant-numeric: tabular-nums; }
+
+@media (max-width: 480px) {
+	.order-success__raffle { grid-template-columns: auto minmax(0, 1fr); padding: 12px; }
+	.order-success__raffle img { width: 64px; height: auto; }
+	.order-success__raffle-number { grid-column: 2; }
+}

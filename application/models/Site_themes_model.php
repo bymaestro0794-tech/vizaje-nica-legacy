@@ -70,6 +70,7 @@ class Site_themes_model extends CI_Model
 	{
 		$settings = array(
 			'theme_key' => 'default',
+			'box_raffle_settings' => '',
 			'black_friday_starts_at' => '',
 			'black_friday_ends_at' => '',
 			'black_friday_text_ru' => '',
@@ -96,6 +97,101 @@ class Site_themes_model extends CI_Model
 		}
 
 		return $settings;
+	}
+
+	public function getBoxRaffleParticipants($day, $month, $page, $ticket = '')
+	{
+		$hasNumbers = $this->db->table_exists('box_raffle_ticket_numbers');
+		if (!$hasNumbers && strlen($ticket) === 6) {
+			return array();
+		}
+
+		$query = $this->db->select('orders.id, orders.order_id, orders.added, orders.box_raffle_ticket')
+			->where('orders.status', 'finished')
+			->where("orders.box_raffle_ticket REGEXP '^[A-F0-9]{24}$'", null, false);
+		if ($hasNumbers) {
+			$query->select('ticket_numbers.number AS display_number')
+				->join('box_raffle_ticket_numbers ticket_numbers', 'ticket_numbers.ticket = orders.box_raffle_ticket', 'left');
+		}
+		if ($ticket !== '') {
+			if (strlen($ticket) === 6) {
+				$query->where('ticket_numbers.number', (int) $ticket);
+			} else {
+				$query->where('orders.box_raffle_ticket', $ticket);
+			}
+		}
+		foreach (array('+1 day' => $day, '+1 month' => $month) as $period => $start) {
+			if ($start !== null) {
+				$query->where('orders.added >=', $start->format('Y-m-d'))
+					->where('orders.added <', $start->modify($period)->format('Y-m-d'));
+			}
+		}
+		$query->order_by('orders.added', 'DESC')->order_by('orders.id', 'DESC');
+		if ($page !== null) {
+			$query->limit(51, ($page - 1) * 50);
+		}
+		return $query->get('orders')->result();
+	}
+
+	public function getActiveBoxRaffle()
+	{
+		$settings = $this->getThemeSettings();
+		$raffle = json_decode($settings['box_raffle_settings'], true);
+		$now = (new DateTimeImmutable('now', new DateTimeZone('Europe/Chisinau')))->format('Y-m-d\TH:i');
+		if (empty($raffle['enabled']) || $now < $raffle['starts_at'] || $now >= $raffle['ends_at']) {
+			return array();
+		}
+		return $raffle;
+	}
+
+	public function getBoxRaffleEligibleTotal(array $rows)
+	{
+		$total = null;
+		foreach ($rows as $row) {
+			if (!empty($row['is_gift']) || (int) ($row['max_quantity'] ?? 0) <= 0) {
+				continue;
+			}
+			$total = ($total ?? 0) + (float) ($row['final_total'] ?? 0);
+		}
+		return $total;
+	}
+
+	public function getBoxRaffleDisplayNumber($ticket)
+	{
+		$table = 'box_raffle_ticket_numbers';
+		if (!$this->db->table_exists($table)) {
+			return '';
+		}
+
+		$row = $this->db->select('number')->get_where($table, array('ticket' => $ticket))->row();
+		if (!$row) {
+			$identifier = $this->db->protect_identifiers($table, true);
+			$this->db->query(
+				"INSERT INTO " . $identifier . " (ticket) VALUES (?) ON DUPLICATE KEY UPDATE ticket = VALUES(ticket)",
+				array($ticket)
+			);
+			$row = $this->db->select('number')->get_where($table, array('ticket' => $ticket))->row();
+		}
+
+		$number = (int) ($row->number ?? 0);
+		return $number > 0 && $number <= 999999 ? sprintf('%06d', $number) : '';
+	}
+
+	public function getBoxRaffleTicket(array $raffle, array $rows)
+	{
+		if (!$raffle || !$this->db->field_exists('box_raffle_ticket', 'orders')) {
+			return null;
+		}
+		$total = $this->getBoxRaffleEligibleTotal($rows);
+		if ($total === null || $total < (float) $raffle['min_total']) {
+			return null;
+		}
+		$campaign = $raffle['starts_at'] . '/' . $raffle['ends_at'];
+		if (($_SESSION['box_raffle_campaign'] ?? '') !== $campaign || empty($_SESSION['box_raffle_ticket'])) {
+			$_SESSION['box_raffle_campaign'] = $campaign;
+			$_SESSION['box_raffle_ticket'] = strtoupper(bin2hex(random_bytes(12)));
+		}
+		return $_SESSION['box_raffle_ticket'];
 	}
 
 	public function getActiveThemeKey(array $settings = null)

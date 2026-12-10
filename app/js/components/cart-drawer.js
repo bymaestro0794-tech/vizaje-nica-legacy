@@ -15,6 +15,10 @@
 	let isLoading = false
 	let lastFocusedElement = null
 	let viewCartSentForOpen = false
+	let raffleRulesOpener = null
+	let raffleRulesParent = null
+	let raffleRulesTimeline = null
+	let raffleRulesClosing = false
 
 	let checkoutObserver = null
 	let activeActionRow = null
@@ -47,6 +51,31 @@
 				? days + 'z ' + hours + 'h ' + minutes + 'm ' + rest + 's'
 				: days + 'д ' + hours + 'ч ' + minutes + 'м ' + rest + 'с'
 		})
+	}
+
+	function syncStickyCount(totalItems) {
+		const sticky = drawer.querySelector('[data-cart-drawer-sticky]')
+		if (!sticky) return
+
+		const count = Math.max(0, Number.parseInt(totalItems, 10) || 0)
+		const suffix = getLanguage() === 'ro' ? 'buc.' : 'шт.'
+		const countText = count + ' ' + suffix
+		const itemCount = sticky.querySelector('[data-cart-sticky-items]')
+		const checkoutCount = sticky.querySelector('[data-cart-sticky-checkout-count]')
+
+		if (itemCount) itemCount.textContent = countText
+		if (checkoutCount) checkoutCount.textContent = countText
+	}
+
+	function setStickyDiscountState(discountAmount) {
+		const sticky = drawer.querySelector('[data-cart-drawer-sticky]')
+		if (!sticky) return
+
+		const hasDiscount = Number(discountAmount) > 0
+		const discountWrap = sticky.querySelector('[data-cart-sticky-discount-wrap]')
+		const itemsWrap = sticky.querySelector('[data-cart-sticky-items-wrap]')
+		if (discountWrap) discountWrap.hidden = !hasDiscount
+		if (itemsWrap) itemsWrap.hidden = hasDiscount
 	}
 
 	updateWelcomeCountdowns()
@@ -93,6 +122,8 @@
 		if (stickyTotal && total) {
 			stickyTotal.textContent = total.textContent.trim()
 		}
+		const summaryCount = drawer.querySelector('[data-cart-summary-count]')
+		if (summaryCount) syncStickyCount(summaryCount.textContent)
 
 		/*
 		|--------------------------------------------------------------------------
@@ -118,7 +149,7 @@
 			const discountTotal = productDiscountValue + promoDiscountValue
 
 			if (discountTotal > 0) {
-				stickyDiscount.textContent = '−' + formatMoney(discountTotal)
+				stickyDiscount.textContent = '− ' + formatMoney(discountTotal)
 
 				stickyDiscountWrap.hidden = false
 			} else {
@@ -126,6 +157,8 @@
 
 				stickyDiscountWrap.hidden = true
 			}
+
+			setStickyDiscountState(discountTotal)
 		}
 
 		/*
@@ -269,6 +302,7 @@
 						return
 					}
 
+					closeRaffleRules(false, true)
 					body.innerHTML = response.html || ''
 					updateWelcomeCountdowns()
 
@@ -325,12 +359,9 @@
 
 	function updateSummaryCount(totalItems) {
 		const summaryCount = drawer.querySelector('[data-cart-summary-count]')
-
-		if (!summaryCount) {
-			return
-		}
-
-		summaryCount.textContent = Math.max(0, Number(totalItems) || 0)
+		const count = Math.max(0, Number(totalItems) || 0)
+		if (summaryCount) summaryCount.textContent = count
+		syncStickyCount(count)
 	}
 
 	function openActionSheet(row) {
@@ -354,6 +385,11 @@
 			value.textContent = quantityElement.textContent.trim()
 		}
 
+		const quantity = Number(quantityElement.textContent)
+		const maxQuantity = Number(quantityElement.dataset.max)
+		sheet.querySelector('[data-cart-sheet-minus]').disabled = quantity <= 1
+		sheet.querySelector('[data-cart-sheet-plus]').disabled = quantity >= maxQuantity
+
 		sheet.classList.add('is-open')
 		sheet.setAttribute('aria-hidden', 'false')
 
@@ -374,6 +410,224 @@
 		}
 	}
 
+	let sheetDrag = null
+	let ticketDrag = null
+
+	function setTicketAngle(stage, angle) {
+		const next = Math.max(-180, Math.min(180, angle))
+		stage.dataset.angle = String(next)
+		stage.setAttribute('aria-valuenow', String(Math.round(next)))
+		stage.setAttribute('aria-valuetext', Math.abs(next) > 90 ? stage.dataset.backLabel : stage.dataset.frontLabel)
+		const showBack = Math.abs(next) > 90
+		const front = stage.querySelector('.cart-drawer-ticket-preview__face--front')
+		const back = stage.querySelector('.cart-drawer-ticket-preview__face--back')
+		if (front) front.setAttribute('aria-hidden', showBack ? 'true' : 'false')
+		if (back) back.setAttribute('aria-hidden', showBack ? 'false' : 'true')
+		stage.querySelector('[data-cart-ticket-rotator]').style.transform = 'rotateY(' + next + 'deg)'
+	}
+
+	function finishTicketDrag(event) {
+		if (!ticketDrag || ticketDrag.id !== event.pointerId) return
+		const stage = ticketDrag.stage
+		if (stage.hasPointerCapture(event.pointerId)) stage.releasePointerCapture(event.pointerId)
+		stage.classList.remove('is-dragging')
+		const angle = Number(stage.dataset.angle) || 0
+		setTicketAngle(stage, angle >= 90 ? 180 : angle <= -90 ? -180 : 0)
+		ticketDrag = null
+	}
+
+	function closeTicketPreview(preview) {
+		if (!preview || !preview.open || preview.classList.contains('is-closing')) return
+		preview.classList.add('is-closing')
+		preview.classList.remove('is-visible')
+		if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+			preview.close()
+			return
+		}
+
+		const arrival = preview.querySelector('.cart-drawer-ticket-preview__arrival')
+		let finished = false
+		const finish = function () {
+			if (finished) return
+			finished = true
+			clearTimeout(fallback)
+			arrival.removeEventListener('transitionend', onTransitionEnd)
+			if (preview.open) preview.close()
+		}
+		const onTransitionEnd = function (event) {
+			if (event.target === arrival && event.propertyName === 'transform') finish()
+		}
+		const fallback = setTimeout(finish, 450)
+		arrival.addEventListener('transitionend', onTransitionEnd)
+	}
+
+	drawer.addEventListener('click', function (event) {
+		const button = event.target.closest('[data-cart-ticket-preview]')
+		if (!button) return
+		const preview = button.closest('.cart-drawer-raffle-ticket').querySelector('dialog')
+		if (preview && !preview.open) {
+			const host = preview.parentElement
+			const stage = preview.querySelector('[data-cart-ticket-stage]')
+			setTicketAngle(stage, 0)
+			const onCancel = function (cancelEvent) {
+				cancelEvent.preventDefault()
+				closeTicketPreview(preview)
+			}
+			preview.addEventListener('cancel', onCancel)
+			preview.addEventListener('close', function () {
+				preview.removeEventListener('cancel', onCancel)
+				preview.classList.remove('is-visible', 'is-closing')
+				if (host.isConnected) host.append(preview)
+				else preview.remove()
+			}, { once: true })
+			document.body.append(preview)
+			preview.showModal()
+
+			stage.focus({ preventScroll: true })
+			void preview.offsetWidth
+			preview.classList.add('is-visible')
+		}
+	})
+
+	document.addEventListener('click', function (event) {
+		const closeButton = event.target.closest('[data-cart-ticket-close]')
+		if (closeButton) closeTicketPreview(closeButton.closest('dialog'))
+	})
+
+	document.addEventListener('pointerdown', function (event) {
+		if (event.target.closest('[data-cart-ticket-reveal-link]')) return
+		const stage = event.target.closest('[data-cart-ticket-stage]')
+		if (!stage || !event.isPrimary || event.button !== 0) return
+		ticketDrag = { stage, id: event.pointerId, startX: event.clientX, startAngle: Number(stage.dataset.angle) || 0 }
+		stage.classList.add('is-dragging')
+		stage.setPointerCapture(event.pointerId)
+	})
+
+	document.addEventListener('pointermove', function (event) {
+		if (!ticketDrag || ticketDrag.id !== event.pointerId) return
+		setTicketAngle(ticketDrag.stage, ticketDrag.startAngle + (event.clientX - ticketDrag.startX) * 0.7)
+	})
+
+	document.addEventListener('pointerup', finishTicketDrag)
+	document.addEventListener('pointercancel', finishTicketDrag)
+
+	document.addEventListener('keydown', function (event) {
+		const stage = event.target.closest('[data-cart-ticket-stage]')
+		if (!stage) return
+		const angle = Number(stage.dataset.angle) || 0
+		if (event.key === 'ArrowLeft') setTicketAngle(stage, angle === 180 ? 0 : -180)
+		else if (event.key === 'ArrowRight') setTicketAngle(stage, angle === -180 ? 0 : 180)
+		else if (event.key === 'Home') setTicketAngle(stage, 0)
+		else return
+		event.preventDefault()
+	})
+
+	function raffleCartView() {
+		return [panel.querySelector('.cart-drawer__header'), body]
+	}
+
+	function closeRaffleRules(restoreFocus, immediate) {
+		const rules = panel.querySelector('[data-cart-raffle-rules-panel]')
+		if (!rules || rules.hidden) return false
+		if (raffleRulesClosing && !immediate) return true
+
+		const cartView = raffleCartView()
+		const sticky = drawer.querySelector('[data-cart-drawer-sticky]')
+		const gsap = window.gsap
+		if (raffleRulesTimeline) {
+			raffleRulesTimeline.kill()
+			raffleRulesTimeline = null
+		}
+		if (gsap) gsap.killTweensOf([rules, ...cartView])
+
+		function finish() {
+			if (gsap) gsap.set([rules, ...cartView], { clearProps: 'opacity,transform' })
+			rules.hidden = true
+			if (raffleRulesParent && raffleRulesParent.isConnected) raffleRulesParent.append(rules)
+			raffleRulesParent = null
+			cartView.forEach(function (element) { element.inert = false })
+			if (sticky) sticky.inert = false
+			if (restoreFocus && raffleRulesOpener && raffleRulesOpener.isConnected) raffleRulesOpener.focus({ preventScroll: true })
+			raffleRulesOpener = null
+			raffleRulesTimeline = null
+			raffleRulesClosing = false
+		}
+
+		if (!gsap || prefersReducedMotion() || immediate) {
+			finish()
+			return true
+		}
+
+		raffleRulesClosing = true
+		raffleRulesTimeline = gsap.timeline({ onComplete: finish })
+			.to(rules, { opacity: 0, xPercent: 8, duration: 0.22, ease: 'power2.in' }, 0)
+			.to(cartView, { opacity: 1, xPercent: 0, duration: 0.38, ease: 'power3.out' }, 0.12)
+		return true
+	}
+
+	drawer.addEventListener('click', function (event) {
+		if (event.target.closest('[data-cart-raffle-rules-back]')) {
+			closeRaffleRules(true)
+			return
+		}
+		const opener = event.target.closest('[data-cart-raffle-rules]')
+		if (!opener) return
+		const rules = body.querySelector('[data-cart-raffle-rules-panel]')
+		if (!rules) return
+		event.preventDefault()
+		const cartView = raffleCartView()
+		raffleRulesOpener = opener
+		raffleRulesParent = rules.parentElement
+		panel.append(rules)
+		rules.hidden = false
+		rules.scrollTop = 0
+		cartView.forEach(function (element) { element.inert = true })
+		const sticky = drawer.querySelector('[data-cart-drawer-sticky]')
+		if (sticky) sticky.inert = true
+		const focusBack = function () {
+			raffleRulesTimeline = null
+			if (!rules.hidden) rules.querySelector('[data-cart-raffle-rules-back]').focus({ preventScroll: true })
+		}
+		if (!window.gsap || prefersReducedMotion()) {
+			focusBack()
+			return
+		}
+		window.gsap.set(rules, { opacity: 0, xPercent: 8 })
+		raffleRulesTimeline = window.gsap.timeline({ onComplete: focusBack })
+			.to(cartView, { opacity: 0, xPercent: -6, duration: 0.22, ease: 'power2.in' }, 0)
+			.to(rules, { opacity: 1, xPercent: 0, duration: 0.38, ease: 'power3.out' }, 0.12)
+	})
+
+	drawer.addEventListener('pointerdown', function (event) {
+		const panel = event.target.closest('.cart-drawer-action-sheet.is-open .cart-drawer-action-sheet__panel')
+		if (!panel || !event.isPrimary || event.button !== 0 || event.target.closest('button')) return
+
+		sheetDrag = { panel, id: event.pointerId, startY: event.clientY }
+		panel.setPointerCapture(event.pointerId)
+	})
+
+	drawer.addEventListener('pointermove', function (event) {
+		if (!sheetDrag || sheetDrag.id !== event.pointerId) return
+
+		const distance = Math.max(0, event.clientY - sheetDrag.startY)
+		sheetDrag.panel.style.translate = '0 ' + distance + 'px'
+	})
+
+	function finishSheetDrag(event) {
+		if (!sheetDrag || sheetDrag.id !== event.pointerId) return
+
+		const { panel, startY } = sheetDrag
+		sheetDrag = null
+		if (event.type === 'pointerup' && event.clientY - startY >= 60) {
+			closeActionSheet()
+		} else {
+			panel.style.translate = ''
+		}
+	}
+
+	drawer.addEventListener('pointerup', finishSheetDrag)
+	drawer.addEventListener('pointercancel', finishSheetDrag)
+
 	function closeActionSheet() {
 		const sheet = drawer.querySelector('[data-cart-action-sheet]')
 
@@ -382,6 +636,8 @@
 		}
 
 		function finish() {
+			const panel = sheet.querySelector('.cart-drawer-action-sheet__panel')
+			panel.style.translate = ''
 			sheet.classList.remove('is-open')
 			sheet.setAttribute('aria-hidden', 'true')
 
@@ -751,11 +1007,12 @@
 				stickyDiscountWrap.hidden = false
 
 				animateMoney(stickyDiscount, cartState.discount_total, {
-					prefix: '−'
+					prefix: '− '
 				})
 			} else {
 				stickyDiscountWrap.hidden = true
 			}
+			setStickyDiscountState(cartState.discount_total)
 		}
 
 		/*
@@ -1026,6 +1283,7 @@
 			return
 		}
 
+		closeRaffleRules(false, true)
 		body.innerHTML = `
 			<div class="cart-drawer__loading">
 				<div class="cart-drawer-skeleton">
@@ -1194,13 +1452,14 @@
 	}
 
 	function close() {
-		if (!isOpen) {
+		if (!isOpen || !drawer.classList.contains('is-open')) {
 			return
 		}
 
 		function finish() {
 			isOpen = false
 			viewCartSentForOpen = false
+			closeRaffleRules(false, true)
 
 			drawer.classList.remove('is-open')
 
@@ -1213,25 +1472,10 @@
 			}
 		}
 
-		if (window.gsap && panel) {
-			window.gsap.killTweensOf(panel)
-
-			const mobile = window.matchMedia('(max-width: 767px)').matches
-
-			window.gsap.to(panel, {
-				xPercent: mobile ? 0 : 100,
-
-				yPercent: mobile ? 100 : 0,
-
-				duration: 0.3,
-				ease: 'power2.inOut',
-				onComplete: finish
-			})
-
-			return
-		}
-
-		finish()
+		drawer.classList.remove('is-open')
+		const duration = panel ? parseFloat(getComputedStyle(panel).transitionDuration) : 0
+		if (duration > 0) window.setTimeout(finish, duration * 1000)
+		else finish()
 	}
 
 	/*
@@ -1279,6 +1523,7 @@
 				}
 
 				if (body) {
+					closeRaffleRules(false, true)
 					body.innerHTML = response.html || ''
 				}
 
@@ -1391,7 +1636,7 @@
 				// Changing a paid row can add or remove its dependent gift.
 				// Reload the drawer so both rows and all totals reflect the
 				// authoritative server-side promotion state.
-				if (Array.isArray(response.gift_promotions)) {
+				if (Array.isArray(response.gift_promotions) || drawer.querySelector('.cart-drawer-raffle-banner')) {
 					load({ skeleton: false })
 					return
 				}
@@ -1507,7 +1752,7 @@
 					// Deleting a qualifying product may remove its gift or
 					// expose a new gift selection. Re-render the drawer from
 					// the server instead of leaving a stale gift row visible.
-					if (Array.isArray(response.gift_promotions)) {
+					if (Array.isArray(response.gift_promotions) || drawer.querySelector('.cart-drawer-raffle-banner')) {
 						sendRemoveFromCart(analyticsItem)
 
 					if (
@@ -2060,7 +2305,8 @@
 
 	document.addEventListener('keydown', function (event) {
 		if (event.key === 'Escape' && isOpen) {
-			close()
+			if (document.querySelector('.cart-drawer-ticket-preview[open]')) return
+			if (!closeRaffleRules(true)) close()
 		}
 	})
 

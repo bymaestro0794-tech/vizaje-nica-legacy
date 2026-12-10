@@ -141,6 +141,10 @@ $route['product/quick-view'] =
 /* Frontend */
 $route['get-app'] = 'frontend/app_download/index';
 $route[$langs] = "pages/index";
+$route[$langs . '/ticket-reveal/reward'] = 'pages/ticket_reward/$1';
+$route[$langs . '/ticket-reveal/([A-Fa-f0-9]{24})-([a-f0-9]{64})'] = 'pages/ticket_reveal/$1/$2/$3';
+$route[$langs . '/ticket-reveal/([A-Fa-f0-9]{24})'] = 'pages/ticket_reveal/$1/$2';
+$route[$langs . '/ticket-reveal'] = 'pages/ticket_reveal/$1';
 $route[$langs . '/roulette/state'] = 'frontend/roulette/state';
 $route[$langs . '/roulette/spin'] = 'frontend/roulette/spin';
 // Local-only, unlinked UI playground; the controller additionally checks the host.
@@ -200,6 +204,7 @@ $route[$langs.'/products/filter_bests'] = "frontend/catalog/filter_bests";
 
 $route[$langs.'/(korzina|cos|cart)'] = "frontend/cart/index";
 $route[$langs.'/(oformlenie-zakaza|checkout|checkout)'] = "frontend/cart/checkout";
+$route[$langs.'/payment-resume'] = "frontend/cart/resume_payment";
 $route[$langs.'/delete_all'] = "frontend/cart/delete_all";
 $route[$langs.'/(order-success|uspeshnyiy-zakaz|order-success)'] = "frontend/cart/success";
 $route[$langs.'/(success|success|success)'] = "frontend/cart/success";
@@ -235,13 +240,6 @@ $route[$langs.'/reset_form'] = "frontend/account/reset_form";
 $route[$langs.'/sendSMS'] = "frontend/account/sendSMS";
 
 $route[$langs.'/password_reset'] = "frontend/account/reset_password";
-
-
-$route['ru/nishevaya-parfyumeriya'] =
-    'frontend/offers/niche_sale';
-
-$route['ro/parfumerie-de-nisa'] =
-    'frontend/offers/niche_sale';
 
 
 $route[$langs.'/products/variable'] = "frontend/catalog/variable";
@@ -282,10 +280,16 @@ $route['cp/change_select'] = "backend/dashboard/change_select";
 $route['cp/change_check'] = "backend/dashboard/change_check";
 
 // Seasonal storefront theme settings.
+$route['cp/matryoshka'] = "backend/matryoshka/index";
+$route['cp/matryoshka/'] = "backend/matryoshka/index";
+$route['cp/matryoshka/save'] = "backend/matryoshka/save";
+$route['cp/matryoshka/save/'] = "backend/matryoshka/save";
 $route['cp/site_themes'] = "backend/site_themes/index";
 $route['cp/site_themes/'] = "backend/site_themes/index";
 $route['cp/site_themes/save'] = "backend/site_themes/save";
 $route['cp/site_themes/save/'] = "backend/site_themes/save";
+$route['cp/raffle_settings'] = "backend/site_themes/raffle_settings";
+$route['cp/raffle_participants'] = "backend/site_themes/raffle_participants";
 $route['cp/site_support'] = "backend/site_support/index";
 $route['cp/site_support/'] = "backend/site_support/index";
 $route['cp/site_support/save'] = "backend/site_support/save";

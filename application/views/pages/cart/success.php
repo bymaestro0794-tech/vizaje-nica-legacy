@@ -68,6 +68,21 @@
                 </div>
             </section>
 
+            <?php if (!empty($order->box_raffle_ticket)) : ?>
+                <section class="order-success__raffle" aria-label="<?= $lclang === 'ro' ? 'Bilet la tombolă' : 'Билет на розыгрыш' ?>">
+                    <img src="/app/img/raffle/holiday-ticket-front.png" width="84" height="37" alt="">
+                    <div>
+                        <p class="order-success__raffle-title"><?= $lclang === 'ro' ? 'Bilet la tombolă' : 'Билет на розыгрыш' ?></p>
+                        <p class="order-success__raffle-note"><?= $lclang === 'ro'
+                            ? 'Participarea se confirmă după închiderea comenzii.'
+                            : 'Участие подтвердится после закрытия заказа.' ?></p>
+                    </div>
+                    <?php if (!empty($raffle_ticket_display_number)) : ?>
+                        <strong class="order-success__raffle-number">№ <?= html_escape($raffle_ticket_display_number) ?></strong>
+                    <?php endif; ?>
+                </section>
+            <?php endif; ?>
+
             <div class="order-success__actions">
                 <a href="<?= html_escape($primaryActionUrl) ?>" class="order-success__button">
                     <?= $isAuthenticated

@@ -168,11 +168,13 @@ if (
 					"
 				>
 					<span class="vn-checkout-summary__name">
+						<?php if ($discountSource !== 'matryoshka') : ?>
 						<span>
 							<?= $discountSource === 'roulette'
 								? ($isRomanian ? 'Reducere la ruletă' : 'Скидка рулетки')
 								: ($isRomanian ? 'Cod promoțional' : 'Промокод') ?>
 						</span>
+						<?php endif; ?>
 
 						<strong>
 							<?= htmlspecialchars(

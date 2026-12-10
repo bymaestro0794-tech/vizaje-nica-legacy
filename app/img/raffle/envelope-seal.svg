@@ -1,0 +1,16 @@
+<svg preserveAspectRatio="none" overflow="visible" style="display: block;" width="90" height="90" viewBox="0 0 90 90" fill="none" xmlns="http://www.w3.org/2000/svg">
+<g id="Seal / Champagne gold polar star" clip-path="url(#clip0_0_4)">
+<path id="Vector" d="M47.2 0L54.4 30.6L76.9 12.6L61.6 36L90.4 42.3L61.6 48.6L76.9 72L54.4 54.9L47.2 85.5L40 54.9L17.5 72L32.8 48.6L4 42.3L32.8 36L17.5 12.6L40 30.6L47.2 0Z" fill="url(#paint0_linear_0_4)"/>
+</g>
+<defs>
+<linearGradient id="paint0_linear_0_4" x1="4" y1="0" x2="89.4953" y2="86.3953" gradientUnits="userSpaceOnUse">
+<stop stop-color="#FFF1BE"/>
+<stop offset="0.45" stop-color="#D3A64D"/>
+<stop offset="0.72" stop-color="#F7DE93"/>
+<stop offset="1" stop-color="#AF822A"/>
+</linearGradient>
+<clipPath id="clip0_0_4">
+<rect width="90" height="90" fill="white"/>
+</clipPath>
+</defs>
+</svg>

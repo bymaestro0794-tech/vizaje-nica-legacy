@@ -55,6 +55,12 @@
 
 .vn-telegram-support--footer {
     margin-top: 18px;
+    color: #ffffff;
+}
+
+.vn-telegram-support--footer .vn-telegram-support__handle,
+.vn-telegram-support--footer .vn-telegram-support__arrow {
+    color: #bdbdbd;
 }
 
 .vn-telegram-support--contact {

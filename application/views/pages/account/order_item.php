@@ -128,6 +128,9 @@ $orderDateLabel = $orderDateTimestamp
 
                         <section class="account-order-detail__products">
                             <h2><?= $orderDetailRo ? 'Produse în comandă' : 'Товары в заказе' ?></h2>
+                            <?php if (!empty($order->box_raffle_ticket)) : ?>
+                                <p><?= $orderDetailRo ? 'Bilet la tombolă' : 'Билет на розыгрыш' ?> № <?= html_escape($order->box_raffle_ticket) ?> · 0 MDL</p>
+                            <?php endif; ?>
                             <div class="account-order-detail__product-list">
                                 <?php foreach (($order->products ?? array()) as $orderLine) :
                                     $lineQty = (int) ($orderLine->qty ?? 0);

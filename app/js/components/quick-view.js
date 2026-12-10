@@ -12,12 +12,40 @@
 	const loader = drawer.querySelector('[data-quick-view-loader]')
 
 	const panel = drawer.querySelector('.product-quick-view__panel')
+	const sheetHandle = drawer.querySelector('.fast-add-sheet-handle')
 
 	let controller = null
 	let previousActiveElement = null
 	let currentProductId = null
 	let currentGiftMode = null
 	let giftPromotionInterval = null
+	let sheetDrag = null
+	let skipHandleClick = false
+
+	sheetHandle.addEventListener('pointerdown', event => {
+		if (!event.isPrimary || event.button !== 0) return
+		skipHandleClick = false
+		sheetDrag = { id: event.pointerId, start: event.clientY, offset: 0 }
+		sheetHandle.setPointerCapture(event.pointerId)
+		panel.classList.add('is-sheet-dragging')
+	})
+	sheetHandle.addEventListener('pointermove', event => {
+		if (sheetDrag?.id !== event.pointerId) return
+		sheetDrag.offset = Math.max(0, event.clientY - sheetDrag.start)
+		panel.style.setProperty('--fast-add-drag', sheetDrag.offset + 'px')
+	})
+	function finishSheetDrag(event) {
+		if (sheetDrag?.id !== event.pointerId) return
+		const dismiss = event.type === 'pointerup' && sheetDrag.offset >= 60
+		skipHandleClick = sheetDrag.offset > 5
+		sheetDrag = null
+		panel.classList.remove('is-sheet-dragging')
+		panel.style.removeProperty('--fast-add-drag')
+		if (dismiss) close()
+	}
+	for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+		sheetHandle.addEventListener(type, finishSheetDrag)
+	}
 
 	/* ======================================================================
 	   GLOBAL EVENTS
@@ -42,13 +70,14 @@
 
 		if (closeButton && drawer.contains(closeButton)) {
 			event.preventDefault()
+			if (closeButton === sheetHandle && event.detail !== 0 && skipHandleClick) return
 
 			close()
 		}
 	})
 
 	document.addEventListener('keydown', function (event) {
-		if (event.key === 'Escape' && drawer.classList.contains('is-open')) {
+		if (event.key === 'Escape' && !event.defaultPrevented && drawer.classList.contains('is-open')) {
 			close()
 		}
 	})
@@ -90,6 +119,7 @@
 		}
 
 		controller = new AbortController()
+		const request = controller
 
 		/*
 		|--------------------------------------------------------------------------
@@ -97,7 +127,8 @@
 		|--------------------------------------------------------------------------
 		*/
 
-		drawer.classList.add('is-open')
+		drawer.classList.toggle('is-card-quick-view', Boolean(trigger))
+		drawer.classList.add('is-open', 'is-loading-product')
 
 		drawer.setAttribute('aria-hidden', 'false')
 
@@ -133,7 +164,7 @@
 
 				body: requestBody,
 
-				signal: controller.signal
+				signal: request.signal
 			})
 
 			const result = await response.json()
@@ -146,15 +177,18 @@
 			| Пользователь успел открыть
 			| уже другой продукт.
 			*/
-			if (currentProductId !== productId) {
+			if (controller !== request || currentProductId !== productId) {
 				return
 			}
 
 			body.innerHTML = result.html
-
-			initProduct(body.querySelector('[data-quick-view-product]'))
+			const product = body.querySelector('[data-quick-view-product]')
+			if (product && trigger && Number(product.dataset.fastAddVariants) > 0) {
+				product.classList.add('is-fast-add')
+			}
+			initProduct(product)
 		} catch (error) {
-			if (error.name === 'AbortError') {
+			if (error.name === 'AbortError' || controller !== request) {
 				return
 			}
 
@@ -167,8 +201,8 @@
 					: 'Не удалось загрузить товар.') +
 				'</div>'
 		} finally {
-			if (loader) {
-				loader.hidden = true
+			if (controller === request) {
+				drawer.classList.remove('is-loading-product')
 			}
 		}
 	}
@@ -195,7 +229,7 @@
 			giftPromotionInterval = null
 		}
 
-		drawer.classList.remove('is-open')
+		drawer.classList.remove('is-open', 'is-loading-product')
 
 		drawer.setAttribute('aria-hidden', 'true')
 
@@ -205,7 +239,7 @@
 			if (!drawer.classList.contains('is-open')) {
 				body.innerHTML = ''
 			}
-		}, 400)
+		}, window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 750)
 
 		previousActiveElement?.focus?.()
 	}
@@ -246,7 +280,7 @@
 		}
 
 		initGallery()
-		initColorSelect()
+		const setColorSearchOpen = initColorSelect()
 		initVariations()
 		initGiftPromotionProgress()
 		initAddToCart()
@@ -450,23 +484,105 @@
 				return
 			}
 
+			const isFastAdd = root.classList.contains('is-fast-add')
+			const search = dropdown.querySelector('[data-color-select-search]')
+			const back = dropdown.querySelector('[data-color-select-close]')
+			const options = [...dropdown.querySelectorAll('[data-quick-view-variation]')]
+			let shadeTransition
+			const swatches = options.map(option => ({
+				option,
+				background: getVariationSwatch(data.variations.find(item => Number(item.id) === Number(option.dataset.variationId)))
+			}))
+			if (isFastAdd && swatches.length <= 6 && swatches.every(item => item.background)) {
+				select.classList.add('has-fast-add-swatches')
+				const list = document.createElement('div')
+				list.className = 'fast-add-swatches'
+				swatches.forEach(({ option, background }) => {
+					const button = document.createElement('button')
+					button.type = 'button'
+					button.className = 'fast-add-swatch'
+					button.classList.toggle('is-selected', option.classList.contains('is-selected'))
+					button.dataset.quickViewVariation = ''
+					button.dataset.variationId = option.dataset.variationId
+					button.disabled = option.disabled
+					button.title = option.querySelector('.quick-view-color-select__option-label').textContent.trim()
+					button.setAttribute('aria-label', button.title)
+					button.style.setProperty('--fast-add-swatch', background)
+					list.appendChild(button)
+				})
+				const label = document.createElement('span')
+				label.className = 'fast-add-shade-value'
+				label.dataset.fastAddShadeValue = ''
+				label.textContent = select.querySelector('[data-quick-view-color-value]').textContent.trim()
+				select.prepend(label, list)
+			}
+
 			trigger.addEventListener('click', function () {
 				const isOpen = trigger.getAttribute('aria-expanded') === 'true'
 
 				setOpen(!isOpen)
 			})
 
-			document.addEventListener('pointerdown', function (event) {
+			drawer.addEventListener('pointerdown', function (event) {
 				if (!select.contains(event.target)) {
 					setOpen(false)
 				}
+			}, { signal: controller.signal })
+
+			search.addEventListener('input', () => {
+				const query = search.value.trim().toLocaleLowerCase()
+				options.forEach(option => {
+					option.hidden = !option.textContent.toLocaleLowerCase().includes(query)
+				})
+			})
+			back.addEventListener('click', () => setOpen(false, true))
+			root.addEventListener('keydown', event => {
+				if (event.key === 'Escape' && trigger.getAttribute('aria-expanded') === 'true' && isFastAdd) {
+					event.preventDefault()
+					setOpen(false, true)
+				}
 			})
 
-			function setOpen(isOpen) {
+			function setOpen(isOpen, restoreFocus = false) {
+				if ((trigger.getAttribute('aria-expanded') === 'true') === isOpen) return
 				trigger.setAttribute('aria-expanded', String(isOpen))
 
-				dropdown.hidden = !isOpen
+				if (isOpen) dropdown.hidden = false
+				const canAnimate = isFastAdd && dropdown.animate
+					&& !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+				const current = shadeTransition ? getComputedStyle(dropdown) : null
+				const from = current ? { transform: current.transform, opacity: current.opacity } : null
+				shadeTransition?.cancel()
+				shadeTransition = null
+				const clearSearch = () => {
+					search.value = ''
+					options.forEach(option => { option.hidden = false })
+				}
+				if (canAnimate) {
+					dropdown.inert = !isOpen
+					const offscreen = { transform: 'translateX(100%)', opacity: 0 }
+					const onscreen = { transform: 'translateX(0)', opacity: 1 }
+					const animation = dropdown.animate([
+						from || (isOpen ? offscreen : onscreen),
+						isOpen ? onscreen : offscreen
+					], { duration: 460, easing: 'cubic-bezier(.45, 0, .2, 1)', fill: 'both' })
+					shadeTransition = animation
+					animation.finished.then(() => {
+						if (shadeTransition !== animation) return
+						dropdown.hidden = !isOpen
+						if (!isOpen) clearSearch()
+						shadeTransition = null
+						animation.cancel()
+					}, () => {})
+				} else {
+					dropdown.hidden = !isOpen
+					dropdown.inert = false
+					if (!isOpen) clearSearch()
+				}
+				if (isOpen && isFastAdd) search.focus({ preventScroll: true })
+				if (!isOpen && restoreFocus) trigger.focus({ preventScroll: true })
 			}
+			return setOpen
 		}
 
 		/* ==================================================================
@@ -482,6 +598,7 @@
 				}
 
 				selectVariation(Number(option.dataset.variationId))
+				if (option.closest('[data-quick-view-color-dropdown]')) setColorSearchOpen?.(false, true)
 			})
 		}
 
@@ -533,6 +650,8 @@
 			if (value) {
 				value.textContent = formatVariationLabel(variation)
 			}
+			const inlineValue = root.querySelector('[data-fast-add-shade-value]')
+			if (inlineValue) inlineValue.textContent = formatVariationLabel(variation)
 
 			/*
 			|--------------------------------------------------------------------------
@@ -562,15 +681,6 @@
 			|--------------------------------------------------------------------------
 			*/
 
-			const trigger = root.querySelector('[data-quick-view-color-trigger]')
-
-			const dropdown = root.querySelector('[data-quick-view-color-dropdown]')
-
-			if (trigger && dropdown) {
-				trigger.setAttribute('aria-expanded', 'false')
-
-				dropdown.hidden = true
-			}
 		}
 		function getVariationSwatch(variation) {
 			if (!variation || !Array.isArray(variation.colors)) {
@@ -639,6 +749,11 @@
 			if (sku) {
 				sku.textContent = variation.sku || ''
 			}
+			root.querySelector('[data-fast-add-sku]').textContent = variation.sku || ''
+			root.querySelector('[data-fast-add-barcode]').textContent = variation.barcode || ''
+			root.querySelector('[data-fast-add-barcode-row]').hidden = !variation.barcode
+			root.querySelector('[data-fast-add-option]').textContent = variation.color || variation.volume || ''
+			root.querySelector('[data-fast-add-option-row]').hidden = !(variation.color || variation.volume)
 
 			updateBonus(bonus, basePrice, discountPrice)
 		}

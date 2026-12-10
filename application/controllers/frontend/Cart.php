@@ -126,6 +126,9 @@ class Cart extends FrontEndController
         if (empty($order)) {
             redirect('/' . $this->lclang);
         }
+        if ((int) ($_SESSION['confirmed_online_order_id'] ?? 0) === (int) $order->id) {
+            unset($_SESSION['confirmed_online_order_id']);
+        }
         $_GET['order'] = ilabCrypt($order->id);
 
         $this->data['order'] = $order;
@@ -155,6 +158,14 @@ class Cart extends FrontEndController
                 && (int) $order->pay_success === 1
             );
 
+        if ($isOnlinePayment && !$isPurchaseConfirmed) {
+            $_SESSION['checkout_error'] = $this->lclang === 'ro'
+                ? 'Plata încă nu a fost confirmată. Puteți continua plata aceleiași comenzi.'
+                : 'Оплата ещё не подтверждена. Вы можете продолжить оплату того же заказа.';
+            redirect('/' . $this->lclang . '/' . $this->data['menu']['all'][19]->uri);
+            return;
+        }
+
         if ($isOnlinePayment && $isPurchaseConfirmed
             && (int) ($_SESSION['pending_online_order_id'] ?? 0) === (int) $order->id
         ) {
@@ -163,6 +174,7 @@ class Cart extends FrontEndController
             unset($_SESSION['cart_promo']);
             unset($_SESSION['cart_discount_choice']);
             unset($_SESSION['pending_online_order_id']);
+            unset($_SESSION['pending_online_payment']);
             $this->cart->destroy();
         }
 
@@ -416,6 +428,11 @@ class Cart extends FrontEndController
         $this->loadOGImgData($page);
         $this->_init_seo_data($page);
 
+        if (!empty($order->box_raffle_ticket)) {
+            $this->load->model('site_themes_model');
+            $this->data['raffle_ticket_display_number'] =
+                $this->site_themes_model->getBoxRaffleDisplayNumber($order->box_raffle_ticket);
+        }
         $this->data['inner_view'] = 'pages/cart/success';
         $this->data['page'] = $page;
         $this->data['home_page'] = 1;
@@ -460,15 +477,15 @@ class Cart extends FrontEndController
                     redirect('/' . $this->lclang . '/success?order=' . rawurlencode(ilabCrypt($failedOrder->id)));
                 }
                 if (is_numeric($status)) {
-                    // LinkCancel is used for an explicit return from this payment attempt.
-                    unset($_SESSION['pending_online_order_id']);
+                    // Keep this order and its Paynet invoice so a browser return
+                    // cannot create a second order for an unresolved payment.
                     $_SESSION['checkout_error'] = $this->lclang === 'ro'
-                        ? 'Plata nu a fost finalizată. Încercați din nou sau alegeți o altă metodă de plată.'
-                        : 'Оплата не завершена. Попробуйте ещё раз или выберите другой способ оплаты.';
+                        ? 'Plata nu a fost finalizată. Continuați plata aceleiași comenzi.'
+                        : 'Оплата не завершена. Продолжите оплату того же заказа.';
                 } else {
                     $_SESSION['checkout_error'] = $this->lclang === 'ro'
-                        ? 'Nu am putut verifica plata anterioară. Reveniți din Paynet pentru a încerca din nou.'
-                        : 'Не удалось проверить предыдущий платёж. Вернитесь из Paynet ещё раз, чтобы повторить попытку.';
+                        ? 'Nu am putut verifica plata anterioară. Încercați mai târziu sau contactați echipa.'
+                        : 'Не удалось проверить предыдущий платёж. Попробуйте позже или свяжитесь с командой.';
                 }
                 redirect('/' . $this->lclang . '/' . $this->data['menu']['all'][19]->uri);
             }
@@ -493,6 +510,102 @@ class Cart extends FrontEndController
             'ru' => '' . $page->uriRU
         );
         $this->_render();
+    }
+
+    public function resume_payment()
+    {
+        $checkoutUrl = '/' . $this->lclang . '/' . $this->data['menu']['all'][19]->uri;
+        $confirmedOrderId = (int) ($_SESSION['confirmed_online_order_id'] ?? 0);
+        if ($confirmedOrderId > 0) {
+            redirect('/' . $this->lclang . '/success?order=' . rawurlencode(ilabCrypt($confirmedOrderId)));
+            return;
+        }
+        $pendingOrderId = (int) ($_SESSION['pending_online_order_id'] ?? 0);
+        $paymentForm = $_SESSION['pending_online_payment'] ?? null;
+        if ($pendingOrderId <= 0) {
+            redirect($checkoutUrl);
+            return;
+        }
+
+        $order = $this->db->select('id, ExternalID, payment, pay_success, added')
+            ->where('id', $pendingOrderId)->get('orders')->row();
+        if (!$order || (int) $order->payment !== 2
+            || (is_array($paymentForm) && (
+                (int) ($paymentForm['order_id'] ?? 0) !== $pendingOrderId
+                || (string) ($paymentForm['external_id'] ?? '') !== (string) $order->ExternalID
+            ))
+        ) {
+            unset($_SESSION['pending_online_payment']);
+            $_SESSION['checkout_error'] = $this->lclang === 'ro'
+                ? 'Nu am putut relua plata. Contactați echipa pentru verificarea comenzii.'
+                : 'Не удалось продолжить оплату. Свяжитесь с командой для проверки заказа.';
+            redirect($checkoutUrl);
+            return;
+        }
+        if ((int) $order->pay_success === 1) {
+            redirect('/' . $this->lclang . '/success?order=' . rawurlencode(ilabCrypt($order->id)));
+            return;
+        }
+
+        require_once APPPATH . 'libraries/paynet/paynet/PaynetAPI.php';
+        require_once APPPATH . 'libraries/paynet/paynet/PaynetConfig.php';
+        $status = null;
+        try {
+            $api = new PaynetEcomAPI(MERCHANT_CODE, MERCHANT_SEC_KEY, MERCHANT_USER, MERCHANT_USER_PASS);
+            $payment = $api->PaymentGet((string) $order->ExternalID);
+            if ($payment->IsOk()) {
+                $status = $payment->Data['status'] ?? $payment->Data[0]['Status'] ?? null;
+            }
+        } catch (Throwable $error) {
+            log_message('error', 'Unable to check Paynet payment before resuming order ' . $pendingOrderId);
+        }
+
+        if (is_numeric($status) && (int) $status === 4) {
+            $_SESSION['checkout_error'] = $this->lclang === 'ro'
+                ? 'Paynet a confirmat plata. Așteptăm actualizarea comenzii; nu plătiți din nou.'
+                : 'Paynet подтвердил оплату. Ожидаем обновления заказа; не оплачивайте повторно.';
+            redirect($checkoutUrl);
+            return;
+        }
+        if (!is_numeric($status)) {
+            $_SESSION['checkout_error'] = $this->lclang === 'ro'
+                ? 'Nu putem verifica momentan plata anterioară. Încercați mai târziu sau contactați echipa.'
+                : 'Сейчас не удалось проверить предыдущую оплату. Попробуйте позже или свяжитесь с командой.';
+            redirect($checkoutUrl);
+            return;
+        }
+        // An order created before this feature has no stored form. Release it
+        // only after Paynet's original four-hour form has expired.
+        $expiresAt = is_array($paymentForm)
+            ? (int) ($paymentForm['expires_at'] ?? 0)
+            : strtotime((string) $order->added) + PaynetEcomAPI::EXPIRY_DATE_HOURS * 3600;
+        if ($expiresAt > time() && !is_array($paymentForm)) {
+            $_SESSION['checkout_error'] = $this->lclang === 'ro'
+                ? 'Plata anterioară încă este activă. Contactați echipa pentru această comandă.'
+                : 'Предыдущий платёж ещё активен. Свяжитесь с командой по этому заказу.';
+            redirect($checkoutUrl);
+            return;
+        }
+        if ($expiresAt <= time()) {
+            unset($_SESSION['pending_online_payment'], $_SESSION['pending_online_order_id']);
+            $_SESSION['checkout_error'] = $this->lclang === 'ro'
+                ? 'Termenul plății anterioare a expirat. Trimiteți comanda din nou pentru a plăti.'
+                : 'Срок предыдущего платежа истёк. Оформите заказ заново для оплаты.';
+            redirect($checkoutUrl);
+            return;
+        }
+
+        $this->output->set_header('Cache-Control: private, no-store');
+        $form = (string) ($paymentForm['html'] ?? '');
+        if ($form === '' || strpos($form, 'id="pay_form"') === false) {
+            $_SESSION['checkout_error'] = $this->lclang === 'ro'
+                ? 'Nu am putut relua plata. Contactați echipa pentru verificarea comenzii.'
+                : 'Не удалось продолжить оплату. Свяжитесь с командой для проверки заказа.';
+            redirect($checkoutUrl);
+            return;
+        }
+        echo $form;
+        echo '<script>document.getElementById("pay_form").submit();</script>';
     }
 
 public function checkout()
@@ -561,6 +674,11 @@ public function checkout()
             !empty($expressDelivery)
             && (int) $expressDelivery->isShown === 1;
 
+        $confirmedOrderId = (int) ($_SESSION['confirmed_online_order_id'] ?? 0);
+        if ($confirmedOrderId > 0) {
+            redirect('/' . $this->lclang . '/success?order=' . rawurlencode(ilabCrypt($confirmedOrderId)));
+            return;
+        }
         if (empty($this->data['cart_items'])) {
             redirect('/' . $this->lclang . '/' . $this->data['menu']['all'][3]->uri);
         }
@@ -574,11 +692,11 @@ public function checkout()
                 }
                 if ($pendingOrder) {
                     $_SESSION['checkout_error'] = $this->lclang === 'ro'
-                        ? 'Așteptăm confirmarea plății anterioare. Verificați plata în Paynet înainte de a continua.'
-                        : 'Ожидаем подтверждения предыдущей оплаты. Проверьте платёж в Paynet перед повторной попыткой.';
+                        ? 'Această comandă așteaptă plata. Continuați plata aceleiași comenzi.'
+                        : 'Этот заказ ожидает оплату. Продолжите оплату того же заказа.';
                     redirect('/' . $this->lclang . '/' . $page->uri);
                 }
-                unset($_SESSION['pending_online_order_id']);
+                unset($_SESSION['pending_online_order_id'], $_SESSION['pending_online_payment']);
             }
 
             $token = $this->input->post('checkout_draft_token');
@@ -1380,6 +1498,12 @@ public function checkout()
 
             // Capture eligibility time immediately before persisting the order.
             $creatorReferralOrderCreatedAtMilliseconds = (int) floor(microtime(true) * 1000);
+            $this->load->model('site_themes_model');
+            $boxRaffle = $this->site_themes_model->getActiveBoxRaffle();
+            $boxRaffleTicket = $this->site_themes_model->getBoxRaffleTicket($boxRaffle, $orderState['rows']);
+            if ($boxRaffleTicket !== null) {
+                $data['box_raffle_ticket'] = $boxRaffleTicket;
+            }
             $this->db->insert('orders', $data);
             $order_id = $this->db->insert_id();
 
@@ -1431,6 +1555,7 @@ public function checkout()
             unset($_SESSION['voucher']);
 
             if (!empty($order_id)) {
+                unset($_SESSION['box_raffle_ticket'], $_SESSION['box_raffle_campaign']);
                 /*
                 |--------------------------------------------------------------------------
                 | Order products snapshot
@@ -2684,6 +2809,12 @@ public function checkout()
             }
 
             $_SESSION['pending_online_order_id'] = (int) $order['order']['id'];
+            $_SESSION['pending_online_payment'] = array(
+                'order_id' => (int) $order['order']['id'],
+                'external_id' => (string) $prequest->ExternalID,
+                'expires_at' => strtotime((string) $prequest->ExpiryDate),
+                'html' => $formObj->Data,
+            );
             echo $formObj->Data;
 
 

@@ -154,6 +154,124 @@ class Pages extends FrontEndController
         $this->_render();
     }
 
+    public function ticket_reveal($language = '', $ticketToken = '', $ticketSignature = '')
+    {
+        $language = strtolower((string) $language);
+        if (!in_array($language, array('ro', 'ru'), true)) {
+            $this->_render_not_found_page();
+            return;
+        }
+
+        $ticket = strtoupper(trim((string) ($ticketToken ?: $this->input->get('ticket'))));
+        if (!preg_match('/^[A-F0-9]{24}$/D', $ticket)) {
+            $this->_render_not_found_page();
+            return;
+        }
+        $proof = trim((string) ($ticketSignature ?: $this->input->get('proof')));
+        if (!$this->hasTicketRevealAccess($ticket, $proof)) {
+            $this->_render_not_found_page();
+            return;
+        }
+
+        $this->lclang = $language;
+        $this->clang = strtoupper($language);
+        $this->output->set_header('Cache-Control: no-store, private');
+        $this->output->set_header('X-Robots-Tag: noindex, nofollow');
+
+        $title = $language === 'ro' ? 'Biletul tău secret' : 'Твой секретный билет';
+        $description = $language === 'ro'
+            ? 'Răzuiește stratul protector și descoperă surpriza Vizaje-Nica.'
+            : 'Сотри защитный слой и открой сюрприз Vizaje-Nica.';
+        $this->data['lang_urls'] = array(
+            'ru' => array('ticket-reveal'),
+            'ro' => array('ticket-reveal'),
+        );
+        $this->data['page_title'] = $title;
+        $this->data['page_name'] = $title;
+        $this->data['description_for_layout'] = $description;
+        $this->data['keywords_for_layout'] = '';
+        $this->data['otitle'] = $title;
+        $this->data['breadcrumbs'] = array();
+        $this->data['inner_view'] = 'pages/raffle/ticket-reveal';
+        $this->data['body_class'] = 'ticket-reveal-page';
+        $this->data['ticket_reward_url'] = '/' . $language . '/ticket-reveal/reward';
+        $this->data['ticket_number'] = $ticket;
+        $this->data['ticket_proof'] = $proof;
+        $this->_render();
+    }
+
+    public function ticket_reward($language = '')
+    {
+        $language = strtolower((string) $language);
+        $this->output->set_content_type('application/json', 'utf-8');
+        if (!in_array($language, array('ro', 'ru'), true) || $this->input->method(true) !== 'POST') {
+            $this->output->set_status_header(405);
+            $this->output->set_output(json_encode(array('ok' => false)));
+            return;
+        }
+
+        $ticket = strtoupper(trim((string) $this->input->post('ticket')));
+        $proof = trim((string) $this->input->post('proof'));
+        if (!preg_match('/^[A-F0-9]{24}$/D', $ticket)) {
+            $this->output->set_status_header(400);
+            $this->output->set_output(json_encode(array('ok' => false)));
+            return;
+        }
+        if (!$this->hasTicketRevealAccess($ticket, $proof)) {
+            $this->output->set_status_header(404);
+            $this->output->set_output(json_encode(array('ok' => false)));
+            return;
+        }
+
+        $clientId = (int) ($this->data['client_info']->id ?? 0);
+        $queueSave = $this->input->post('save_after_login') === '1' && $clientId <= 0;
+        if ($queueSave) {
+            $_SESSION['ticket_reward_save_until'] = time() + 1800;
+        }
+        $this->load->model('ticket_rewards_model');
+        $reward = $clientId > 0 ? $this->ticket_rewards_model->getJanuaryPromo() : null;
+        $saved = false;
+        if ($clientId > 0 && $reward) {
+            $saved = $this->ticket_rewards_model->saveForClient($clientId, $reward);
+        }
+        $this->output->set_header('Cache-Control: no-store, private');
+        $this->output->set_output(json_encode(array(
+            'ok' => true,
+            'saved' => $saved,
+            'queued' => $queueSave,
+            'authenticated' => $clientId > 0,
+            'code' => 'WISH15',
+            'discount' => '−15%',
+        ), JSON_UNESCAPED_UNICODE));
+    }
+
+    private function hasTicketRevealAccess($ticket, $proof = '')
+    {
+        $secret = (string) config_item('box_raffle_ticket_secret');
+        if (strlen($secret) >= 32 && preg_match('/^[a-f0-9]{64}$/iD', $proof)) {
+            $expected = hash_hmac('sha256', 'ticket-reveal:' . $ticket, $secret);
+            if (hash_equals($expected, strtolower($proof))) {
+                return true;
+            }
+        }
+
+        // Keep previously issued, same-session ticket links working.
+        if ($proof !== '') {
+            return false;
+        }
+        $sessionTicket = strtoupper(trim((string) ($_SESSION['box_raffle_ticket'] ?? '')));
+        if ($sessionTicket !== '' && hash_equals($sessionTicket, (string) $ticket)) {
+            return true;
+        }
+        $clientId = (int) ($this->data['client_info']->id ?? 0);
+        if ($clientId <= 0 || !$this->db->table_exists('orders') || !$this->db->field_exists('box_raffle_ticket', 'orders')) {
+            return false;
+        }
+        return $this->db->where('box_raffle_ticket', (string) $ticket)
+            ->where('client_id', $clientId)
+            ->count_all_results('orders') > 0;
+    }
+
     public function about()
     {
         $page = $this->menu_model->get_page_data_by_id($this->clang, 4);
@@ -379,6 +497,7 @@ class Pages extends FrontEndController
             || in_array((int) $page->id, [10, 22, 32], true)
             || strpos($privacyPageUri, 'informatsiya-dlya-potrebiteley') !== false
             || strpos($privacyPageUri, 'informatii-pentru-consumatori') !== false
+            || $privacyPageUri === 'informatie-pentru-consumatori'
             || strpos($privacyPageUri, 'usloviya-i-polojeniya') !== false
             || strpos($privacyPageUri, 'termeni-si-conditii') !== false
             || in_array($privacyPageUri, ['sertifikatyi', 'certificate'], true);
@@ -391,6 +510,7 @@ class Pages extends FrontEndController
         if (in_array($privacyPageUri, array(
             'informatsiya-dlya-potrebiteley',
             'informatii-pentru-consumatori',
+            'informatie-pentru-consumatori',
         ), true)) {
             $this->data['inner_view'] = 'pages/legal/consumer-information';
         } elseif (in_array($privacyPageUri, array(
@@ -411,6 +531,11 @@ class Pages extends FrontEndController
     
         $this->data['page'] =
             $page;
+
+        if (in_array($this->data['inner_view'], ['pages/legal/consumer-information', 'pages/legal/terms-and-conditions'], true)) {
+            $this->data['is_compact_legal_page'] = true;
+            $this->data['body_class'] = trim($this->data['body_class'] . ' page-legal-compact');
+        }
     
         $this->_render();
     }

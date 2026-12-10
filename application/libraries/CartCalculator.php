@@ -322,10 +322,8 @@ class CartCalculator
             $hasVariants = !empty($giftVariants);
             $canAddDirectly = $fixedVariantId > 0 || !$hasVariants;
 
-            // If the customer already added the future gift as a normal
-            // product, reuse that row instead of creating a duplicate.
-            // For a variant gift the already selected variant is a valid
-            // choice, so no second variant dialog is needed.
+            // Reuse a paid unit only if removing it from the qualifying
+            // quantity still leaves enough paid units to keep the gift.
             if (empty($existingRows)) {
                 $paidGiftCandidate = null;
                 $candidateVariantId = $fixedVariantId;
@@ -334,6 +332,13 @@ class CartCalculator
                     if (
                         self::isGift($cartItem['options'] ?? null)
                         || (int) ($cartItem['id'] ?? 0) !== $giftProductId
+                    ) {
+                        continue;
+                    }
+
+                    if (
+                        in_array((int) ($giftProduct->brand_id ?? 0), $brandIds, true)
+                        && $qualifyingQuantity <= max(1, (int) $promotion->condition_qty)
                     ) {
                         continue;
                     }
@@ -673,6 +678,18 @@ class CartCalculator
             $rows = $this->resetRowDiscounts($rows);
         }
 
+        $matryoshka = !$isB2B && !$useWholesalePrices
+            ? $this->calculateMatryoshka($rows)
+            : array();
+        if ($requestedChoice === 'none' && !empty($matryoshka['discount'])) {
+            $requestedChoice = 'matryoshka';
+            $rows = $this->distributeWholeLeiDiscount($rows, $matryoshka['discount'], 'matryoshka_eligible');
+            $selectedDiscount['source'] = 'matryoshka';
+            $selectedDiscount['label'] = ($lang === 'ro' ? 'Reducere progresivă' : 'Матрёшка')
+                . ' · ' . $matryoshka['percent'] . '%';
+            $selectedDiscount['discount'] = $matryoshka['discount'];
+        }
+
         $couponOption = array(
             'available' => !empty($coupon['applied']),
             'code' => $coupon['code'],
@@ -991,6 +1008,8 @@ class CartCalculator
             'gift_promotions' =>
                 $giftPromotions,
 
+            'matryoshka' => $matryoshka,
+
             'discount_choice' =>
                 $requestedChoice,
 
@@ -1039,6 +1058,71 @@ class CartCalculator
     | Prepare cart row
     |--------------------------------------------------------------------------
     */
+
+    private function calculateMatryoshka(array &$rows)
+    {
+        $this->CI->load->model('matryoshka_model');
+        $settings = $this->CI->matryoshka_model->getSettings();
+        if (empty($settings['enabled']) || !$rows) {
+            return array();
+        }
+
+        $categoriesByProduct = array();
+        if (($settings['include_category_ids'] || $settings['exclude_category_ids'])
+            && $this->CI->db->table_exists('product_categories')) {
+            $links = $this->CI->db->select('product_id, category_id')
+                ->where_in('product_id', array_unique(array_column($rows, 'product_id')))
+                ->get('product_categories')->result();
+            foreach ($links as $link) {
+                $categoriesByProduct[$link->product_id][] = (int) $link->category_id;
+            }
+        }
+
+        $quantity = 0;
+        $subtotal = 0;
+        $excludedBrands = array();
+        foreach ($rows as &$row) {
+            $categories = $categoriesByProduct[$row['product_id']] ?? array();
+            $categories[] = $row['category_id'];
+            $brand = $row['brand_id'];
+            $brandExcluded = in_array($brand, $settings['exclude_brand_ids'], true);
+            $matchesScope = !$row['is_gift']
+                && $row['current_total'] > 0 && $row['quantity'] <= $row['max_quantity']
+                && (!$settings['include_brand_ids'] || in_array($brand, $settings['include_brand_ids'], true))
+                && (!$settings['include_category_ids'] || array_intersect($categories, $settings['include_category_ids']))
+                && !array_intersect($categories, $settings['exclude_category_ids']);
+            if ($matchesScope && $brandExcluded && $row['brand_title'] !== '') {
+                $excludedBrands[$brand] = $row['brand_title'];
+            }
+            $countsForTier = $matchesScope && !$brandExcluded;
+            $row['matryoshka_eligible'] = $countsForTier && !$row['has_product_discount'];
+            if ($countsForTier) {
+                $quantity += $row['quantity'];
+            }
+            if ($row['matryoshka_eligible']) {
+                $subtotal += $row['current_total'];
+            }
+        }
+        unset($row);
+
+        $percent = 0;
+        $next = null;
+        foreach ($settings['tiers'] as $tier) {
+            if ($tier['quantity'] > $quantity) {
+                $next = $tier;
+                break;
+            }
+            $percent = $tier['percent'];
+        }
+        return array(
+            'quantity' => $quantity,
+            'percent' => $percent,
+            'discount' => ceil($subtotal * $percent / 100),
+            'next' => $next,
+            'excluded_brands' => array_values($excludedBrands),
+            'tiers' => $settings['tiers'],
+        );
+    }
 
     private function prepareRow(
         array $cartItem,
@@ -1186,6 +1270,8 @@ class CartCalculator
                 !empty($product->brand_id)
                     ? (int) $product->brand_id
                     : 0,
+
+            'category_id' => (int) ($product->category_id ?? 0),
                     
             'brand_title' =>
                 !empty($product->brand_title)

@@ -120,7 +120,8 @@ class FrontEndController extends CI_Controller
     {
         parent::__construct();
 
-        @session_start();
+        $sessionStarted = @session_start();
+        log_storefront_session_event('page', $sessionStarted ? 'session_started_empty' : 'session_start_failed');
         $this->_consumePartnersAttributionHandoff();
         $this->load->helper('cookie');
         $this->load->library(['cart', 'user_agent']);
@@ -326,6 +327,7 @@ class FrontEndController extends CI_Controller
 
     protected function _render()
     {
+        $this->completePendingTicketRewardSave();
         $currentView = trim((string) ($this->data['inner_view'] ?? ''), '/');
         $this->data['has_blog_articles'] = false;
         try {
@@ -388,6 +390,34 @@ class FrontEndController extends CI_Controller
 
         $this->load->vars($this->data);
         $this->load->view($this->layout_path);
+    }
+
+    private function completePendingTicketRewardSave()
+    {
+        $expiresAt = (int) ($_SESSION['ticket_reward_save_until'] ?? 0);
+        if (!$expiresAt) {
+            return;
+        }
+        if ($expiresAt < time()) {
+            unset($_SESSION['ticket_reward_save_until']);
+            return;
+        }
+
+        $clientId = (int) ($this->data['client_info']->id ?? 0);
+        if ($clientId <= 0) {
+            return;
+        }
+
+        unset($_SESSION['ticket_reward_save_until']);
+        $this->load->model('ticket_rewards_model');
+        $promo = $this->ticket_rewards_model->getJanuaryPromo();
+        $saved = $promo && $this->ticket_rewards_model->saveForClient($clientId, $promo);
+        $this->output->set_header('Cache-Control: no-store, private');
+        $this->data['ticket_reward_save_notice'] = $saved ? 'saved' : 'unavailable';
+
+        if ($saved && isset($this->data['saved_ticket_rewards'])) {
+            $this->data['saved_ticket_rewards'] = $this->ticket_rewards_model->listForClient($clientId);
+        }
     }
 
     protected function _render_not_found_page()
@@ -483,7 +513,7 @@ class FrontEndController extends CI_Controller
             ->row();
 
         if (empty($order)) {
-            unset($_SESSION['pending_online_order_id']);
+            unset($_SESSION['pending_online_order_id'], $_SESSION['pending_online_payment']);
             return;
         }
 
@@ -491,10 +521,12 @@ class FrontEndController extends CI_Controller
             return;
         }
 
+        $_SESSION['confirmed_online_order_id'] = $pendingOrderId;
         unset(
             $_SESSION['cart_promo'],
             $_SESSION['cart_discount_choice'],
-            $_SESSION['pending_online_order_id']
+            $_SESSION['pending_online_order_id'],
+            $_SESSION['pending_online_payment']
         );
         $this->cart->destroy();
     }
@@ -509,6 +541,7 @@ class FrontEndController extends CI_Controller
         $isb2b = @$_SESSION['isb2b'];
 
         if (empty($user_id) || empty($user_login) || empty($usr_key) || !isset($isb2b)) {
+            log_storefront_session_event('page', 'auth_incomplete');
             unset($_SESSION['user_id']);
             unset($_SESSION['user_login']);
             unset($_SESSION['usr_key']);
@@ -518,6 +551,7 @@ class FrontEndController extends CI_Controller
         } else {
             $client_info = $this->clients_model->get_client_login($user_id);
             if (empty($client_info)) {
+                log_storefront_session_event('page', 'client_lookup_empty');
                 unset($_SESSION['user_id']);
                 unset($_SESSION['user_login']);
                 unset($_SESSION['usr_key']);

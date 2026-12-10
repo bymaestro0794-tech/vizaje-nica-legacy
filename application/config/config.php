@@ -401,6 +401,7 @@ $config['cache_query_string'] = FALSE;
 |
 */
 $config['encryption_key'] = '';
+$config['box_raffle_ticket_secret'] = $env('BOX_RAFFLE_TICKET_SECRET', '');
 
 /*
 |--------------------------------------------------------------------------
@@ -460,6 +461,7 @@ $config['sess_save_path'] = NULL;
 $config['sess_match_ip'] = FALSE;
 $config['sess_time_to_update'] = 300;
 $config['sess_regenerate_destroy'] = FALSE;
+$config['storefront_session_diagnostics'] = $env('STORE_FRONT_SESSION_DIAGNOSTICS') === '1';
 
 /*
  * The legacy application starts native PHP sessions directly in its

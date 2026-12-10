@@ -58,3 +58,6 @@ mobile-backend/
 # Local Docker runtime configuration is not part of the Legacy source commit.
 /docker/
 /docker-compose.yml
+
+# Local prototypes before integration.
+/demos/

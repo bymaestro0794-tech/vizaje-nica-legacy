@@ -2878,3 +2878,26 @@
     text-underline-offset: 2px;
 }
 
+
+.account-hub__saved-promos {
+	background: #fff4d9;
+	color: #302719;
+}
+.account-hub__saved-promos h2 { margin: 0 0 12px; font: 500 18px/1.25 Geist, sans-serif; }
+.account-hub__saved-promos p { margin: 0 0 4px; }
+.account-hub__saved-promos b { font-weight: 600; letter-spacing: .06em; }
+.account-hub__saved-promos small { color: #65502d; }
+.account-hub__saved-promos + .account-hub__gift { margin-top: 16px; }
+.account-hub__promo-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 16px; }
+.account-hub__promo-copy {
+	min-height: 44px;
+	padding: 8px 16px;
+	border: 1px solid #b58d42;
+	border-radius: 999px;
+	background: #e9d19a;
+	color: #302719;
+	font: 500 12px Geist, sans-serif;
+	letter-spacing: 1.4px;
+	text-transform: uppercase;
+	cursor: pointer;
+}

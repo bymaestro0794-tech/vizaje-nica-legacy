@@ -7,19 +7,39 @@
 ;(function () {
 	'use strict'
 
-	let revealed = false
+	let revealStarted = false
+	let removed = false
+	const startedAt = performance.now()
+	const loader = document.querySelector('#appLoader')
+	const isStarLoader = loader !== null && loader.classList.contains('app-loader--star')
+	const minIntroMs = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 380 : 2450
 
-	const reveal = () => {
-		if (revealed) return
-		revealed = true
+	const finishReveal = () => {
+		if (removed) return
+		removed = true
 
-		const loader = document.querySelector('#appLoader')
 		document.body.classList.remove('is-loading')
 
 		if (!loader) return
 
-		loader.classList.add('is-hidden')
-		window.setTimeout(() => loader.remove(), 500)
+		loader.classList.add(isStarLoader ? 'is-revealing' : 'is-hidden')
+		window.setTimeout(() => {
+			loader.remove()
+			if (isStarLoader) document.body.classList.add('ticket-reveal-ready')
+		}, isStarLoader ? (minIntroMs === 380 ? 350 : 1450) : 500)
+	}
+
+	const reveal = () => {
+		if (revealStarted) return
+		revealStarted = true
+
+		if (!isStarLoader || !document.body.classList.contains('is-loading') || document.body.classList.contains('skip-app-loader')) {
+			finishReveal()
+			return
+		}
+
+		const wait = Math.max(0, minIntroMs - (performance.now() - startedAt))
+		window.setTimeout(finishReveal, wait)
 	}
 
 	if (document.readyState === 'loading') {
@@ -29,5 +49,5 @@
 	}
 
 	// Safety net for a page with a broken or very slow DOM dependency.
-	window.setTimeout(reveal, 1800)
+	window.setTimeout(reveal, isStarLoader ? 2200 : 1800)
 }())

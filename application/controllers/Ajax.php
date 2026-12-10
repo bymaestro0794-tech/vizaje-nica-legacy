@@ -21,7 +21,8 @@ class Ajax extends CI_Controller
     public function __construct()
     {
         parent::__construct();
-        @session_start();
+        $sessionStarted = @session_start();
+        log_storefront_session_event('ajax', $sessionStarted ? 'session_started_empty' : 'session_start_failed');
         header('Content-type: text/html; charset=utf-8');
         //        check_if_POST();
         //        $this->load->library('session');
@@ -84,6 +85,7 @@ class Ajax extends CI_Controller
         $isb2b = @$_SESSION['isb2b'];
 
         if (empty($user_id) || empty($user_login) || empty($usr_key) || !isset($isb2b)) {
+            log_storefront_session_event('ajax', 'auth_incomplete');
             unset($_SESSION['user_id']);
             unset($_SESSION['user_login']);
             unset($_SESSION['usr_key']);
@@ -94,6 +96,7 @@ class Ajax extends CI_Controller
             $this->load->model('clients_model');
             $client_info = $this->clients_model->get_client_login($user_id);
             if (empty($client_info)) {
+                log_storefront_session_event('ajax', 'client_lookup_empty');
                 unset($_SESSION['user_id']);
                 unset($_SESSION['user_login']);
                 unset($_SESSION['usr_key']);
@@ -878,6 +881,9 @@ private function _cart_ui_state(
 
         'rows' =>
             $state['rows'],
+
+        'matryoshka' =>
+            $state['matryoshka'],
 
         'cart' =>
             $state['cart'],
@@ -2811,6 +2817,7 @@ public function cart_drawer()
         $this->load->view(
             'layouts/pages/cart/drawer-content',
             array(
+                'matryoshka' => $state['matryoshka'],
                 /*
                 |--------------------------------------------------------------------------
                 | Products

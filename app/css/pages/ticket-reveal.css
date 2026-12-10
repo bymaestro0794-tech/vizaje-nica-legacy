@@ -1,0 +1,647 @@
+.ticket-reveal {
+	--ticket-ink: #171718;
+	--ticket-muted: #777774;
+	position: relative;
+	display: grid;
+	min-height: min(100svh, 920px);
+	place-items: center;
+	padding: 100px 24px 60px;
+	background: radial-gradient(ellipse at 50% 43%, #fff 0%, #faf9f7 55%, #f1efeb 100%);
+	color: var(--ticket-ink);
+	font-family: Geist, sans-serif;
+	overflow: hidden;
+}
+
+.ticket-reveal__back {
+	position: absolute;
+	top: 32px;
+	left: max(32px, calc((100vw - 1180px) / 2));
+	display: inline-flex;
+	align-items: center;
+	gap: 10px;
+	color: var(--ticket-ink);
+	font-size: 13px;
+	text-decoration: none;
+}
+
+.ticket-reveal__back svg,
+.ticket-reveal__shop svg {
+	width: 20px;
+	height: 20px;
+	fill: none;
+	stroke: currentColor;
+	stroke-width: 1.5;
+	stroke-linecap: round;
+	stroke-linejoin: round;
+}
+
+.ticket-reveal__content {
+	position: relative;
+	z-index: 1;
+	display: flex;
+	width: min(100%, 560px);
+	flex-direction: column;
+	align-items: center;
+	text-align: center;
+}
+
+.ticket-reveal__sky {
+	position: absolute;
+	inset: 0;
+	background: radial-gradient(ellipse at 50% 35%, rgb(236 228 210 / 27%), transparent 40%);
+	pointer-events: none;
+}
+
+.ticket-reveal__star {
+	position: absolute;
+	width: 4px;
+	height: 4px;
+	border-radius: 50%;
+	background: #b69b6b;
+	box-shadow: 0 0 12px 3px rgb(182 155 107 / 35%);
+	animation: ticket-twinkle 3s ease-in-out infinite;
+}
+
+.ticket-reveal__star--one { top: 24%; left: 23%; }
+.ticket-reveal__star--two { top: 31%; right: 20%; animation-delay: .8s; }
+.ticket-reveal__star--three { bottom: 26%; left: 29%; animation-delay: 1.6s; }
+
+.ticket-reveal__north-star {
+	display: grid;
+	width: 116px;
+	height: 116px;
+	place-items: center;
+	margin-bottom: 28px;
+	color: #aa8a52;
+	filter: drop-shadow(0 0 20px rgb(190 159 99 / 30%));
+	animation: ticket-north-star 2s cubic-bezier(.2,.7,.2,1) both;
+}
+
+.ticket-reveal__north-star svg {
+	width: 100%;
+	height: 100%;
+	stroke: currentColor;
+	stroke-width: .85;
+	stroke-linejoin: round;
+}
+
+.ticket-reveal__intro {
+	opacity: 0;
+	transform: translateY(12px);
+	transition: opacity 620ms ease, transform 620ms cubic-bezier(.2,.7,.2,1);
+}
+
+.ticket-reveal.is-intro-visible .ticket-reveal__intro {
+	opacity: 1;
+	transform: translateY(0);
+}
+
+.ticket-reveal__eyebrow {
+	margin: 0 0 14px;
+	color: #8b7754;
+	font-size: 11px;
+	font-weight: 600;
+	letter-spacing: .18em;
+}
+
+.ticket-reveal__eyebrow span { padding: 0 5px; color: #c6b99e; }
+
+.ticket-reveal__intro h1 {
+	max-width: 520px;
+	margin: 0;
+	font-size: clamp(32px, 5vw, 48px);
+	font-weight: 500;
+	letter-spacing: -.045em;
+	line-height: 1.08;
+}
+
+.ticket-reveal__lead {
+	max-width: 410px;
+	margin: 16px auto 28px;
+	color: var(--ticket-muted);
+	font-size: 15px;
+	line-height: 1.55;
+}
+
+.ticket-reveal__reward {
+	position: relative;
+	width: min(100%, 520px);
+	min-height: 220px;
+	border: 1px solid rgb(22 22 22 / 7%);
+	background: #fff;
+	box-shadow: 0 22px 70px rgb(41 34 22 / 11%);
+	opacity: 0;
+	transform: translateY(24px) scale(.98);
+	transition: opacity 720ms ease, transform 720ms cubic-bezier(.16,1,.3,1);
+}
+
+.ticket-reveal.is-card-visible .ticket-reveal__reward {
+	opacity: 1;
+	transform: translateY(0) scale(1);
+}
+
+.ticket-reveal__prize {
+	display: flex;
+	min-height: 220px;
+	flex-direction: column;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	padding: 24px;
+	background: linear-gradient(140deg, #fffdf8, #f7f0e3);
+}
+
+.ticket-reveal__prize-kicker { color: #8b7754; font-size: 10px; font-weight: 600; letter-spacing: .2em; }
+.ticket-reveal__discount { color: #111; font-size: clamp(48px, 8vw, 72px); font-weight: 500; letter-spacing: -.06em; line-height: 1; }
+.ticket-reveal__prize-code { color: #7a6543; font-size: 14px; font-weight: 600; letter-spacing: .18em; }
+
+.ticket-reveal__scratch {
+	position: absolute;
+	inset: 0;
+	z-index: 2;
+	display: block;
+	width: 100%;
+	height: 100%;
+	cursor: crosshair;
+	touch-action: none;
+	transition: opacity 680ms ease;
+}
+
+.ticket-reveal__flakes {
+	position: absolute;
+	inset: 0;
+	z-index: 3;
+	width: 100%;
+	height: 100%;
+	pointer-events: none;
+}
+
+.ticket-reveal__reward.is-fully-revealed .ticket-reveal__scratch {
+	opacity: 0;
+	pointer-events: none;
+}
+
+.ticket-reveal__scratch-controls {
+	display: flex;
+	width: min(100%, 520px);
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: center;
+	gap: 7px 18px;
+	margin-top: 12px;
+}
+
+.ticket-reveal__scratch-controls[hidden] { display: none !important; }
+.ticket-reveal__scratch-controls button {
+	padding: 4px 0;
+	border: 0;
+	background: transparent;
+	color: #797978;
+	font: 400 12px Geist, sans-serif;
+	text-decoration: underline;
+	text-underline-offset: 3px;
+	cursor: pointer;
+}
+.ticket-reveal__scratch-controls button:hover { color: var(--ticket-ink); }
+.ticket-reveal__scratch-status { flex-basis: 100%; color: #8e8d89; font-size: 12px; }
+
+.ticket-reveal__revealed {
+	margin: 18px 0 0;
+	color: #57554f;
+	font-size: 13px;
+}
+
+.ticket-reveal__actions {
+	display: flex;
+	width: min(100%, 520px);
+	align-items: center;
+	justify-content: center;
+	gap: 12px;
+	margin-top: 16px;
+}
+
+.ticket-reveal__actions[hidden],
+.ticket-reveal__revealed[hidden],
+.ticket-reveal__scratch-controls[hidden] { display: none !important; }
+
+.ticket-reveal__copy,
+.ticket-reveal__shop {
+	display: inline-flex;
+	min-height: 48px;
+	align-items: center;
+	justify-content: center;
+	gap: 8px;
+	padding: 0 20px;
+	border: 1px solid var(--ticket-ink);
+	background: var(--ticket-ink);
+	color: #fff;
+	font: 500 13px Geist, sans-serif;
+	text-decoration: none;
+	cursor: pointer;
+	transition: background 180ms ease, color 180ms ease;
+}
+
+.ticket-reveal__shop { background: transparent; color: var(--ticket-ink); }
+.ticket-reveal__copy:hover { background: #444; }
+.ticket-reveal__shop:hover { background: var(--ticket-ink); color: #fff; }
+.ticket-reveal__ticket-number { margin: 22px 0 0; color: #a09e99; font-size: 10px; letter-spacing: .1em; }
+.ticket-reveal__ticket-number { opacity: 0; transition: opacity 520ms ease; }
+.ticket-reveal.is-card-visible .ticket-reveal__ticket-number { opacity: 1; }
+.ticket-reveal__reward.is-unavailable { display: flex; min-height: 220px; flex-direction: column; align-items: center; justify-content: center; padding: 30px; }
+.ticket-reveal__unavailable-mark { color: #aa8a52; font-size: 38px; }
+.ticket-reveal__unavailable-title { margin: 10px 0 0; font-size: 20px; }
+.ticket-reveal__unavailable-copy { max-width: 340px; margin: 10px 0 0; color: var(--ticket-muted); font-size: 14px; line-height: 1.5; }
+
+@keyframes ticket-north-star {
+	0% { opacity: 0; transform: scale(.25) rotate(-90deg); filter: blur(12px) drop-shadow(0 0 0 transparent); }
+	28% { opacity: 1; transform: scale(1.12) rotate(8deg); filter: drop-shadow(0 0 26px rgb(190 159 99 / 50%)); }
+	54%, 72% { opacity: 1; transform: scale(1) rotate(0); }
+	100% { opacity: 0; transform: scale(.62) translateY(-28px); }
+}
+
+@keyframes ticket-twinkle {
+	0%, 100% { opacity: .22; transform: scale(.7); }
+	50% { opacity: .9; transform: scale(1.6); }
+}
+
+@media (max-width: 600px) {
+	.ticket-reveal { min-height: calc(100svh - 70px); padding: 104px 20px 46px; }
+	.ticket-reveal__back { top: 24px; left: 20px; }
+	.ticket-reveal__north-star { width: 88px; height: 88px; margin-bottom: 22px; }
+	.ticket-reveal__lead { margin: 13px auto 24px; font-size: 14px; }
+	.ticket-reveal__reward { min-height: 190px; }
+	.ticket-reveal__reward.is-unavailable { min-height: 190px; }
+	.ticket-reveal__prize, .ticket-reveal__unavailable { min-height: 190px; }
+	.ticket-reveal__scratch-controls { gap: 5px 14px; }
+	.ticket-reveal__scratch-status { font-size: 11px; }
+	.ticket-reveal__actions { flex-direction: column; }
+	.ticket-reveal__copy, .ticket-reveal__shop { width: 100%; }
+	.ticket-reveal__north-star { animation-duration: 2s; }
+}
+
+body.ticket-reveal-page .ticket-reveal { min-height: 100svh; padding-top: 70px; }
+@media (max-width: 600px) {
+	body.ticket-reveal-page .ticket-reveal { min-height: 100svh; padding-top: 84px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.ticket-reveal__star,
+	.ticket-reveal__north-star { animation: none; }
+	.ticket-reveal__intro,
+	.ticket-reveal__reward,
+	.ticket-reveal__ticket-number,
+	.ticket-reveal__copy,
+	.ticket-reveal__shop { transition: none; }
+}
+
+.ticket-reveal {
+	min-height: 100vh;
+	min-height: 100svh;
+	padding: 32px clamp(24px, 5.83vw, 112px);
+	background: linear-gradient(#f9f9fa, #efeff0);
+}
+
+.ticket-reveal__content {
+	display: grid;
+	width: min(100%, 1696px);
+	grid-template-columns: minmax(0, 1fr) minmax(0, 700px) minmax(0, 1fr);
+	gap: clamp(24px, 4vw, 76px);
+	align-items: start;
+	text-align: left;
+}
+
+.ticket-reveal-loader .ticket-reveal__content {
+	visibility: hidden;
+	opacity: 0;
+	transform: translateY(12px);
+}
+
+.ticket-reveal-ready .ticket-reveal__content {
+	visibility: visible;
+	opacity: 1;
+	transform: none;
+	transition: opacity 600ms ease, transform 600ms ease;
+}
+
+.ticket-reveal__instruction { padding-top: clamp(0px, 1.35vw, 26px); }
+.ticket-reveal__instruction--left { grid-area: 1 / 1; }
+.ticket-reveal__instruction--right { grid-area: 1 / 3; justify-self: end; }
+.ticket-reveal__instruction h1,
+.ticket-reveal__instruction h2 {
+	margin: 0;
+	color: #111;
+	font: 500 clamp(28px, 3.23vw, 62px)/1.2 Geist, sans-serif;
+}
+
+.ticket-reveal__instruction p {
+	margin: 28px 0 0;
+	color: #555;
+	font: 400 clamp(15px, 1.15vw, 22px)/1.35 Geist, sans-serif;
+}
+
+.ticket-reveal__instruction p::before {
+	content: '';
+	display: block;
+	width: 68px;
+	height: 2px;
+	margin-bottom: 26px;
+	background: #b6b6b6;
+}
+
+.ticket-reveal__envelope {
+	position: relative;
+	grid-area: 1 / 2;
+	min-width: 0;
+	text-align: center;
+}
+
+.ticket-reveal__reward {
+	width: 100%;
+	min-height: 0;
+	overflow: hidden;
+	border: 0;
+	border-radius: 12px;
+	box-shadow: 0 19px 27px rgb(0 0 0 / 19%);
+	opacity: 1;
+	transform: none;
+}
+
+.ticket-reveal__prize {
+	min-height: 0;
+	aspect-ratio: 700 / 435;
+}
+
+.ticket-reveal__scratch-controls,
+.ticket-reveal__ticket-number {
+	position: absolute;
+	top: 100%;
+	left: 50%;
+	width: 100%;
+	margin: 0;
+	transform: translateX(-50%);
+	opacity: 0;
+}
+
+.ticket-reveal__scratch-controls:focus-within { opacity: 1; }
+.ticket-reveal__ticket-number { pointer-events: none; }
+
+@media (max-width: 760px) {
+	.ticket-reveal__content { grid-template-columns: minmax(0, 1fr); max-width: 520px; }
+	.ticket-reveal__instruction--left { grid-area: 1 / 1; }
+	.ticket-reveal__envelope { grid-area: 2 / 1; }
+	.ticket-reveal__instruction--right { grid-area: 3 / 1; justify-self: start; }
+	.ticket-reveal__instruction h1 br,
+	.ticket-reveal__instruction h2 br { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.ticket-reveal-ready .ticket-reveal__content { transition: none; }
+}
+
+.ticket-reveal__content { position: static; }
+
+.ticket-reveal__close {
+	position: absolute;
+	top: max(20px, env(safe-area-inset-top));
+	right: max(24px, env(safe-area-inset-right));
+	z-index: 4;
+	display: grid;
+	width: 44px;
+	height: 44px;
+	place-items: center;
+	color: #111;
+}
+
+.ticket-reveal__close svg {
+	width: 20px;
+	height: 20px;
+}
+
+.ticket-reveal__reward.is-unlocked,
+.ticket-reveal__reward.is-fully-revealed,
+.ticket-reveal__prize {
+	background: linear-gradient(135deg, #fffdf5, #f6edd7);
+}
+
+.ticket-reveal__prize {
+	border: 1px solid #dbc18a;
+	border-radius: 12px;
+}
+
+.ticket-reveal__discount { color: #73551f; }
+.ticket-reveal__prize-code {
+	padding: 10px 20px;
+	border: 1px dashed #bd9b54;
+	color: #5f4519;
+}
+
+.ticket-reveal__revealed { padding: 0 18px; color: #65502d; }
+.ticket-reveal__revealed [data-ticket-saved]:not([hidden]) { display: block; margin-top: 6px; }
+.ticket-reveal__actions { margin: 16px auto 20px; }
+.ticket-reveal__copy {
+	border-color: #b58d42;
+	background: #e9d19a;
+	color: #3c2b11;
+}
+.ticket-reveal__copy:hover { background: #dbc083; }
+.ticket-reveal__reward.is-unlocked .ticket-reveal__scratch {
+	opacity: 0;
+	pointer-events: none;
+}
+
+.ticket-reveal-loader .ticket-reveal__close { visibility: hidden; opacity: 0; }
+.ticket-reveal-ready .ticket-reveal__close {
+	visibility: visible;
+	opacity: 1;
+	transition: opacity 600ms ease;
+}
+
+.ticket-reveal__reward.is-unavailable { display: block; min-height: 0; padding: 0; }
+.ticket-reveal__closed-art {
+	position: relative;
+	aspect-ratio: 700 / 435;
+	background: linear-gradient(90deg, #870a17, #ab1422 55%, #680612);
+	container-type: inline-size;
+}
+.ticket-reveal__folds { position: absolute; inset: 0; width: 100%; height: 100%; }
+.ticket-reveal__seal { position: absolute; top: 49.66%; left: 43.57%; width: 12.86%; }
+.ticket-reveal__closed-art span {
+	position: absolute;
+	top: 76.78%;
+	inset-inline: 0;
+	color: #fff;
+	font: 500 clamp(14px, 4cqw, 28px)/1.2 Geist, sans-serif;
+}
+.ticket-reveal__pending {
+	position: absolute;
+	top: 100%;
+	inset-inline: 0;
+	margin-top: 12px;
+	color: #555;
+	font-size: 14px;
+}
+
+.ticket-reveal__gesture {
+	position: absolute;
+	top: 42%;
+	left: 50%;
+	z-index: 4;
+	width: clamp(48px, 12%, 88px);
+	pointer-events: none;
+	filter: invert(1) drop-shadow(0 1px 2px #420811);
+	opacity: 0;
+}
+.ticket-reveal-ready .ticket-reveal__gesture {
+	animation: ticket-scratch-gesture 2s ease-in-out 700ms 3 both;
+}
+.ticket-reveal__reward.has-started-scratch .ticket-reveal__gesture,
+.ticket-reveal__reward.is-unlocked .ticket-reveal__gesture { display: none; }
+
+@keyframes ticket-scratch-gesture {
+	0% { opacity: 0; transform: translate(-140%, -50%) rotate(-12deg); }
+	18% { opacity: .9; }
+	47% { transform: translate(45%, -37%) rotate(9deg); }
+	80% { opacity: .9; transform: translate(-105%, -20%) rotate(-8deg); }
+	100% { opacity: 0; transform: translate(-105%, -20%) rotate(-8deg); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.ticket-reveal-ready .ticket-reveal__gesture { animation: none; }
+}
+
+.ticket-reveal__scratch { transition: none; }
+.ticket-reveal__scratch-controls.has-message { opacity: 1; z-index: 1; }
+.ticket-reveal__prize-star { color: #a47a3a; font-size: 30px; line-height: 1; }
+@media (prefers-reduced-motion: no-preference) {
+	.ticket-reveal__reward.is-unlocked .ticket-reveal__prize-star {
+		animation: ticket-prize-shine 800ms ease both;
+	}
+	.ticket-reveal__reward.is-unlocked .ticket-reveal__prize-code {
+		animation: ticket-prize-code-in 420ms ease both;
+	}
+}
+@keyframes ticket-prize-shine {
+	45% { transform: scale(1.25); text-shadow: 0 0 15px #be8d40; }
+}
+@keyframes ticket-prize-code-in {
+	from { opacity: 0; transform: translateY(4px); }
+}
+
+.ticket-reveal__closed-art {
+	display: grid;
+	place-items: center;
+	border: 1px solid #c8ac78;
+	border-radius: inherit;
+	background: linear-gradient(135deg, #c8ac78, #f7ebd2 35%, #dfcaa0 65%, #f7ebd2);
+}
+.ticket-reveal__closed-art span {
+	position: static;
+	color: #302719;
+}
+.ticket-reveal__gesture {
+	top: 39%;
+	filter: drop-shadow(0 1px 2px #fff9eb);
+}
+.ticket-reveal-ready .ticket-reveal__gesture {
+	animation-iteration-count: infinite;
+}
+
+.ticket-reveal__prize {
+	background: linear-gradient(135deg, #fdf0cc, #e8ce91 67%, #f5e2b4);
+}
+.ticket-reveal__reward.is-unlocked .ticket-reveal__prize {
+	background: linear-gradient(135deg, #fdf0cc, #e8ce91 67%, #f5e2b4);
+}
+.ticket-reveal__prize-kicker,
+.ticket-reveal__discount,
+.ticket-reveal__prize-code { color: #870a17; }
+.ticket-reveal__prize-star,
+.ticket-reveal__prize-pending { color: #315f7b; }
+.ticket-reveal__prize-code { border-color: #60849a; }
+.ticket-reveal__gesture { filter: brightness(0) invert(90%) sepia(39%) saturate(560%) hue-rotate(334deg) drop-shadow(0 2px 2px #420811); }
+
+.ticket-reveal__envelope > .ticket-reveal__revealed,
+.ticket-reveal__envelope > .ticket-reveal__actions {
+	position: absolute;
+	left: 0;
+	width: 100%;
+	margin: 0;
+}
+.ticket-reveal__envelope > .ticket-reveal__revealed { top: calc(100% + 20px); }
+.ticket-reveal__envelope > .ticket-reveal__actions { top: calc(100% + 72px); }
+.ticket-reveal__copy,
+.ticket-reveal__scratch-controls button {
+	letter-spacing: 1.4px;
+	font-weight: 500;
+	text-transform: uppercase;
+	border-radius: 999px;
+}
+.ticket-reveal__reward.is-unlocked .ticket-reveal__prize-code { animation: none; }
+
+@media (max-width: 760px) {
+	.ticket-reveal__envelope > .ticket-reveal__revealed,
+	.ticket-reveal__envelope > .ticket-reveal__actions {
+		position: static;
+		margin-top: 16px;
+	}
+}
+
+/* Reveal the card first, then its heading, description and action. */
+@media (prefers-reduced-motion: no-preference) {
+	.ticket-reveal-ready .ticket-reveal__envelope {
+		animation: ticket-stage-in 720ms cubic-bezier(.22, .8, .28, 1);
+	}
+
+	.ticket-reveal-ready .ticket-reveal__instruction :is(h1, h2, p) {
+		animation: ticket-copy-in 560ms cubic-bezier(.22, .8, .28, 1) var(--ticket-entry-delay) both;
+	}
+	.ticket-reveal__instruction--left h1 { --ticket-entry-delay: 170ms; }
+	.ticket-reveal__instruction--left p { --ticket-entry-delay: 265ms; }
+	.ticket-reveal__instruction--right h2 { --ticket-entry-delay: 230ms; }
+	.ticket-reveal__instruction--right p { --ticket-entry-delay: 325ms; }
+
+	.ticket-reveal-ready .ticket-reveal__close { animation: ticket-close-in 360ms ease 310ms both; }
+	.ticket-reveal__instruction { transition: opacity 300ms ease; }
+	.ticket-reveal__content:has(.ticket-reveal__reward[data-state="revealing"]) .ticket-reveal__instruction {
+		opacity: .52;
+	}
+
+	.ticket-reveal__revealed:not([hidden]) {
+		animation: ticket-copy-in 500ms cubic-bezier(.22, .8, .28, 1) 60ms both;
+	}
+	.ticket-reveal__actions:not([hidden]) .ticket-reveal__copy {
+		animation: ticket-action-in 540ms cubic-bezier(.22, .8, .28, 1) 220ms both;
+	}
+	.ticket-reveal__actions:not([hidden]) .ticket-reveal__copy:focus-visible {
+		animation-delay: 0ms;
+	}
+}
+
+@keyframes ticket-stage-in {
+	from { opacity: 0; transform: translateY(14px); clip-path: inset(7% 4% round 12px); }
+	65% { opacity: 1; }
+	to { opacity: 1; transform: translateY(0); clip-path: inset(-40px -40px -120px); }
+}
+
+@keyframes ticket-copy-in {
+	from { opacity: 0; transform: translateY(15px); clip-path: inset(0 0 75%); }
+	to { opacity: 1; transform: translateY(0); clip-path: inset(0); }
+}
+
+@keyframes ticket-close-in {
+	from { opacity: 0; }
+	to { opacity: 1; }
+}
+
+@keyframes ticket-action-in {
+	from { opacity: 0; transform: translateY(11px) scale(.96); }
+	to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+
+.ticket-reveal__envelope > .ticket-reveal__actions {
+	flex-flow: row wrap;
+}
+.ticket-reveal__save {
+	background: #fff9eb;
+}

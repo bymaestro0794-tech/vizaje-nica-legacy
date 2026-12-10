@@ -770,13 +770,13 @@ textarea.input:disabled {
 	padding: 0;
 	border: 0;
 	border-radius: 50%;
-	background: transparent;
-	color: var(--b2c-color-black);
+	background: #111111;
+	color: #ffffff;
 }
 
 .cart-drawer-promo__submit:hover {
-	background: var(--b2c-color-cream);
-	color: var(--b2c-color-black);
+	background: #797978;
+	color: #ffffff;
 	transform: none;
 }
 
@@ -1018,11 +1018,44 @@ textarea.input:disabled {
 }
 
 .cart-discount-choice__option.is-selected,
-.cart-drawer-promo__applied,
 .catalog-filter-option.is-selected {
 	border-color: var(--b2c-color-cream);
 	background: var(--b2c-color-cream);
 	color: var(--b2c-color-black);
+}
+
+.cart-drawer-promo__applied:not(.cart-drawer-promo__applied--roulette) {
+	border-color: #e2c2fe;
+	background: #e2c2fe;
+}
+
+body[data-site-theme] :is(
+	.header-actions__badge,
+	.mobile-header__badge,
+	.mobile-navigation__badge,
+	.mobile-tabbar__badge
+) {
+	background: #111111;
+	color: #ffffff;
+}
+
+.promocode-main-cart__btn:hover,
+.cart-drawer-summary__checkout:hover,
+.cart-drawer-summary__checkout:focus-visible,
+.cart-drawer-sticky__checkout:hover,
+.cart-drawer-sticky__checkout:focus-visible {
+	border-color: #e2c2fe;
+	background: #e2c2fe;
+	color: var(--b2c-color-black);
+	transform: translateY(-1px);
+}
+
+.cart-drawer-promo__remove:hover,
+.cart-drawer-promo__remove:focus-visible {
+	border-color: #111111;
+	background: #ffffff;
+	color: #111111;
+	transform: none;
 }
 
 .cart-discount-choice__option {

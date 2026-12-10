@@ -2,6 +2,8 @@
 $isRomanian =
     $lclang === 'ro';
 
+$cartWishlistIds = array_map('intval', explode(',', (string) get_cookie('produse_wishlust')));
+
 $totalItems =
     isset($total_items_cart)
         ? (int) $total_items_cart
@@ -112,6 +114,9 @@ $selectedDiscountLabel = $rouletteApplied
 $selectedDiscountCode = !empty($selectedDiscount['label'])
     ? (string) $selectedDiscount['label']
     : $promoCode;
+if ($discountChoice === 'matryoshka') {
+    $selectedDiscountLabel = '';
+}
 $promoChoiceAvailable = !empty($discountOptions['promo']['available']);
 $rouletteChoiceAvailable = !empty($discountOptions['roulette']['available']);
 $showDiscountChoice = ($promoChoiceAvailable && $rouletteChoiceAvailable)
@@ -238,42 +243,20 @@ if (
         class="cart-drawer-empty"
         data-cart-empty
     >
-        <div
-            class="cart-drawer-empty__icon"
-            aria-hidden="true"
-        >
-            <svg
-                width="38"
-                height="38"
-                viewBox="0 0 24 24"
-                fill="none"
-            >
-                <path
-                    d="M6 8H18L19 21H5L6 8Z"
-                    stroke="currentColor"
-                    stroke-width="1.3"
-                    stroke-linejoin="round"
-                />
-
-                <path
-                    d="M9 8V6.5C9 4.57 10.34 3 12 3C13.66 3 15 4.57 15 6.5V8"
-                    stroke="currentColor"
-                    stroke-width="1.3"
-                    stroke-linecap="round"
-                />
-            </svg>
-        </div>
+        <span class="cart-drawer-empty__icon" aria-hidden="true">
+            <img class="cart-drawer-empty__icon-image" src="/app/img/icons/cart-empty-bag.svg" width="70" height="75" alt="">
+        </span>
 
         <h3 class="cart-drawer-empty__title">
             <?= $isRomanian
                 ? 'Coșul este gol'
-                : 'Корзина пока пуста' ?>
+                : 'В корзине пока пусто' ?>
         </h3>
 
         <p class="cart-drawer-empty__text">
             <?= $isRomanian
-                ? 'Adăugați produsele pe care doriți să le cumpărați.'
-                : 'Добавьте товары, которые хотите купить.' ?>
+                ? 'Alegeți ce vă place și adăugați produsele în coș.'
+                : 'Найдите то, что вам понравится,<br>и добавьте товары в корзину.' ?>
         </p>
 
         <a
@@ -281,8 +264,8 @@ if (
             class="cart-drawer-empty__button"
         >
             <?= $isRomanian
-                ? 'Vezi catalogul'
-                : 'Перейти в каталог' ?>
+                ? 'Continuă cumpărăturile'
+                : 'Продолжить покупки' ?>
         </a>
     </div>
 
@@ -290,6 +273,48 @@ if (
 
     <div class="cart-drawer-content">
 
+        <?php
+        $this->load->model('site_themes_model');
+        $boxRaffle = $this->site_themes_model->getActiveBoxRaffle();
+        $raffleRows = array_column($cart_items, 'calculated');
+        $boxRaffleTicket = $this->site_themes_model->getBoxRaffleTicket($boxRaffle, $raffleRows);
+        $raffleLanguage = $isRomanian ? 'ro' : 'ru';
+        ?>
+        <?php if ($boxRaffle) : ?>
+            <?php
+            $raffleTotal = $this->site_themes_model->getBoxRaffleEligibleTotal($raffleRows) ?? 0;
+            $raffleMinimum = (float) $boxRaffle['min_total'];
+            $raffleQualified = $boxRaffleTicket !== null;
+            $raffleProgress = $raffleMinimum > 0 ? min(100, 100 * $raffleTotal / $raffleMinimum) : 0;
+            ?>
+            <section class="cart-drawer-raffle-banner<?= $raffleQualified ? ' is-qualified' : '' ?>">
+                <span class="cart-drawer-raffle-banner__icon" aria-hidden="true">
+                    <svg width="34" height="34" viewBox="0 0 32 32" fill="none">
+                        <path d="M5 14h22v14H5zM3 10h26v5H3z" fill="#111"/>
+                        <path d="M14 10h4v18h-4z" fill="#D41E3B"/>
+                        <path d="M16 10c-8 0-9-5-6-6 3-1 6 6 6 6Zm0 0c8 0 9-5 6-6-3-1-6 6-6 6Z" stroke="#111" stroke-width="2"/>
+                    </svg>
+                </span>
+                <div class="cart-drawer-raffle-banner__copy">
+                    <h3><?= $raffleQualified
+                        ? ($isRomanian ? 'Participați la tombolă' : 'Участвуйте в розыгрыше')
+                        : ($isRomanian ? 'Tombolă pentru cutia cadou' : 'Розыгрыш подарочного бокса') ?></h3>
+                    <p><?= $raffleQualified
+                        ? ($isRomanian ? 'Valoarea comenzii permite participarea' : 'Сумма заказа позволяет участвовать')
+                        : ($isRomanian ? 'Pentru a participa mai lipsesc ' : 'До условия участия осталось ')
+                            . mdl_format(max(0, $raffleMinimum - $raffleTotal)) . ' MDL' ?></p>
+                </div>
+                <a class="cart-drawer-raffle-banner__rules" href="#cart-drawer-raffle-rules" data-cart-raffle-rules>
+                    <?= $isRomanian ? 'Cum funcționează?' : 'Как это работает?' ?>
+                </a>
+                <?php if (!$raffleQualified) : ?>
+                    <div class="cart-drawer-raffle-banner__progress">
+                        <p><?= mdl_format(min($raffleTotal, $raffleMinimum)) ?> / <?= mdl_format($raffleMinimum) ?> MDL</p>
+                        <progress max="100" value="<?= $raffleProgress ?>" aria-label="<?= $isRomanian ? 'Progresul participării' : 'Прогресс участия' ?>"></progress>
+                    </div>
+                <?php endif; ?>
+            </section>
+        <?php else : ?>
         <section
     class="cart-drawer-shipping"
     data-cart-shipping
@@ -324,7 +349,12 @@ if (
         </div>
 
         <div class="cart-drawer-shipping__values">
-            <span data-cart-shipping-remaining aria-live="polite"><?= mdl_format($remainingForFreeShipping) ?> MDL</span>
+            <span aria-live="polite">
+                <?= $isRomanian
+                    ? 'Până la livrarea gratuită mai sunt '
+                    : 'До бесплатной доставки осталось ' ?>
+                <span data-cart-shipping-remaining><?= mdl_format($remainingForFreeShipping) ?> MDL</span>
+            </span>
 
             <span data-cart-shipping-threshold>
                 <?= mdl_format($freeShippingValue) ?>
@@ -351,6 +381,7 @@ if (
         </div>
     </div>
 </section>
+        <?php endif; ?>
 
         <?php if (!empty($black_friday_campaign)) : ?>
             <?php
@@ -370,9 +401,60 @@ if (
             class="cart-drawer-products"
             data-cart-products
         >   
+            <?php
+            $availableCartItems = array();
+            $giftCartItems = array();
+            $unavailableCartItems = array();
+
+            foreach ($cart_items as $cartItem) {
+                $cartItemCalculation =
+                    !empty($cartItem['calculated'])
+                    && is_array($cartItem['calculated'])
+                        ? $cartItem['calculated']
+                        : array();
+
+                $cartItemOutOfStock =
+                    isset($cartItemCalculation['max_quantity'])
+                    && (int) $cartItemCalculation['max_quantity'] <= 0;
+
+                if ($cartItemOutOfStock) {
+                    $unavailableCartItems[] = $cartItem;
+                } elseif (!empty($cartItemCalculation['is_gift'])) {
+                    $giftCartItems[] = $cartItem;
+                } else {
+                    $availableCartItems[] = $cartItem;
+                }
+            }
+
+            $giftItemsStartAt = count($availableCartItems);
+            $unavailableItemsStartAt = $giftItemsStartAt + count($giftCartItems);
+            $cartItemsForDisplay = array_merge(
+                $availableCartItems,
+                $giftCartItems,
+                $unavailableCartItems
+            );
+            ?>
+
             <?php foreach (
-                $cart_items as $item
+                $cartItemsForDisplay as $cartItemIndex => $item
             ) : ?>
+
+                <?php if ($cartItemIndex === $giftItemsStartAt && !empty($giftCartItems)) : ?>
+                    <h3 class="cart-drawer-out-of-stock__title">
+                        <?= $isRomanian ? 'Cadou' : 'Подарок' ?>
+                    </h3>
+                <?php endif; ?>
+
+                <?php if (
+                    $cartItemIndex === $unavailableItemsStartAt
+                    && !empty($unavailableCartItems)
+                ) : ?>
+                    <h3 class="cart-drawer-out-of-stock__title">
+                        <?= $isRomanian
+                            ? 'STOC EPUIZAT'
+                            : 'НЕТ В НАЛИЧИИ' ?>
+                    </h3>
+                <?php endif; ?>
 
                 <?php
                 $product =
@@ -457,10 +539,18 @@ if (
                     isset($calculated['promo_discount'])
                         ? (float) $calculated['promo_discount']
                         : 0;
+                $hasMatryoshkaDiscount = $discountChoice === 'matryoshka' && $promoDiscountAmount > 0;
+                $displayPrice = $currentPrice * (int) $item['qty'];
+                if ($hasMatryoshkaDiscount) {
+                    $oldPrice = $currentPrice;
+                    $discountAmount = $promoDiscountAmount;
+                    $displayPrice = (float) $calculated['final_total'];
+                }
 
                 $isRouletteGift = !empty($calculated['is_roulette_gift']);
                 $isPromotionGift = !empty($calculated['gift_promotion_id']);
                 $isGift = $isRouletteGift || $isPromotionGift;
+                $isOutOfStock = $maxStock <= 0;
 
                 $productUrl =
                     '/'
@@ -502,8 +592,9 @@ if (
                     ?>
 
                 <article
-                    class="cart-drawer-item"
+                    class="cart-drawer-item<?= $isOutOfStock ? ' is-out-of-stock' : ($isGift ? ' is-gift' : '') ?>"
                     data-cart-drawer-row
+                    <?= $isOutOfStock ? 'data-cart-out-of-stock' : '' ?>
 
                     data-rowid="<?= htmlspecialchars(
                         $item['rowid'],
@@ -552,33 +643,81 @@ if (
                         'UTF-8'
                     ) ?>"
                 >
-                    <a
-                        href="<?= htmlspecialchars(
-                            $productUrl,
-                            ENT_QUOTES,
-                            'UTF-8'
-                        ) ?>"
-                        class="cart-drawer-item__image"
-                    >
-                        <img
-                            src="<?= htmlspecialchars(
-                                $image,
+                    <div class="cart-drawer-item__media">
+                        <a
+                            href="<?= htmlspecialchars(
+                                $productUrl,
                                 ENT_QUOTES,
                                 'UTF-8'
                             ) ?>"
-                            alt="<?= htmlspecialchars(
-                                $product->title,
-                                ENT_QUOTES,
-                                'UTF-8'
-                            ) ?>"
+                            class="cart-drawer-item__image"
                         >
-                    </a>
+                            <img
+                                src="<?= htmlspecialchars(
+                                    $image,
+                                    ENT_QUOTES,
+                                    'UTF-8'
+                                ) ?>"
+                                alt="<?= htmlspecialchars(
+                                    $product->title,
+                                    ENT_QUOTES,
+                                    'UTF-8'
+                                ) ?>"
+                            >
+                        </a>
+
+                        <?php if (!$isGift) : ?>
+                            <?php $cartItemLiked = in_array((int) $product->id, $cartWishlistIds, true); ?>
+                            <button type="button" class="cart-drawer-image-action actions-info-card__like<?= $cartItemLiked ? ' _liked' : '' ?>"
+                                data-product-id="<?= (int) $product->id ?>" aria-pressed="<?= $cartItemLiked ? 'true' : 'false' ?>"
+                                aria-label="<?= $isRomanian ? 'Favorite' : 'Избранное' ?>">
+                                <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" aria-hidden="true">
+                                    <path stroke-width="1.25" d="M7.548 3.627 8 4.1l.452-.473c.371-.389 1.225-1.08 2.24-1.369.964-.275 2.078-.198 3.156.93 1.083 1.133 1.168 2.326.897 3.365-.28 1.077-.947 1.975-1.317 2.363l-3.255 3.406-1.824 1.909-.35.364-.348-.365-1.824-1.908-3.254-3.406c-.37-.388-1.037-1.286-1.318-2.363-.27-1.04-.186-2.232.897-3.365 1.077-1.128 2.191-1.205 3.156-.93 1.015.29 1.868.98 2.24 1.37Z"/>
+                                </svg>
+                            </button>
+                        <?php endif; ?>
+
+                        <div class="cart-drawer-quantity" data-cart-drawer-quantity>
+                            <button
+                                type="button"
+                                class="cart-drawer-quantity__button"
+                                data-cart-drawer-minus
+                                aria-label="<?= $isRomanian ? 'Micșorează cantitatea' : 'Уменьшить количество' ?>"
+                                <?= $isGift || (int) $item['qty'] <= 1 ? 'disabled' : '' ?>
+                            >
+                                <svg width="10" height="2" viewBox="0 0 10 2" fill="none" aria-hidden="true">
+                                    <path d="M0 1H10" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" />
+                                </svg>
+                            </button>
+
+                            <span
+                                class="cart-drawer-quantity__value"
+                                data-cart-drawer-qty
+                                data-rowid="<?= htmlspecialchars($item['rowid'], ENT_QUOTES, 'UTF-8') ?>"
+                                data-max="<?= (int) $maxStock ?>"
+                            ><?= (int) $item['qty'] ?></span>
+
+                            <button
+                                type="button"
+                                class="cart-drawer-quantity__button"
+                                data-cart-drawer-plus
+                                aria-label="<?= $isRomanian ? 'Mărește cantitatea' : 'Увеличить количество' ?>"
+                                <?= $isGift || (int) $item['qty'] >= (int) $maxStock ? 'disabled' : '' ?>
+                            >
+                                <svg width="10" height="10" viewBox="0 0 10 10" fill="none" aria-hidden="true">
+                                    <path d="M5 0V10M0 5H10" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" />
+                                </svg>
+                            </button>
+                        </div>
+                    </div>
 
                     <div class="cart-drawer-item__content">
                         <div class="cart-drawer-item__top">
                             <div>
                                 <p class="cart-drawer-item__brand">
-                                    <?= $isRouletteGift
+                                    <?= $isGift && !$isOutOfStock
+                                        ? htmlspecialchars($product->brand_title ?? '', ENT_QUOTES, 'UTF-8')
+                                        : ($isRouletteGift
                                         ? ($isRomanian ? 'CADOU RULETĂ' : 'ПОДАРОК РУЛЕТКИ')
                                         : ($isPromotionGift
                                             ? ($isRomanian ? 'CADOU PROMOȚIONAL' : 'ПОДАРОК АКЦИИ')
@@ -586,7 +725,7 @@ if (
                                         $product->brand_title,
                                         ENT_QUOTES,
                                         'UTF-8'
-                                    )) ?>
+                                    ))) ?>
                                 </p>
 
                                 <a
@@ -615,6 +754,11 @@ if (
                                         ) ?>
                                     </p>
                                 <?php endif; ?>
+                                <?php if ($isGift && !$isOutOfStock) : ?>
+                                    <span class="cart-drawer-item__gift-badge">
+                                        <?= $isRomanian ? 'CADOU' : 'В ПОДАРОК' ?>
+                                    </span>
+                                <?php endif; ?>
                             </div>
 
                             <button
@@ -627,16 +771,16 @@ if (
                                 <?= $isGift ? 'disabled aria-disabled="true"' : '' ?>
                             >
                                 <svg
-                                    width="20"
-                                    height="20"
-                                    viewBox="0 0 24 24"
+                                    width="13"
+                                    height="13"
+                                    viewBox="0 0 13 13"
                                     fill="none"
                                     aria-hidden="true"
                                 >
                                     <path
-                                        d="M7 7L17 17M17 7L7 17"
+                                        d="M1 1L12 12M12 1L1 12"
                                         stroke="currentColor"
-                                        stroke-width="1.4"
+                                        stroke-width="1"
                                         stroke-linecap="round"
                                     />
                                 </svg>
@@ -657,62 +801,18 @@ if (
                         </div>
 
                         <div class="cart-drawer-item__bottom">
-                            <div
-																class="cart-drawer-quantity"
-																data-cart-drawer-quantity
-														>
-																<button
-																		type="button"
-																		class="cart-drawer-quantity__button"
-																		data-cart-drawer-minus
-																		aria-label="<?= $isRomanian
-																				? 'Micșorează cantitatea'
-																				: 'Уменьшить количество' ?>"
-																		<?= $isGift || (int) $item['qty'] <= 1
-																				? 'disabled'
-																				: '' ?>
-																>
-																		<span aria-hidden="true">−</span>
-																</button>
-
-																<span
-																		class="cart-drawer-quantity__value"
-																		data-cart-drawer-qty
-																		data-rowid="<?= htmlspecialchars(
-																				$item['rowid'],
-																				ENT_QUOTES,
-																				'UTF-8'
-																		) ?>"
-																		data-max="<?= (int) $maxStock ?>"
-																>
-																		<?= (int) $item['qty'] ?>
-																</span>
-
-																<button
-																		type="button"
-																		class="cart-drawer-quantity__button"
-																		data-cart-drawer-plus
-																		aria-label="<?= $isRomanian
-																				? 'Mărește cantitatea'
-																				: 'Увеличить количество' ?>"
-																		<?= $isGift || (int) $item['qty'] >= (int) $maxStock
-																				? 'disabled'
-																				: '' ?>
-																>
-																		<span aria-hidden="true">+</span>
-																</button>
-														</div>
-
                             <div class="cart-drawer-item__price">
-                                <?php if ($isGift) : ?>
-                                    <span class="cart-drawer-item__discount">
-                                        <?= $isRomanian ? 'Cadou · 1 MDL' : 'Подарок · 1 MDL' ?>
-                                    </span>
-                                <?php elseif ($discountAmount > 0) : ?>
-                                    <span class="cart-drawer-item__discount">
+                                <?php if ($isOutOfStock) : ?>
+                                    <span class="cart-drawer-item__stock-status">
                                         <?= $isRomanian
-                                            ? 'Reducere'
-                                            : 'Скидка' ?>
+                                            ? 'STOC EPUIZAT'
+                                            : 'НЕТ В НАЛИЧИИ' ?>
+                                    </span>
+                                <?php elseif (!$isGift && $discountAmount > 0) : ?>
+                                    <span class="cart-drawer-item__discount">
+                                        <?= $hasMatryoshkaDiscount
+                                            ? ($isRomanian ? 'Reducere progresivă' : 'Матрёшка')
+                                            : ($isRomanian ? 'Reducere' : 'Скидка') ?>
 
                                         <?= mdl_format($discountAmount) ?>
 
@@ -720,8 +820,9 @@ if (
                                     </span>
                                 <?php endif; ?>
 
+                                <?php if (!$isOutOfStock) : ?>
                                 <div class="cart-drawer-item__price-row">
-                                    <?php if ($oldPrice > 0) : ?>
+                                    <?php if (!$isGift && $oldPrice > 0) : ?>
                                         <span class="cart-drawer-item__old-price">
                                             <?= mdl_format($oldPrice * (int) $item['qty']) ?>
                                             <?= MDL ?>
@@ -729,10 +830,11 @@ if (
                                     <?php endif; ?>
 
                                     <strong class="cart-drawer-item__current-price">
-                                        <?= mdl_format($currentPrice * (int) $item['qty']) ?>
+                                        <?= mdl_format($displayPrice) ?>
                                         <?= MDL ?>
                                     </strong>
                                 </div>
+                                <?php endif; ?>
                             </div>
                         </div>
                     </div>
@@ -740,6 +842,85 @@ if (
 
             <?php endforeach; ?>
         </div>
+        <?php if ($boxRaffleTicket !== null) : ?>
+            <?php
+            $ticketDisplayNumber = $this->site_themes_model->getBoxRaffleDisplayNumber($boxRaffleTicket);
+            $ticketRevealSecret = (string) config_item('box_raffle_ticket_secret');
+            $ticketRevealProof = strlen($ticketRevealSecret) >= 32
+                ? hash_hmac('sha256', 'ticket-reveal:' . $boxRaffleTicket, $ticketRevealSecret)
+                : '';
+            $ticketRevealUrl = '/' . $lclang . '/ticket-reveal/' . rawurlencode($boxRaffleTicket)
+                . ($ticketRevealProof !== '' ? '-' . $ticketRevealProof : '');
+            ?>
+            <section class="cart-drawer-raffle-ticket">
+                <h3><?= $isRomanian ? 'Tombolă pentru cutia cadou' : 'Розыгрыш бокса' ?></h3>
+                <article class="cart-drawer-item cart-drawer-raffle-ticket__card">
+                    <div class="cart-drawer-item__image">
+                        <img src="/app/img/raffle/holiday-ticket-front.png" width="100" height="100" alt="" loading="lazy">
+                        <button type="button" class="cart-drawer-image-action" data-cart-ticket-preview
+                            aria-label="<?= $isRomanian ? 'Vezi biletul' : 'Посмотреть билет' ?>">
+                            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.25" aria-hidden="true">
+                                <path d="M1 8s2.5-4.5 7-4.5S15 8 15 8s-2.5 4.5-7 4.5S1 8 1 8Z"/>
+                                <circle cx="8" cy="8" r="2"/>
+                            </svg>
+                        </button>
+                    </div>
+                    <div>
+                        <p class="cart-drawer-item__brand">VIZAJE NICA</p>
+                        <p class="cart-drawer-item__name"><?= html_escape(($boxRaffle['title_' . $raffleLanguage] ?? '') ?: ($isRomanian ? 'Bilet la tombolă' : 'Билет на розыгрыш')) ?></p>
+                        <?php if (!empty($boxRaffle['description_' . $raffleLanguage])) : ?>
+                            <p class="cart-drawer-item__variant"><?= nl2br(html_escape($boxRaffle['description_' . $raffleLanguage])) ?></p>
+                        <?php endif; ?>
+                        <span class="cart-drawer-item__gift-badge">№ <?= html_escape($ticketDisplayNumber ?: $boxRaffleTicket) ?></span>
+                    </div>
+                </article>
+                <dialog class="cart-drawer-ticket-preview" aria-label="<?= $isRomanian ? 'Bilet la tombolă' : 'Билет на розыгрыш' ?>">
+                    <button type="button" class="cart-drawer-ticket-preview__close" data-cart-ticket-close
+                        aria-label="<?= $isRomanian ? 'Închide biletul' : 'Закрыть билет' ?>">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                            <path d="M5 5 19 19M19 5 5 19" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                        </svg>
+                    </button>
+                    <div class="cart-drawer-ticket-preview__stage" data-cart-ticket-stage tabindex="0"
+                        role="slider" aria-label="<?= $isRomanian ? 'Rotiți biletul' : 'Повернуть билет' ?> № <?= html_escape($ticketDisplayNumber ?: $boxRaffleTicket) ?>"
+                        aria-valuemin="-180" aria-valuemax="180" aria-valuenow="0"
+                        aria-valuetext="<?= $isRomanian ? 'Fața biletului' : 'Лицевая сторона билета' ?>"
+                        data-front-label="<?= $isRomanian ? 'Fața biletului' : 'Лицевая сторона билета' ?>"
+                        data-back-label="<?= $isRomanian ? 'Versoul biletului' : 'Обратная сторона билета' ?>">
+                        <div class="cart-drawer-ticket-preview__arrival">
+                            <div class="cart-drawer-ticket-preview__ticket" data-cart-ticket-rotator>
+                                <div class="cart-drawer-ticket-preview__face cart-drawer-ticket-preview__face--front" aria-hidden="true">
+                                    <div class="cart-drawer-ticket-preview__artboard cart-drawer-ticket-preview__artboard--front">
+                                        <img class="cart-drawer-ticket-preview__artwork" src="/app/img/raffle/holiday-ticket-front.png" alt="">
+                                        <span class="cart-drawer-ticket-preview__printed-number"><?= html_escape($ticketDisplayNumber) ?></span>
+                                    </div>
+                                </div>
+                                <div class="cart-drawer-ticket-preview__face cart-drawer-ticket-preview__face--back" aria-hidden="true">
+                                    <div class="cart-drawer-ticket-preview__artboard cart-drawer-ticket-preview__artboard--back">
+                                        <img class="cart-drawer-ticket-preview__artwork" src="/app/img/raffle/holiday-ticket-back.png" alt="">
+                                        <a class="cart-drawer-ticket-preview__secret-link" data-cart-ticket-reveal-link
+                                            href="<?= html_escape($ticketRevealUrl) ?>"
+                                            aria-label="<?= $isRomanian ? 'Deschide surpriza' : 'Открыть сюрприз' ?>">
+                                            <img class="cart-drawer-ticket-preview__tap-hand" src="/app/img/raffle/pointer-hand.png" alt="" aria-hidden="true">
+                                            <span class="cart-drawer-ticket-preview__barcode" aria-hidden="true"></span>
+                                            <span class="cart-drawer-ticket-preview__qr-label"><?= $isRomanian ? 'DESCOPERĂ' : 'ОТКРЫТЬ' ?></span>
+                                        </a>
+                                    </div>
+                                </div>
+                            </div>
+                            <p class="cart-drawer-ticket-preview__controls">
+                                <span class="cart-drawer-ticket-preview__controls-desktop">
+                                    <?= $isRomanian ? '← → Rotiți biletul  ·  Esc Închideți' : '← → Вращать билет  ·  Esc Закрыть' ?>
+                                </span>
+                                <span class="cart-drawer-ticket-preview__controls-mobile">
+                                    <?= $isRomanian ? 'Glisați la stânga sau la dreapta' : 'Проведите влево или вправо' ?>
+                                </span>
+                            </p>
+                        </div>
+                    </div>
+                </dialog>
+            </section>
+        <?php endif; ?>
        <section
             class="cart-drawer-promo"
             data-cart-promo
@@ -850,6 +1031,10 @@ if (
                         </button>
                     </div>
                 </div>
+
+                <p class="cart-drawer-promo__applied-note">
+                    <?= $isRomanian ? 'Cod promoțional aplicat' : 'Промокод применён' ?>
+                </p>
                 
                 <?php if (
                     !empty($promoExcludedBrandTitles)
@@ -892,8 +1077,14 @@ if (
                     class="cart-drawer-promo__form"
                     data-cart-promo-form
                 >
+                    <?php if (!empty($matryoshka)) : ?>
+                        <label class="cart-drawer-promo__caption" for="cart-drawer-promo-code">
+                            <?= $isRomanian ? 'Cod promoțional' : 'Промокод' ?>
+                        </label>
+                    <?php endif; ?>
                     <div class="cart-drawer-promo__field">
                         <input
+                            id="cart-drawer-promo-code"
                             type="text"
                             name="code"
                             class="cart-drawer-promo__input"
@@ -904,8 +1095,8 @@ if (
                                 'UTF-8'
                             ) ?>"
                             placeholder="<?= $isRomanian
-                                ? 'Introduceți codul promoțional'
-                                : 'Введите промокод' ?>"
+                                ? 'INTRODUCEȚI CODUL PROMOȚIONAL'
+                                : 'ВВЕСТИ ПРОМОКОД' ?>"
                             autocomplete="off"
                             maxlength="64"
                         >
@@ -946,6 +1137,90 @@ if (
                 <?php if ($promoApplied) : ?>
                     <p class="cart-drawer-promo__error" data-cart-promo-error hidden></p>
                 <?php endif; ?>
+            <?php endif; ?>
+            <?php
+            $excludedMatryoshkaBrands = $matryoshka['excluded_brands'] ?? array();
+            $showNextTier = !empty($matryoshka['next']);
+            $showMatryoshka = !empty($matryoshka);
+            ?>
+            <?php if ($showMatryoshka) : ?>
+                <div class="cart-drawer-promo__matryoshka-note">
+                    <div class="cart-drawer-promo__matryoshka-heading">
+                        <span aria-hidden="true">%</span>
+                        <strong>
+                            <?= $isRomanian ? 'Reducere progresivă' : 'Матрёшка' ?>
+                            <?php if ($discountChoice === 'matryoshka') : ?>
+                                · <?= $isRomanian ? 'reducere' : 'скидка' ?> <?= html_escape((string) $matryoshka['percent']) ?>%
+                            <?php endif; ?>
+                        </strong>
+                    </div>
+                    <?php if ($showNextTier) :
+                        $remaining = $matryoshka['next']['quantity'] - $matryoshka['quantity'];
+                        $percent = $matryoshka['next']['percent'];
+                        if ($remaining === 1) {
+                            $message = sprintf(
+                                $isRomanian
+                                    ? 'Mai adăugați 1 produs și obțineți o reducere de %s%%.'
+                                    : 'Добавьте ещё 1 товар — получите скидку %s%%.',
+                                $percent
+                            );
+                        } else {
+                            $message = sprintf(
+                                $isRomanian
+                                    ? 'Mai adăugați %d buc. din promoție pentru o reducere de %s%%.'
+                                    : 'Добавьте ещё %d шт. из акции — скидка вырастет до %s%%.',
+                                $remaining,
+                                $percent
+                            );
+                        }
+                    ?>
+                        <p><?= html_escape($message) ?></p>
+                    <?php elseif ($discountChoice === 'matryoshka') : ?>
+                        <p><?= html_escape(sprintf(
+                            $isRomanian ? 'Reducerea maximă de %s%% a fost aplicată.' : 'Применена максимальная скидка %s%%.',
+                            $matryoshka['percent']
+                        )) ?></p>
+                    <?php endif; ?>
+                    <?php if (in_array($discountChoice, array('promo', 'roulette'), true)) : ?>
+                        <p><?= $isRomanian
+                            ? 'Pentru această comandă se aplică reducerea selectată.'
+                            : 'В этом заказе действует выбранная скидка. Скидки не суммируются.' ?></p>
+                    <?php elseif (!$showNextTier && $discountChoice !== 'matryoshka') : ?>
+                        <p><?= $isRomanian ? 'Reducerea se aplică produselor eligibile la preț întreg.' : 'Скидка применяется к подходящим товарам по полной цене.' ?></p>
+                    <?php endif; ?>
+                    <?php if (!empty($matryoshka['tiers'])) : ?>
+                        <ol class="cart-drawer-promo__matryoshka-tiers" aria-label="<?= $isRomanian ? 'Trepte de reducere' : 'Ступени скидки' ?>">
+                            <?php foreach ($matryoshka['tiers'] as $index => $tier) :
+                                $quantity = (int) $tier['quantity'];
+                                $nextTier = $matryoshka['tiers'][$index + 1] ?? null;
+                                $reached = $quantity <= $matryoshka['quantity'];
+                                $current = $reached && (!$nextTier || $nextTier['quantity'] > $matryoshka['quantity']);
+                                $lineFilled = $nextTier && $nextTier['quantity'] <= $matryoshka['quantity'];
+                                $lastDigit = $quantity % 10;
+                                $lastTwoDigits = $quantity % 100;
+                                $unit = $isRomanian
+                                    ? ($quantity === 1 ? 'produs' : 'produse')
+                                    : (($lastTwoDigits >= 11 && $lastTwoDigits <= 14) ? 'товаров'
+                                        : ($lastDigit === 1 ? 'товар' : ($lastDigit >= 2 && $lastDigit <= 4 ? 'товара' : 'товаров')));
+                            ?>
+                                <li class="<?= $reached ? 'is-reached ' : '' ?><?= $current ? 'is-current ' : '' ?><?= $lineFilled ? 'is-line-filled' : '' ?>" <?= $current ? 'aria-current="step"' : '' ?>>
+                                    <span><?= html_escape((string) $tier['percent']) ?>%</span>
+                                    <small><?= $quantity ?> <?= $unit ?></small>
+                                </li>
+                            <?php endforeach; ?>
+                        </ol>
+                    <?php endif; ?>
+                    <?php if ($excludedMatryoshkaBrands) : ?>
+                        <div class="cart-drawer-promo__matryoshka-exclusions">
+                            <?php foreach ($excludedMatryoshkaBrands as $brand) : ?>
+                                <p><?= html_escape(sprintf(
+                                    $isRomanian ? '%s nu participă la reducerea progresivă.' : '%s не участвует в «Матрёшке».',
+                                    $brand
+                                )) ?></p>
+                            <?php endforeach; ?>
+                        </div>
+                    <?php endif; ?>
+                </div>
             <?php endif; ?>
             <span
                 class="cart-drawer__halloween-bats"
@@ -1105,14 +1380,63 @@ if (
                 </p>
             <?php endif; ?>
 
+            <?php if ($boxRaffle) : ?>
+                <section class="cart-drawer-raffle-rules" id="cart-drawer-raffle-rules"
+                    data-cart-raffle-rules-panel aria-labelledby="cart-raffle-rules-title" hidden>
+                    <button type="button" class="cart-drawer-raffle-rules__back" data-cart-raffle-rules-back>
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                            <path d="M19 12H5m0 0 6-6m-6 6 6 6" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+                        </svg>
+                        <?= $isRomanian ? 'Înapoi' : 'Назад' ?>
+                    </button>
+                    <button type="button" class="cart-drawer-raffle-rules__close" data-cart-drawer-close
+                        aria-label="<?= $isRomanian ? 'Închide coșul' : 'Закрыть корзину' ?>">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                            <path d="M5 5 19 19M19 5 5 19" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+                        </svg>
+                    </button>
+                    <div class="cart-drawer-raffle-rules__content">
+                        <h2 id="cart-raffle-rules-title"><?= $isRomanian ? 'Cum participați la tombolă' : 'Как участвовать в розыгрыше' ?></h2>
+                        <p class="cart-drawer-raffle-rules__intro"><?= $isRomanian
+                            ? 'Adăugați produse în coș în valoare de cel puțin ' . mdl_format($boxRaffle['min_total']) . ' MDL pentru a îndeplini condiția de participare la tombola pentru cutia cadou.'
+                            : 'Соберите корзину на сумму от ' . mdl_format($boxRaffle['min_total']) . ' MDL, чтобы выполнить условие участия в розыгрыше подарочного бокса.' ?></p>
+
+                        <div class="cart-drawer-raffle-rules__hero">
+                            <span class="cart-drawer-raffle-rules__gift" aria-hidden="true">
+                                <svg width="72" height="72" viewBox="0 0 32 32" fill="none">
+                                    <path d="M5 14h22v14H5zM3 10h26v5H3z" fill="#111"/>
+                                    <path d="M14 10h4v18h-4z" fill="#D41E3B"/>
+                                    <path d="M16 10c-8 0-9-5-6-6 3-1 6 6 6 6Zm0 0c8 0 9-5 6-6-3-1-6 6-6 6Z" stroke="#111" stroke-width="2"/>
+                                </svg>
+                            </span>
+                            <div>
+                                <h3><?= $isRomanian ? 'Șansa de a câștiga o cutie cadou' : 'Шанс выиграть подарочный бокс' ?></h3>
+                                <p><?= $isRomanian
+                                    ? 'Îndepliniți condițiile campaniei și obțineți șansa de a participa la tombolă.'
+                                    : 'Выполните условия акции и получите возможность участвовать в розыгрыше.' ?></p>
+                            </div>
+                        </div>
+
+                        <ol class="cart-drawer-raffle-rules__steps">
+                            <li><span aria-hidden="true">01</span><div><h3><?= $isRomanian ? 'Adăugați produse în coș' : 'Добавьте товары в корзину' ?></h3><p><?= $isRomanian ? 'Alegeți orice produse eligibile.' : 'Выбирайте любые подходящие товары.' ?></p></div></li>
+                            <li><span aria-hidden="true">02</span><div><h3><?= $isRomanian ? 'Atingeți suma de ' : 'Достигните суммы ' ?><?= mdl_format($boxRaffle['min_total']) ?> MDL</h3><p><?= $isRomanian ? 'Urmăriți progresul în partea de sus a coșului.' : 'Следите за прогрессом в верхней части корзины.' ?></p></div></li>
+                            <li><span aria-hidden="true">03</span><div><h3><?= $isRomanian ? 'Participați la tombolă' : 'Участвуйте в розыгрыше' ?></h3><p><?= $isRomanian
+                                ? 'Câștigătorii sunt stabiliți conform regulamentului. Primirea cadoului nu este garantată.'
+                                : 'Победителя определят по правилам акции. Получение подарка не гарантируется.' ?></p></div></li>
+                        </ol>
+                        <p class="cart-drawer-raffle-rules__note"><?= nl2br(html_escape($boxRaffle[$isRomanian ? 'rules_ro' : 'rules_ru'])) ?></p>
+                    </div>
+                </section>
+            <?php endif; ?>
+
            <a
                 href="/<?= $lclang ?>/<?= $menu['all'][19]->uri ?>"
                 class="cart-drawer-summary__checkout"
                 data-cart-checkout
             >
                 <?= $isRomanian
-                    ? 'Finalizează comanda'
-                    : 'Оформить заказ' ?>
+                    ? 'Continuă spre finalizarea comenzii'
+                    : 'Перейти к оформлению заказа' ?>
             </a>
         </section>
 

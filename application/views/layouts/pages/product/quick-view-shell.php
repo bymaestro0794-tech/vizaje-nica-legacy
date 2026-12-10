@@ -28,6 +28,8 @@ defined('BASEPATH') or exit('No direct script access allowed');
 			class="product-quick-view__handle"
 			aria-hidden="true"
 		></div>
+		<button type="button" class="fast-add-sheet-handle" data-quick-view-close
+			aria-label="<?= $lclang === 'ro' ? 'Închide' : 'Закрыть' ?>"></button>
 
 		<button
 			type="button"
@@ -39,6 +41,7 @@ defined('BASEPATH') or exit('No direct script access allowed');
 		>
 			<span></span>
 			<span></span>
+			<img class="fast-add-close-icon" src="/app/img/quick-view/close.svg" width="20" height="20" alt="">
 		</button>
 
 		<div

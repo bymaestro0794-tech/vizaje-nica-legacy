@@ -148,6 +148,11 @@ if ($checkoutErrorMessage === '' && $promoCheckoutError) {
                         <?= htmlspecialchars($checkoutErrorMessage, ENT_QUOTES, 'UTF-8') ?>
                     </p>
                 <?php endif; ?>
+                <?php if (!empty($_SESSION['pending_online_order_id'])) : ?>
+                    <a class="vn-checkout-payment-resume" href="/<?= $lclang ?>/payment-resume">
+                        <?= $lclang === 'ro' ? 'Continuați plata comenzii' : 'Продолжить оплату заказа' ?>
+                    </a>
+                <?php endif; ?>
                 <div class="order__main main-order">
                     <?php if (!empty($checkout_draft_token)) : ?>
                         <button type="button" class="vn-checkout-draft-clear" data-checkout-draft-clear>

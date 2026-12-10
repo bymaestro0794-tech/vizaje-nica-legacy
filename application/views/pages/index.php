@@ -470,6 +470,7 @@ $b2cCss = [
 $currentView = trim((string) ($inner_view ?? ''), '/');
 $isCreatorApplicationPage = $currentView === 'pages/creator_program/application';
 $isOrderSuccessPage = $currentView === 'pages/cart/success';
+$isTicketRevealPage = $currentView === 'pages/raffle/ticket-reveal';
 $rouletteExcludedViews = array(
     'pages/cart/checkout',
     'pages/cart/success',
@@ -548,12 +549,6 @@ switch ($currentView) {
 
         break;
 
-    case 'pages/offers/niche_sale':
-        $pageCss[] = 'app/css/style/05-home.css';
-        $pageCss[] = 'app/css/style/06-catalog.css?v=20261026-category-scroll';
-        $pageCss[] = 'app/css/style/15-nouislider.css';
-        break;
-
     case 'pages/catalog/index':
     case 'pages/catalog/mobile_categories':
     case 'pages/catalog/category':
@@ -584,6 +579,9 @@ switch ($currentView) {
         break;
     case 'pages/partners/index':
         $pageCss[] = 'app/css/style/39-partners-landing.css';
+        break;
+    case 'pages/raffle/ticket-reveal':
+        $pageCss[] = 'app/css/pages/ticket-reveal.css';
         break;
 
 }
@@ -706,7 +704,7 @@ if (!empty($is_legal_document_page)) {
             src="https://www.facebook.com/tr?id=1534298674427845&ev=PageView&noscript=1" /></noscript>
     <!-- End Meta Pixel Code -->
 <?php endif; ?>
-<?php if (!$isCreatorApplicationPage && !$isOrderSuccessPage && $currentView !== 'pages/cart/checkout' && !empty($consent['functional'])) : ?>
+<?php if (!$isCreatorApplicationPage && !$isOrderSuccessPage && !$isTicketRevealPage && $currentView !== 'pages/cart/checkout' && !empty($consent['functional'])) : ?>
 
     <!-- Jivo temporarily disabled; kept here for a quick rollback.
     <script src="//code.jivo.ru/widget/NdUaPxVHnN" async></script>
@@ -804,7 +802,7 @@ if (!empty($is_legal_document_page)) {
 </head>
 
 <body
-    class="_webp <?= $isCreatorApplicationPage ? 'creator-application-page' : ($isOrderSuccessPage ? '' : 'is-loading') ?> <?= $isOrderSuccessPage ? 'order-success-page' : '' ?> <?= !empty($body_class) ? $body_class : '' ?>"
+    class="_webp <?= $isTicketRevealPage ? 'ticket-reveal-loader' : '' ?> <?= $isCreatorApplicationPage ? 'creator-application-page' : ($isOrderSuccessPage ? '' : 'is-loading') ?> <?= $isOrderSuccessPage ? 'order-success-page' : '' ?> <?= !empty($body_class) ? $body_class : '' ?>"
     data-site-theme="<?= htmlspecialchars((string) ($site_theme_key ?? 'default'), ENT_QUOTES, 'UTF-8') ?>"
 >
 <?php if ($currentView === 'pages/main/index') : ?>
@@ -824,6 +822,21 @@ if (!empty($is_legal_document_page)) {
 <?php endif; ?>
 
         <!-- App Loader -->
+<?php if ($isTicketRevealPage) : ?>
+    <div class="app-loader app-loader--star" id="appLoader">
+        <div class="app-loader__light" aria-hidden="true"></div>
+        <div class="app-loader__star-shell" aria-hidden="true">
+            <img
+                class="app-loader__flare"
+                src="<?= asset_url('app/img/preloader/north-star-flare.png') ?>"
+                alt=""
+                width="640"
+                height="640"
+                fetchpriority="high"
+            >
+        </div>
+    </div>
+<?php else : ?>
     <div class="app-loader" id="appLoader">
         <div class="app-loader__logo">
             <img class="app-loader__img" src="<?= ($site_theme_key ?? 'default') === 'halloween' ? '/app/img/hollow.svg' : ((($site_theme_key ?? 'default') === 'new_year') ? '/app/img/themes/new-year/logo-mark.png' : '/app/img/icons-2/logo-2.svg') ?>" alt="Vizaje-Nica">
@@ -831,6 +844,7 @@ if (!empty($is_legal_document_page)) {
 
         <div class="app-loader__line"></div>
     </div>
+<?php endif; ?>
 
 <?php if (!empty($consent['analytics'])) : ?>
     <!-- Google Tag Manager (noscript) -->
@@ -848,7 +862,7 @@ if (!empty($is_legal_document_page)) {
                 if (d.head) d.head.appendChild(s);
             })(document);
         </script> -->
-        <?php if ($isCreatorApplicationPage || $isOrderSuccessPage) {
+        <?php if ($isCreatorApplicationPage || $isOrderSuccessPage || $isTicketRevealPage) {
             // These flows use a focused, standalone layout without the storefront header.
         } elseif ($currentView === 'pages/certificat/index') {
             $this->load->view('/layouts/pages/certificate_builder_header');
@@ -859,11 +873,11 @@ if (!empty($is_legal_document_page)) {
         } else {
             $this->load->view('/layouts/pages/header');
         } ?>
-        <?php if (!$isCreatorApplicationPage && !$isOrderSuccessPage && !empty($welcome_offer_timer)) { ?>
+        <?php if (!$isCreatorApplicationPage && !$isOrderSuccessPage && !$isTicketRevealPage && !empty($welcome_offer_timer)) { ?>
             <?php $this->load->view('layouts/pages/welcome-offer-countdown'); ?>
         <?php } ?>
         <?php $this->load->view($inner_view); ?>
-        <?php if ($isCreatorApplicationPage || $isOrderSuccessPage) {
+        <?php if ($isCreatorApplicationPage || $isOrderSuccessPage || $isTicketRevealPage) {
             // Keep standalone flows free of the storefront footer.
         } elseif (!empty($minimal_page)) {
             $this->load->view('/layouts/pages/gift_card_footer');
@@ -872,7 +886,7 @@ if (!empty($is_legal_document_page)) {
         } ?>
     </div>
 
-    <?php if (!$isCreatorApplicationPage && !$isOrderSuccessPage) { ?>
+    <?php if (!$isCreatorApplicationPage && !$isOrderSuccessPage && !$isTicketRevealPage) { ?>
     <?php
     $this->load->view(
         '/layouts/pages/cart/drawer',
@@ -904,6 +918,12 @@ if (!empty($is_legal_document_page)) {
         <?php $this->load->view('partials/creator-link-widget'); ?>
     <?php } ?>
     <?php } ?>
+    <?php if ($isTicketRevealPage && empty($client_info)) : ?>
+        <?php $this->load->view('/layouts/pages/auth/drawer'); ?>
+    <?php endif; ?>
+    <?php if ($isTicketRevealPage || !empty($ticket_reward_save_notice)) : ?>
+        <?php $this->load->view('/layouts/pages/ticket-reward-notice'); ?>
+    <?php endif; ?>
     <div class="select_variation d_none">
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" xmlns="http://www.w3.org/2000/svg">
             <path d="M9 16.1698L4.83 11.9998L3.41 13.4098L9 18.9998L21 6.99984L19.59 5.58984L9 16.1698Z" fill="red" />
@@ -1035,6 +1055,7 @@ if (!empty($is_legal_document_page)) {
     <script src="<?= asset_url('app/js/components/black-friday-timer.js') ?>" defer></script>
     <?php if ($rouletteShouldRender) { ?><script src="<?= asset_url('app/js/components/roulette-wheel.js') ?>" defer></script><?php } ?>
 <?php if (!empty($client_info->id)) { ?><script src="<?= asset_url('app/js/components/qrcode.min.js') ?>" defer></script><script src="<?= asset_url('app/js/components/creator-link-widget.js') ?>" defer></script><?php } ?>
+<?php if ($currentView === 'pages/raffle/ticket-reveal') { ?><script src="<?= asset_url('app/js/components/ticket-scratch.js') ?>" defer></script><?php } ?>
 <?php if ($currentView === 'pages/account/index' && !empty($client_info->id)) { ?><script src="<?= asset_url('app/js/components/account-avatar-picker.js?v=20261204-avatar-picker') ?>" defer></script><?php } ?>
     <!-- APP JS START HERE -->
      <?php if ($currentView === 'pages/main/index') { ?>

@@ -5,18 +5,7 @@ $isRomanian = $lclang === 'ro';
 $pageTitle = trim((string) $page_name);
 ?>
 <main class="page page--legal-document legal-file-page">
-    <section class="breacrums">
-        <div class="breacrums__container _container">
-            <ul class="breacrums__list">
-                <li class="breacrums__item">
-                    <a href="/<?= htmlspecialchars($lclang, ENT_QUOTES, 'UTF-8') ?>" class="breadcrums__link"><?= htmlspecialchars($home_bc_title, ENT_QUOTES, 'UTF-8') ?></a>
-                </li>
-                <li class="breacrums__item">
-                    <p class="breacrums__name"><?= htmlspecialchars($pageTitle, ENT_QUOTES, 'UTF-8') ?></p>
-                </li>
-            </ul>
-        </div>
-    </section>
+    <?php $this->load->view('pages/legal/document-navigation'); ?>
 
     <section class="legal-document-page">
         <div class="catalog__container _container legal-document__container">

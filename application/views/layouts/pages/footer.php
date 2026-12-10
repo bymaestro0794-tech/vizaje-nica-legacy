@@ -105,6 +105,28 @@ if ($hasBlogArticles) {
 ?>
 
 <footer class="footer footer--storefront">
+    <?php if (!empty($is_compact_legal_page)) : ?>
+        <div class="legal-footer-mobile">
+            <a class="legal-footer-mobile__brand" href="<?= html_escape($homeUrl) ?>">VIZAJE NICA</a>
+            <p><?= $isRomanian ? 'Informații pentru cumpărători' : 'Информация для покупателей' ?></p>
+            <nav class="legal-footer-mobile__links" aria-label="<?= $isRomanian ? 'Informații pentru cumpărători' : 'Информация для покупателей' ?>">
+                <?php foreach ($footerMenuThird as $link) : ?>
+                    <?php if (empty($link->uri)) continue; ?>
+                    <a href="<?= html_escape($homeUrl . '/' . ltrim($link->uri, '/')) ?>"><?= html_escape($link->title) ?></a>
+                <?php endforeach; ?>
+                <button type="button" data-cookie-action="settings"><?= $isRomanian ? 'Setări cookie' : 'Настройки cookie' ?></button>
+            </nav>
+            <?php $legalSocialLinks = array_column($socialLinks, 'url', 'title'); ?>
+            <?php if (!empty($telegram_support['enabled']) && !empty($telegram_support['url'])) $legalSocialLinks['Telegram'] = $telegram_support['url']; ?>
+            <div class="legal-footer-mobile__social">
+                <?php foreach (['Instagram', 'Telegram', 'Facebook', 'TikTok'] as $name) : ?>
+                    <?php if (empty($legalSocialLinks[$name])) continue; ?>
+                    <a href="<?= html_escape($legalSocialLinks[$name]) ?>" target="_blank" rel="noopener noreferrer"><?= $name ?></a>
+                <?php endforeach; ?>
+            </div>
+            <p class="legal-footer-mobile__copy">© 1990–<?= date('Y') ?> VIZAJE NICA</p>
+        </div>
+    <?php endif; ?>
     <div class="footer__main main-footer">
         <div class="main-footer__container _container">
             <div class="main-footer__content">

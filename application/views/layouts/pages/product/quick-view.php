@@ -222,6 +222,8 @@ if (!empty($product->variable)) {
 						?? ''
 					),
 
+				'barcode' => (string) ($variation->barcode ?? ''),
+
 				'colors' =>
 					$colors,
 
@@ -605,6 +607,7 @@ if (!empty($initialVariation)) {
 <div
 	class="quick-view-product b2c-quick-view-product"
 	data-quick-view-product
+	data-fast-add-variants="<?= count($variations) ?>"
 	data-product-id="<?= $productId ?>"
 	data-selected-variation="<?= $initialVariationId ?>"
 >
@@ -755,13 +758,13 @@ if (!empty($initialVariation)) {
 				) ?>"
 				class="quick-view-product__details"
 			>
-				<?= $isRomanian
+				<span class="quick-view-details-label"><?= $isRomanian
 					? 'Detalii despre produs'
-					: 'Подробнее о товаре' ?>
+					: 'Подробнее о товаре' ?></span>
+				<span class="fast-add-details-label"><?= $isRomanian ? 'Detalii' : 'Подробнее' ?></span>
 
-				<span aria-hidden="true">
-					→
-				</span>
+				<span aria-hidden="true">→</span>
+				<img class="fast-add-details-icon" src="/app/img/quick-view/details.svg" width="14" height="11" alt="">
 			</a>
 
 			<div
@@ -843,7 +846,7 @@ if (!empty($initialVariation)) {
 				)
 			) : ?>
 
-				<div class="quick-view-option">
+				<div class="quick-view-option quick-view-option--color">
 
 					<span class="quick-view-option__label">
 						<?= $isRomanian
@@ -938,6 +941,10 @@ if (!empty($initialVariation)) {
 		data-quick-view-color-dropdown
 		hidden
 	>
+        <div class="fast-add-shade-search">
+            <?php $this->load->view('layouts/pages/product/shade-search-header'); ?>
+        </div>
+        <div data-quick-view-color-options>
 		<?php foreach (
 			$colorVariations
 			as $variation
@@ -1072,6 +1079,7 @@ if (!empty($initialVariation)) {
 			</button>
 
 		<?php endforeach; ?>
+        </div>
 	</div>
 </div>
 
@@ -1085,7 +1093,7 @@ if (!empty($initialVariation)) {
 				)
 			) : ?>
 
-				<div class="quick-view-option">
+				<div class="quick-view-option quick-view-option--volume">
 
 					<span class="quick-view-option__label">
 						<?= $escape(VOLUME) ?>
@@ -1147,7 +1155,22 @@ if (!empty($initialVariation)) {
 				</strong>
 
 			</div>
-
+            <dl class="fast-add-meta">
+                <div><dt><?= $escape(SKU) ?></dt><dd data-fast-add-sku><?= $escape($initialSku) ?></dd></div>
+                <div data-fast-add-barcode-row<?= empty($initialVariation['barcode']) && empty($product->barcode) ? ' hidden' : '' ?>>
+                    <dt><?= $isRomanian ? 'Cod de bare' : 'Штрихкод' ?></dt>
+                    <dd data-fast-add-barcode><?= $escape(($initialVariation['barcode'] ?? '') ?: ($product->barcode ?? '')) ?></dd>
+                </div>
+                <?php if (!empty($colorVariations) && !empty($product->cat_title)) : ?>
+                    <div><dt><?= $isRomanian ? 'Tip de produs' : 'Тип продукта' ?></dt><dd><?= $escape($product->cat_title) ?></dd></div>
+                <?php elseif (in_array($product->sex ?? '', array('Женский', 'Мужской', 'Унисекс'), true)) : ?>
+                    <div><dt><?= $isRomanian ? 'Gen' : 'Пол' ?></dt><dd><?= $escape(sex_translate($product->sex)) ?></dd></div>
+                <?php endif; ?>
+                <div data-fast-add-option-row>
+                    <dt><?= !empty($colorVariations) ? ($isRomanian ? 'Nuanță' : 'Оттенок') : ($isRomanian ? 'Volum' : 'Объём') ?></dt>
+                    <dd data-fast-add-option><?= $escape(($initialVariation['color'] ?? '') ?: ($initialVariation['volume'] ?? '')) ?></dd>
+                </div>
+            </dl>
 		</div>
 	</div>
 

@@ -36,6 +36,7 @@ $sidebar_menu = array(
             'promocodes' => ['name' => 'Коды промокодов', 'ico' => '<i class="fa fa-ticket"></i>'],
             'gifts' => ['name' => 'Подарки', 'ico' => '<i class="fa fa-gift"></i>'],
             'gift_promotions' => ['name' => 'Подарочные акции', 'ico' => '<i class="fa fa-star"></i>'],
+            'matryoshka' => ['name' => 'Матрёшка', 'ico' => '<i class="fa fa-percent"></i>'],
             'roulette' => ['name' => 'Рулетка удачи', 'ico' => '<i class="fa fa-life-ring"></i>'],
             'roulette_history' => ['name' => 'История рулетки', 'ico' => '<i class="fa fa-history"></i>'],
             'welcome_offers' => ['name' => 'Скидка после регистрации −18%', 'ico' => '<i class="fa fa-user-plus"></i>'],
@@ -120,6 +121,8 @@ $sidebar_menu = array(
 		'ico' => '<i class="fa fa-globe"></i>',
 		'childs' => array(
 			'site_themes' => array('name' => 'Атмосфера сайта', 'ico' => '<i class="fa fa-magic"></i>'),
+			'raffle_settings' => array('name' => 'Настройки розыгрыша', 'ico' => '<i class="fa fa-gift"></i>'),
+			'raffle_participants' => array('name' => 'Участники розыгрыша', 'ico' => '<i class="fa fa-ticket"></i>'),
 			'site_support' => array('name' => 'Поддержка сайта', 'ico' => '<i class="fa fa-telegram"></i>'),
 			'site_dialogs' => array('name' => 'Диалоги сайта', 'ico' => '<i class="fa fa-window-maximize"></i>'),
 		),

@@ -1540,3 +1540,29 @@ body.niche-sale-drawer-open iframe[src*='jivo'] {
 }
 
 
+
+/* Drawer entrance and exit */
+.niche-sale__drawer {
+    opacity: 1;
+    transition: visibility 0s linear 750ms;
+}
+.niche-sale__drawer.is-open { transition: visibility 0s; }
+.niche-sale__drawer .niche-sale__drawer-panel {
+    transition: transform 750ms cubic-bezier(.38, .005, .215, 1);
+}
+.niche-sale__drawer.is-open .niche-sale__drawer-panel {
+    transition: transform 1000ms cubic-bezier(.23, 1, .32, 1);
+}
+.niche-sale__drawer .niche-sale__drawer-overlay {
+    opacity: 0;
+    transition: opacity 750ms cubic-bezier(.38, .005, .215, 1);
+}
+.niche-sale__drawer.is-open .niche-sale__drawer-overlay {
+    opacity: 1;
+    transition: opacity 1000ms cubic-bezier(.23, 1, .32, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+    .niche-sale__drawer, .niche-sale__drawer.is-open, .niche-sale__drawer .niche-sale__drawer-panel, .niche-sale__drawer.is-open .niche-sale__drawer-panel,
+    .niche-sale__drawer .niche-sale__drawer-overlay, .niche-sale__drawer.is-open .niche-sale__drawer-overlay { transition: none; }
+}
+

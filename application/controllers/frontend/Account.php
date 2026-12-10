@@ -347,6 +347,8 @@ class Account extends FrontEndController
             }
         }
 
+        $this->load->model('ticket_rewards_model');
+        $this->data['saved_ticket_rewards'] = $this->ticket_rewards_model->listForClient((int) $this->data['client_info']->id);
         $this->data['inner_view'] = 'pages/account/index';
         $this->data['class_page'] = '';
         $this->data['body_class'] = trim(
@@ -1959,6 +1961,7 @@ class Account extends FrontEndController
 
     public function logout()
     {
+        log_storefront_session_event('account', 'logout');
         $this->clearReferralAttributionOnAccountChange();
         unset($_SESSION['user_id']);
         unset($_SESSION['user_login']);

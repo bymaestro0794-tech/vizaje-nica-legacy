@@ -290,6 +290,8 @@
                 <i class="fa fa-check"></i> Сохранить тему
             </button>
         </form>
+
+
     </div>
 </div>
 

@@ -87,6 +87,7 @@ $giftCertificateUri = $lclang === 'ro'
             <div class="account__content _tabs <?= $isAccountDashboard ? 'account__content--dashboard' : '' ?>">
                 <?php if ($isAccountDashboard) $this->load->view('pages/account/dashboard', [
                     'giftCertificateUri' => $giftCertificateUri,
+                    'saved_ticket_rewards' => $saved_ticket_rewards ?? [],
                     'isCreatorClient' => $isCreatorClient,
                 ]); ?>
                 <?php if (!$isAccountDashboard) $this->load->view('pages/account/sidebar', [

@@ -698,6 +698,40 @@ if (!function_exists('sync_creator_session_preferences')) {
     }
 }
 
+if (!function_exists('log_storefront_session_event')) {
+    function log_storefront_session_event($source, $event)
+    {
+        if (!config_item('storefront_session_diagnostics')) {
+            return;
+        }
+
+        $hasCookie = !empty($_COOKIE[session_name()]);
+        $active = session_status() === PHP_SESSION_ACTIVE;
+        $session = $_SESSION ?? array();
+        if ($event === 'auth_incomplete' && empty($session['user_id'])
+            && empty($session['user_login']) && empty($session['usr_key'])) {
+            return; // An ordinary anonymous session is not an auth reset.
+        }
+        if ($event === 'session_started_empty' && (!$hasCookie || $session !== array())) {
+            return;
+        }
+
+        log_message('error', sprintf(
+            'STOREFRONT_SESSION source=%s event=%s cookie_sent=%d active=%d auth_fields=%d%d%d%d gc_seconds=%d handler=%s',
+            $source,
+            $event,
+            (int) $hasCookie,
+            (int) $active,
+            (int) !empty($session['user_id']),
+            (int) !empty($session['user_login']),
+            (int) !empty($session['usr_key']),
+            (int) isset($session['isb2b']),
+            (int) ini_get('session.gc_maxlifetime'),
+            session_module_name()
+        ));
+    }
+}
+
 if (!function_exists('user_is_logged_in')) {
     function user_is_logged_in()
     {

@@ -79,6 +79,25 @@ $items[] = ['/' . $lclang . '/logout', $ro ? 'Ieșire' : 'Выйти', 'secondar
             <span><?= $ro ? 'Bonusuri disponibile' : 'Доступно бонусов' ?><strong><?= html_escape((string) ($client_info->Bonus ?? 0)) ?></strong><?= $ro ? 'bonusuri' : 'бонусов' ?></span>
             <span><?= $ro ? 'Acumulare' : 'Начисление' ?><strong><?= html_escape((string) ($client_info->discount ?? $client_info->Discount ?? 0)) ?>%</strong><?= $ro ? 'pentru cumpărături' : 'за покупки' ?></span>
         </a>
+        <?php if (!empty($saved_ticket_rewards)) : ?>
+            <section class="account-hub__gift account-hub__saved-promos" aria-labelledby="account-saved-promos-title">
+                <div>
+                    <h2 id="account-saved-promos-title"><?= $ro ? 'Coduri promoționale salvate' : 'Сохранённые промокоды' ?></h2>
+                    <?php foreach ($saved_ticket_rewards as $savedReward) : ?>
+                        <div class="account-hub__promo-row">
+                            <p><b><?= html_escape($savedReward->promo_code) ?></b> · −15%</p>
+                            <button type="button" class="account-hub__promo-copy"
+                                data-copy-promo="<?= html_escape($savedReward->promo_code) ?>"
+                                data-copied="<?= $ro ? 'Copiat' : 'Скопировано' ?>"
+                                data-copy-error="<?= $ro ? 'Copiază manual' : 'Скопируйте вручную' ?>">
+                                <?= $ro ? 'Copiază codul' : 'Скопировать код' ?>
+                            </button>
+                        </div>
+                    <?php endforeach; ?>
+                    <small><?= $ro ? 'Valabil în perioada 1–31 ianuarie 2027.' : 'Действует с 1 по 31 января 2027.' ?></small>
+                </div>
+            </section>
+        <?php endif; ?>
         <?php if ($giftCertificateUri !== '') : ?>
             <a class="account-hub__gift" href="<?= html_escape($giftCertificateUri) ?>">
                 <span><strong><?= $ro ? 'Certificate cadou' : 'Подарочные карты' ?></strong><small><?= $ro ? 'Un cadou pentru orice ocazie' : 'Сертификат для любого повода' ?></small></span>
@@ -103,6 +122,24 @@ $items[] = ['/' . $lclang . '/logout', $ro ? 'Ieșire' : 'Выйти', 'secondar
         </div>
     </div>
 </section>
+<?php if (!empty($saved_ticket_rewards)) : ?>
+    <script>
+        document.querySelectorAll('[data-copy-promo]').forEach(button => {
+            const label = button.textContent.trim()
+            let timer
+            button.addEventListener('click', async () => {
+                try {
+                    await navigator.clipboard.writeText(button.dataset.copyPromo)
+                    button.textContent = button.dataset.copied
+                } catch {
+                    button.textContent = button.dataset.copyError
+                }
+                clearTimeout(timer)
+                timer = setTimeout(() => { button.textContent = label }, 2000)
+            })
+        })
+    </script>
+<?php endif; ?>
 <?php $this->load->view('pages/account/avatar_picker', [
     'accountUri' => '/' . $lclang . '/' . $menu['all'][15]->uri,
     'accountAvatarId' => $avatarId,

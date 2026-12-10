@@ -3100,3 +3100,29 @@ body.product-availability-drawer-open {
 		animation-iteration-count: 1 !important;
 	}
 }
+
+/* Drawer entrance and exit */
+.product-reading-drawer {
+    opacity: 1;
+    transition: visibility 0s linear 750ms;
+}
+.product-reading-drawer.is-open { transition: visibility 0s; }
+.product-reading-drawer .product-reading-drawer__panel {
+    transition: transform 750ms cubic-bezier(.38, .005, .215, 1);
+}
+.product-reading-drawer.is-open .product-reading-drawer__panel {
+    transition: transform 1000ms cubic-bezier(.23, 1, .32, 1);
+}
+.product-reading-drawer .product-reading-drawer__backdrop {
+    opacity: 0;
+    transition: opacity 750ms cubic-bezier(.38, .005, .215, 1);
+}
+.product-reading-drawer.is-open .product-reading-drawer__backdrop {
+    opacity: 1;
+    transition: opacity 1000ms cubic-bezier(.23, 1, .32, 1);
+}
+@media (prefers-reduced-motion: reduce) {
+    .product-reading-drawer, .product-reading-drawer.is-open, .product-reading-drawer .product-reading-drawer__panel, .product-reading-drawer.is-open .product-reading-drawer__panel,
+    .product-reading-drawer .product-reading-drawer__backdrop, .product-reading-drawer.is-open .product-reading-drawer__backdrop { transition: none; }
+}
+

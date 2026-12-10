@@ -176,13 +176,15 @@
         backdrop.classList.remove('is-open');
         document.documentElement.classList.remove('creator-widget-open');
         const trigger = widget.querySelector('[data-creator-widget-open]');
+        const duration = getComputedStyle(dialog).transitionDuration;
+        const closeDuration = parseFloat(duration) * (duration.endsWith('ms') ? 1 : 1000);
         window.clearTimeout(widgetCloseTimer);
         widgetCloseTimer = window.setTimeout(() => {
             if (dialog.classList.contains('is-open')) return;
             dialog.hidden = true;
             backdrop.hidden = true;
             if (trigger && !widget.hidden) trigger.focus();
-        }, 240);
+        }, closeDuration);
     }
 
     function showQrModal(link) {
@@ -542,6 +544,8 @@
             dialog.classList.remove('is-swipe-closing');
             dialog.hidden = false; backdrop.hidden = false;
             document.documentElement.classList.add('creator-widget-open');
+            // Resolve the offscreen position before applying the open transition.
+            dialog.getBoundingClientRect();
             requestAnimationFrame(() => {
                 if (!document.documentElement.classList.contains('creator-widget-open')) return;
                 dialog.classList.add('is-open');

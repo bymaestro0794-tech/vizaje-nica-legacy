@@ -11,6 +11,7 @@
 	var defaultMin = Number(form.dataset.priceDefaultMin || 0)
 	var defaultMax = Number(form.dataset.priceDefaultMax || 0)
 	var drawerScrollPosition = null
+	var backdropCloseTimer
 	var sortScrollPosition = null
 	var pendingScrollStorageKey = 'vizaje-catalog-scroll:' + window.location.pathname
 
@@ -122,7 +123,12 @@
 
 		drawer.classList.add('is-open')
 		drawer.setAttribute('aria-hidden', 'false')
-		if (backdrop) backdrop.hidden = false
+		if (backdrop) {
+			window.clearTimeout(backdropCloseTimer)
+			backdrop.hidden = false
+			backdrop.getBoundingClientRect()
+			backdrop.classList.add('is-open')
+		}
 		document.documentElement.classList.add('category-filter-open')
 		document.body.classList.add('category-filter-open')
 		restoreWindowScroll(drawerScrollPosition.x, drawerScrollPosition.y)
@@ -146,7 +152,14 @@
 		var scrollPosition = drawerScrollPosition || { x: window.pageXOffset, y: window.pageYOffset }
 		drawer.classList.remove('is-open')
 		drawer.setAttribute('aria-hidden', 'true')
-		if (backdrop) backdrop.hidden = true
+		if (backdrop) {
+			backdrop.classList.remove('is-open')
+			const duration = parseFloat(getComputedStyle(backdrop).transitionDuration) * 1000
+			window.clearTimeout(backdropCloseTimer)
+			backdropCloseTimer = window.setTimeout(function () {
+				if (!backdrop.classList.contains('is-open')) backdrop.hidden = true
+			}, duration)
+		}
 		document.documentElement.classList.remove('category-filter-open')
 		document.body.classList.remove('category-filter-open')
 		restoreWindowScroll(scrollPosition.x, scrollPosition.y)

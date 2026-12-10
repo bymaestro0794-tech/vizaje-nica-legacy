@@ -61,8 +61,7 @@
 		registerSuccess: 'register-success'
 	}
 
-	const DRAWER_OPEN_DURATION = 0.58
-	const DRAWER_CLOSE_DURATION = 0.4
+	const drawerDuration = (seconds) => window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : seconds
 
 	const SCREEN_OUT_DURATION = 0.2
 	const SCREEN_IN_DURATION = 0.36
@@ -87,7 +86,9 @@
 		drawer.dataset.authInitialized = 'true'
 
 		const panel = drawer.querySelector(SELECTORS.panel)
-		const closedPanelPosition = () => window.matchMedia('(min-width: 768px)').matches ? 100 : -100
+		const closedPanelPosition = () => window.matchMedia('(min-width: 768px)').matches
+			? { xPercent: 100, yPercent: 0 }
+			: { xPercent: 0, yPercent: 100 }
 
 		const overlay = drawer.querySelector(SELECTORS.overlay)
 
@@ -788,7 +789,7 @@
 			})
 
 			gsap.set(panel, {
-				xPercent: closedPanelPosition()
+				...closedPanelPosition()
 			})
 
 			if (overlay) {
@@ -842,7 +843,7 @@
 					overlay,
 					{
 						opacity: 1,
-						duration: 0.34,
+						duration: drawerDuration(1),
 						ease: 'power2.out'
 					},
 					0
@@ -853,7 +854,8 @@
 				panel,
 				{
 					xPercent: 0,
-					duration: DRAWER_OPEN_DURATION,
+					yPercent: 0,
+					duration: drawerDuration(1),
 					ease: 'power4.out'
 				},
 				0
@@ -921,9 +923,9 @@
 			timeline.to(
 				panel,
 				{
-					xPercent: closedPanelPosition(),
-					duration: DRAWER_CLOSE_DURATION,
-					ease: 'power3.in'
+					...closedPanelPosition(),
+					duration: drawerDuration(0.75),
+					ease: 'power3.out'
 				},
 				0
 			)
@@ -933,10 +935,10 @@
 					overlay,
 					{
 						opacity: 0,
-						duration: 0.25,
-						ease: 'power2.in'
+						duration: drawerDuration(0.75),
+						ease: 'power3.out'
 					},
-					0.12
+					0
 				)
 			}
 		}
@@ -1728,7 +1730,7 @@
 			})
 
 			gsap.set(panel, {
-				xPercent: closedPanelPosition()
+				...closedPanelPosition()
 			})
 
 			if (overlay) {

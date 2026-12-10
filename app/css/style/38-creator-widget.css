@@ -66,6 +66,23 @@ html.creator-widget-open { overflow: hidden; }
     transition: transform .24s ease;
 }
 .creator-link-widget__dialog.is-open { transform: translateX(0); }
+.creator-link-widget__dialog {
+    transition: transform 750ms cubic-bezier(.38, .005, .215, 1);
+}
+
+.creator-link-widget__dialog.is-open {
+    transition: transform 1000ms cubic-bezier(.23, 1, .32, 1);
+}
+
+.creator-link-widget__backdrop {
+    transition-timing-function: cubic-bezier(.38, .005, .215, 1);
+    transition-duration: 750ms;
+}
+
+.creator-link-widget__backdrop.is-open {
+    transition-timing-function: cubic-bezier(.23, 1, .32, 1);
+    transition-duration: 1000ms;
+}
 .creator-link-widget__dialog:focus { outline: none; }
 .creator-link-widget__handle { display: none; }
 
@@ -1047,3 +1064,4 @@ html.creator-payout-open { overflow: hidden; }
     .creator-account__switch > span,
     .creator-account__switch > span::after { transition: none; }
 }
+
