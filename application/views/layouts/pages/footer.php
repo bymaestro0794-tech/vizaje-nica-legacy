@@ -104,7 +104,8 @@ if ($hasBlogArticles) {
 }
 ?>
 
-<footer class="footer footer--storefront">
+<?php $hasStorefrontFooterLayout = empty($is_compact_legal_page); ?>
+<footer class="footer footer--storefront<?= $hasStorefrontFooterLayout ? ' footer--refined' : '' ?>">
     <?php if (!empty($is_compact_legal_page)) : ?>
         <div class="legal-footer-mobile">
             <a class="legal-footer-mobile__brand" href="<?= html_escape($homeUrl) ?>">VIZAJE NICA</a>
@@ -371,8 +372,12 @@ if ($hasBlogArticles) {
                 </span>
             </div>
         </div>
-        <div class="bottom-footer__legal _container">
+        <div class="bottom-footer__legal _container<?= $hasStorefrontFooterLayout ? ' footer-legal-row' : '' ?>">
             <p class="bottom-footer__copy">© Vizaje-Nica, 1990—<?= date('Y') ?>. <span><?= ALL_RESERVED ?></span></p>
+            <?php if ($hasStorefrontFooterLayout) : ?>
+                <a href="#storefront-top" data-footer-top><?= $isRomanian ? 'Înapoi sus' : 'Наверх' ?></a>
+            <?php endif; ?>
         </div>
     </div>
 </footer>
+

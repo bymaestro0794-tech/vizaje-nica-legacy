@@ -3243,6 +3243,18 @@ dialog[open] .cart-drawer-ticket-preview__tap-hand {
 	pointer-events: none;
 }
 
+.cart-drawer .cart-drawer-promo__field,
+.cart-drawer .cart-drawer-promo__field:focus-within {
+	background: transparent;
+}
+
+.cart-drawer .cart-drawer-promo__field .cart-drawer-promo__submit,
+.cart-drawer .cart-drawer-promo__field .cart-drawer-promo__submit:hover {
+	border: 1px solid #dedede;
+	background: #fff;
+	color: #111;
+}
+
 /* Drawer entrance and exit */
 .cart-drawer {
     opacity: 1;

@@ -425,6 +425,7 @@ $criticalCss = [
     'app/css/style/03-header.css?v=20261201-language-toggle',
     'static/assets/global/plugins/simple-line-icons/simple-line-icons.min.css',
     'app/css/style/04-footer.css',
+    'app/css/style/41-footer-layout.css',
     'app/css/style/05-breadcrumbs.css',
     'app/css/style/16-legacy-overrides.css',
     'app/css/style/17-interactions.css',
@@ -852,7 +853,7 @@ if (!empty($is_legal_document_page)) {
             height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     <!-- End Google Tag Manager (noscript) -->
 <?php endif; ?>
-    <div class="wrapper">
+    <div class="wrapper" id="storefront-top">
         
         <!-- <script>
             (function(d) {
@@ -1268,3 +1269,4 @@ if (!empty($is_legal_document_page)) {
 </body>
 
 </html>
+

@@ -1,0 +1,41 @@
+.footer--refined {
+	--footer-gutter: max(24px, calc((100% - 1440px) / 2));
+	padding: 40px var(--footer-gutter) 24px;
+	background: #111;
+}
+
+.footer--refined .footer__main,
+.footer--refined .footer__bottom {
+	padding: 0;
+	background: transparent;
+	border: 0;
+}
+
+.footer--refined ._container { width: 100%; max-width: none; padding-inline: 0; }
+.footer--refined .main-footer__app-card {
+	border-color: #444;
+	background: transparent;
+	color: #fff;
+}
+.footer--refined .main-footer__app-card:hover { border-color: #777; }
+.footer--refined .main-footer__app-card img {
+	background: #fff;
+	filter: grayscale(1) invert(1);
+}
+.footer--refined .bottom-footer__container { margin-top: 40px; }
+.footer--refined .social-main-footer__item { width: 36px; height: 36px; }
+.footer--refined .social-main-footer__item img {
+	width: 28px;
+	height: 28px;
+	filter: brightness(0) invert(1);
+}
+.footer--refined .bottom-footer__payment_visa img { filter: brightness(0) invert(1); }
+.footer--refined .footer-legal-row { gap: 16px; margin-top: 32px; text-align: start; }
+.footer--refined [data-footer-top] { flex: none; margin-inline-start: auto; color: #fff; }
+.footer--refined [data-footer-top]:hover { text-decoration: underline; }
+
+@media (max-width: 767px) {
+	.footer--refined { --footer-gutter: 20px; padding-top: 28px; }
+	.footer--refined .main-footer__column_brand { grid-row: auto; }
+	.footer--refined .footer-legal-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; }
+}
