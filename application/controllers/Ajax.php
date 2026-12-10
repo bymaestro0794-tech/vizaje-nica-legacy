@@ -104,6 +104,19 @@ class Ajax extends CI_Controller
                 unset($_SESSION['is_creator']);
                 unset($_SESSION['creator_widget_enabled'], $_SESSION['creator_b2c_mode']);
             } else {
+                if (empty($_SESSION['isb2b']) && !empty($client_info->phone)) {
+                    $this->load->library('workapp_loyalty');
+                    $loyaltySync = $this->workapp_loyalty->syncClientIfDue(
+                        (int) $client_info->id,
+                        (string) $client_info->phone
+                    );
+                    if (!empty($loyaltySync['updated'])) {
+                        $refreshedClient = $this->clients_model->get_client_login($user_id);
+                        if (!empty($refreshedClient)) {
+                            $client_info = $refreshedClient;
+                        }
+                    }
+                }
                 $this->data['client_info'] = $client_info;
                 sync_creator_session_preferences($client_info);
             }

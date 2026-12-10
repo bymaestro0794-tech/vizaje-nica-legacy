@@ -2142,18 +2142,16 @@ class CartCalculator
         | Loyalty percentage
         |--------------------------------------------------------------------------
         |
-        | Legacy frontend использует 10% по умолчанию,
-        | если discount клиента отсутствует или равен 0.
+        | Процент приходит из WORKAPP/1С. Если значение неизвестно или равно
+        | нулю, не подставляем процент вручную.
         |
         | CartCalculator должен использовать тот же контракт,
         | иначе карточки показывают бонусы, а корзина считает 0.
         |
         */
 
-        if (
-            empty($client->discount)
-        ) {
-            $client->discount = 10;
+        if (!isset($client->discount) || !is_numeric($client->discount)) {
+            $client->discount = 0;
         }
 
         return $client;
