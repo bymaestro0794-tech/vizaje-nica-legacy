@@ -901,7 +901,18 @@ if (!empty($is_legal_document_page)) {
     );
     ?>
 
-    <?php if (empty($client_info)) { ?>
+    <?php
+    $showLoyaltyLinkDrawer = !empty($client_info)
+        && $currentView === 'pages/account/index'
+        && !isset($_GET['personal-data'])
+        && !isset($_GET['bonus'])
+        && !isset($_GET['orders'])
+        && !isset($_GET['favorite'])
+        && !isset($_GET['notifications'])
+        && !(!empty($client_info->is_creator) && isset($_GET['creator']))
+        && empty($client_info->workapp_customer_code);
+    ?>
+    <?php if (empty($client_info) || $showLoyaltyLinkDrawer) { ?>
         <?php $this->load->view('/layouts/pages/auth/drawer'); ?>
 
     <?php } ?>
