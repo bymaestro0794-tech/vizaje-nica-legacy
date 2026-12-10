@@ -229,6 +229,7 @@ $route[$langs.'/login_form'] = "frontend/account/login_form";
 $route[$langs.'/login_form_code'] = "frontend/account/login_form_code";
 $route[$langs.'/sms_login_request'] = "frontend/account/sms_login_request";
 $route[$langs.'/sms_login_verify'] = "frontend/account/sms_login_verify";
+$route[$langs.'/sms_login_complete_profile'] = "frontend/account/sms_login_complete_profile";
 $route['auth/social/google/callback'] = 'frontend/account/social_google_callback';
 $route[$langs.'/auth/social/google/start'] = 'frontend/account/social_google_start';
 $route['auth/social/telegram/callback'] = 'frontend/account/social_telegram_callback';

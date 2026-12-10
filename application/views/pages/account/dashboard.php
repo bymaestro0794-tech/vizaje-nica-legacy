@@ -75,6 +75,19 @@ $items[] = ['/' . $lclang . '/logout', $ro ? 'Ieșire' : 'Выйти', 'secondar
         </div>
     </nav>
     <div class="account-hub__body">
+        <?php if (empty($client_info->workapp_customer_code)) : ?>
+            <section class="account-hub__loyalty-link" aria-labelledby="account-loyalty-link-title">
+                <div>
+                    <h2 id="account-loyalty-link-title"><?= $ro ? 'Card de fidelitate' : 'Карта лояльности' ?></h2>
+                    <p><?= !empty($client_info->phone_verified_at)
+                        ? ($ro ? 'Numărul este confirmat. Conectați cardul găsit în 1C.' : 'Номер подтверждён. Подключите карту, найденную в 1С.')
+                        : ($ro ? 'Confirmați telefonul pentru a conecta cardul și a vedea bonusurile.' : 'Подтвердите телефон, чтобы привязать карту и видеть бонусы.') ?></p>
+                </div>
+                <button type="button" data-auth-link-card data-phone="<?= html_escape((string) ($client_info->phone ?? '')) ?>">
+                    <?= $ro ? 'Conectează cardul' : 'Связать карту' ?>
+                </button>
+            </section>
+        <?php endif; ?>
         <a class="account-hub__bonus" href="?bonus">
             <span><?= $ro ? 'Bonusuri disponibile' : 'Доступно бонусов' ?><strong><?= html_escape((string) ($client_info->Bonus ?? 0)) ?></strong><?= $ro ? 'bonusuri' : 'бонусов' ?></span>
             <span><?= $ro ? 'Acumulare' : 'Начисление' ?><strong><?= html_escape((string) ($client_info->discount ?? $client_info->Discount ?? 0)) ?>%</strong><?= $ro ? 'pentru cumpărături' : 'за покупки' ?></span>

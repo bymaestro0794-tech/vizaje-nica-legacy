@@ -1154,6 +1154,15 @@ class Account extends FrontEndController
                 $this->db->trans_rollback();
                 return $fail($linkedId ? 'identity_write_failed' : $failureReason);
             }
+            if ($this->db->field_exists('phone_verified_at', 'clients')) {
+                $this->db->where('id', $linkedId)->update('clients', [
+                    'phone_verified_at' => date('Y-m-d H:i:s'),
+                ]);
+            }
+            if (!$this->db->trans_status()) {
+                $this->db->trans_rollback();
+                return $fail('phone_verification_write_failed');
+            }
             if (!$this->db->trans_commit()) return $fail('commit_failed');
         } finally {
             $this->db->query('SELECT RELEASE_LOCK(?)', [$lock]);
@@ -1174,6 +1183,7 @@ class Account extends FrontEndController
         $_SESSION['usr_key'] = hash('sha512', $user->email . $user->password);
         $_SESSION['isb2b'] = (bool) $user->isb2b;
         sync_creator_session_preferences($user);
+        $this->workappGet($user);
         $accountUri = $language === $this->lclang ? ($this->data['menu']['all'][$this->page_id]->uri ?? '') : '';
         if ($accountUri === '') $accountUri = $language === 'ro' ? 'contul-meu' : 'lichnyiy-kabinet';
         redirect('/' . $language . '/' . $accountUri . '?cabinet');
@@ -1195,14 +1205,92 @@ class Account extends FrontEndController
         $this->output->set_content_type('application/json')->set_output(json_encode($payload));
     }
 
+    private function normalizeSmsLoginPhone($value)
+    {
+        $digits = preg_replace('/\D+/', '', (string) $value);
+        if (substr($digits, 0, 3) === '373') {
+            $digits = substr($digits, 3);
+        } elseif (substr($digits, 0, 1) === '0') {
+            $digits = substr($digits, 1);
+        }
+
+        return preg_match('/^[0-9]{8}$/D', $digits) ? '+373' . $digits : false;
+    }
+
+    private function storefrontAccountsByPhone($phone)
+    {
+        $local = substr(preg_replace('/\D+/', '', (string) $phone), -8);
+        $normalized = "REPLACE(REPLACE(REPLACE(REPLACE(REPLACE(phone, ' ', ''), '-', ''), '(', ''), ')', ''), '+', '')";
+
+        return $this->db->query(
+            "SELECT id, phone, active, code FROM clients WHERE $normalized IN (?, ?, ?) LIMIT 2",
+            ['373' . $local, '0' . $local, $local]
+        )->result();
+    }
+
+    private function markStorefrontPhoneVerified($clientId)
+    {
+        if (!$this->db->field_exists('phone_verified_at', 'clients')) {
+            return false;
+        }
+
+        return $this->db->where('id', (int) $clientId)->update('clients', [
+            'phone_verified_at' => date('Y-m-d H:i:s'),
+        ]);
+    }
+
+    private function establishSmsLogin($user)
+    {
+        if (!$user || !session_regenerate_id(true)) {
+            return false;
+        }
+
+        $this->clearReferralAttributionOnAccountChange($user->id);
+        $_SESSION['user_id'] = (int) $user->id;
+        $_SESSION['user_login'] = (string) $user->email;
+        $_SESSION['usr_key'] = hash('sha512', $user->email . $user->password);
+        $_SESSION['isb2b'] = !empty($user->isb2b);
+        sync_creator_session_preferences($user);
+
+        return true;
+    }
+
     public function sms_login_request()
     {
         if ($this->input->method() !== 'post' || !$this->input->is_ajax_request()) show_404();
-        $number = preg_replace('/\s+/', '', (string) $this->input->post('number'));
-        if (!preg_match('/^(?:\+373)?([0-9]{8})$/D', $number, $match)) {
+        $phone = $this->normalizeSmsLoginPhone($this->input->post('number'));
+        if (!$phone) {
             return $this->smsLoginResponse(['error' => $this->lclang === 'ro' ? 'Verificați numărul de telefon.' : 'Проверьте номер телефона.']);
         }
-        $number = $match[1];
+        $number = substr($phone, -8);
+        $purpose = $this->input->post('purpose') === 'link_card' ? 'link_card' : 'login';
+        $client = null;
+
+        if ($purpose === 'link_card') {
+            $clientId = (int) ($_SESSION['user_id'] ?? 0);
+            $client = $clientId ? $this->clients_model->get_client($clientId) : null;
+            if (!$client || $this->normalizeSmsLoginPhone($client->phone ?? '') !== $phone) {
+                return $this->smsLoginResponse(['error' => $this->lclang === 'ro'
+                    ? 'Intrați în cont și folosiți numărul salvat în profil.'
+                    : 'Войдите в аккаунт и подтвердите номер, указанный в профиле.']);
+            }
+        } else {
+            $accounts = $this->storefrontAccountsByPhone($phone);
+            if (count($accounts) > 1) {
+                return $this->smsLoginResponse(['error' => $this->lclang === 'ro'
+                    ? 'Pentru acest număr există mai multe conturi. Contactați serviciul de asistență.'
+                    : 'Для этого номера найдено несколько аккаунтов. Обратитесь в поддержку.']);
+            }
+            if ($accounts) {
+                if (empty($accounts[0]->active)) {
+                    return $this->smsLoginResponse(['error' => $this->lclang === 'ro'
+                        ? 'Contul este dezactivat. Contactați serviciul de asistență.'
+                        : 'Аккаунт отключён. Обратитесь в поддержку.']);
+                }
+                $client = $this->clients_model->get_client($accounts[0]->id);
+            }
+        }
+
         if (!$this->db->table_exists('sms_login_limits')) {
             return $this->smsLoginResponse(['error' => $this->lclang === 'ro' ? 'Autentificarea prin SMS nu este disponibilă momentan.' : 'Вход по SMS пока недоступен.']);
         }
@@ -1213,20 +1301,23 @@ class Account extends FrontEndController
             return $this->smsLoginResponse(['error' => $this->lclang === 'ro' ? 'Încercați din nou mai târziu.' : 'Попробуйте запросить код позже.']);
         }
         $this->db->where('expires_at <', $now)->delete('sms_login_limits');
-        $record = $this->clients_model->check_number('+373' . $number);
-        $client = $record ? $this->clients_model->get_client($record->id) : null;
         $code = (string) random_int(100000, 999999);
         $_SESSION['sms_login_sent_at'] = $now;
         $_SESSION['sms_login_challenge'] = [
             'client_id' => $client ? (int) $client->id : 0,
+            'phone' => $phone,
+            'purpose' => $purpose,
             'hash' => password_hash($code, PASSWORD_DEFAULT),
             'expires_at' => $now + 300,
             'attempts' => 0,
         ];
-        if ($client && !$this->sendSMS($number, $code)) {
+        if (!$this->sendSMS($number, $code)) {
             unset($_SESSION['sms_login_challenge']);
+            return $this->smsLoginResponse(['error' => $this->lclang === 'ro'
+                ? 'Nu am putut trimite SMS-ul. Încercați din nou mai târziu.'
+                : 'Не удалось отправить SMS. Попробуйте позже.']);
         }
-        return $this->smsLoginResponse(['code_auth' => 1, 'number' => $number]);
+        return $this->smsLoginResponse(['code_auth' => 1, 'number' => $number, 'purpose' => $purpose]);
     }
 
     public function sms_login_verify()
@@ -1246,16 +1337,155 @@ class Account extends FrontEndController
             return $this->smsLoginResponse(['error' => $error]);
         }
         unset($_SESSION['sms_login_challenge']);
-        $user = $this->clients_model->get_client($challenge['client_id']);
-        if (!$user || !session_regenerate_id(true)) {
-            return $this->smsLoginResponse(['error' => $error]);
+
+        if (($challenge['purpose'] ?? 'login') === 'link_card') {
+            $clientId = (int) ($_SESSION['user_id'] ?? 0);
+            if (!$clientId || $clientId !== (int) $challenge['client_id']) {
+                return $this->smsLoginResponse(['error' => $error]);
+            }
+            $user = $this->clients_model->get_client($clientId);
+            if (!$user || $this->normalizeSmsLoginPhone($user->phone ?? '') !== $challenge['phone']
+                || !$this->markStorefrontPhoneVerified($clientId)) {
+                return $this->smsLoginResponse(['error' => $error]);
+            }
+            $loyalty = $this->workappGet($user);
+            return $this->smsLoginResponse([
+                'success' => 1,
+                'card_linked' => !empty($loyalty['customer_code']),
+                'message' => !empty($loyalty['customer_code'])
+                    ? ($this->lclang === 'ro' ? 'Cardul de fidelitate a fost conectat.' : 'Карта лояльности привязана.')
+                    : ($this->lclang === 'ro' ? 'Numărul a fost confirmat. Cardul nu a putut fi găsit acum.' : 'Номер подтверждён. Сейчас не удалось найти карту в 1С.'),
+            ]);
         }
-        $this->clearReferralAttributionOnAccountChange($user->id);
-        $_SESSION['user_id'] = $user->id;
-        $_SESSION['user_login'] = $user->email;
-        $_SESSION['usr_key'] = hash('sha512', $user->email . $user->password);
-        $_SESSION['isb2b'] = (bool) $user->isb2b;
-        sync_creator_session_preferences($user);
+
+        $user = (int) $challenge['client_id'] > 0
+            ? $this->clients_model->get_client($challenge['client_id'])
+            : null;
+        if ($user) {
+            if (!$this->markStorefrontPhoneVerified($user->id) || !$this->establishSmsLogin($user)) {
+                return $this->smsLoginResponse(['error' => $error]);
+            }
+            $this->workappGet($user);
+            return $this->smsLoginResponse(['success' => 1]);
+        }
+
+        if (count($this->storefrontAccountsByPhone($challenge['phone'])) > 0) {
+            return $this->smsLoginResponse(['error' => $this->lclang === 'ro'
+                ? 'Contul s-a modificat. Solicitați un cod nou.'
+                : 'Аккаунт изменился. Запросите новый код.']);
+        }
+        $profileToken = bin2hex(random_bytes(32));
+        $_SESSION['sms_login_profile_pending'] = [
+            'phone' => $challenge['phone'],
+            'token' => $profileToken,
+            'expires_at' => time() + 600,
+        ];
+        return $this->smsLoginResponse([
+            'profile_required' => 1,
+            'phone' => substr($challenge['phone'], -8),
+            'token' => $profileToken,
+        ]);
+    }
+
+    public function sms_login_complete_profile()
+    {
+        if ($this->input->method() !== 'post' || !$this->input->is_ajax_request()) show_404();
+        $pending = $_SESSION['sms_login_profile_pending'] ?? null;
+        $token = (string) $this->input->post('token');
+        if (!$pending || ($pending['expires_at'] ?? 0) <= time()
+            || !is_string($pending['token'] ?? null) || !hash_equals($pending['token'], $token)) {
+            unset($_SESSION['sms_login_profile_pending']);
+            return $this->smsLoginResponse(['error' => $this->lclang === 'ro'
+                ? 'Verificarea a expirat. Solicitați un cod SMS nou.'
+                : 'Срок подтверждения истёк. Запросите новый SMS-код.']);
+        }
+        if (!$this->db->field_exists('phone_verified_at', 'clients')) {
+            return $this->smsLoginResponse(['error' => $this->lclang === 'ro'
+                ? 'Înregistrarea prin SMS nu este disponibilă momentan.'
+                : 'Создание аккаунта по SMS пока не настроено.']);
+        }
+
+        $name = trim((string) $this->input->post('name', true));
+        $surname = trim((string) $this->input->post('surname', true));
+        $email = strtolower(trim((string) $this->input->post('email', true)));
+        if ($this->input->post('consent') !== '1'
+            || $name === '' || $surname === '' || mb_strlen($name) > 60 || mb_strlen($surname) > 60
+            || preg_match('/[\x00-\x1f\x7f]/', $name . $surname)
+            || strlen($email) > 254 || !filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            return $this->smsLoginResponse(['error' => $this->lclang === 'ro'
+                ? 'Completați corect datele și acordați consimțământul.'
+                : 'Проверьте имя, фамилию, почту и согласие на обработку данных.']);
+        }
+        if ($this->db->where('email', $email)->count_all_results('clients') > 0) {
+            return $this->smsLoginResponse(['error' => $this->lclang === 'ro'
+                ? 'Acest e-mail este deja folosit.'
+                : 'Этот e-mail уже используется.']);
+        }
+
+        $phone = $pending['phone'];
+        $lockName = 'vn_sms_signup_' . substr(hash('sha256', $phone), 0, 32);
+        if ((int) $this->db->query('SELECT GET_LOCK(?, 3) AS acquired', [$lockName])->row()->acquired !== 1) {
+            return $this->smsLoginResponse(['error' => $this->lclang === 'ro'
+                ? 'Încercați din nou.'
+                : 'Попробуйте ещё раз.']);
+        }
+
+        $clientId = 0;
+        try {
+            $this->db->trans_begin();
+            if ($this->storefrontAccountsByPhone($phone)
+                || $this->db->where('email', $email)->count_all_results('clients') > 0) {
+                $this->db->trans_rollback();
+                unset($_SESSION['sms_login_profile_pending']);
+                return $this->smsLoginResponse(['error' => $this->lclang === 'ro'
+                    ? 'Contul există deja. Încercați să vă autentificați.'
+                    : 'Аккаунт уже существует. Попробуйте войти.']);
+            }
+            $inserted = $this->db->insert('clients', [
+                'name' => $name,
+                'surname' => $surname,
+                'email' => $email,
+                'phone' => $phone,
+                'password' => sha1(random_bytes(32)),
+                'active' => 1,
+                'code' => 1,
+                'phone_verified_at' => date('Y-m-d H:i:s'),
+            ]);
+            if (!$inserted || !$this->db->trans_status()) {
+                $this->db->trans_rollback();
+                return $this->smsLoginResponse(['error' => $this->lclang === 'ro'
+                    ? 'Contul nu a putut fi creat. Încercați din nou.'
+                    : 'Не удалось создать аккаунт. Попробуйте ещё раз.']);
+            }
+            $clientId = (int) $this->db->insert_id();
+            if (!$this->db->trans_commit()) {
+                return $this->smsLoginResponse(['error' => $this->lclang === 'ro'
+                    ? 'Contul nu a putut fi creat.'
+                    : 'Не удалось создать аккаунт.']);
+            }
+        } finally {
+            $this->db->query('SELECT RELEASE_LOCK(?)', [$lockName]);
+        }
+
+        $user = $this->clients_model->get_client($clientId);
+        if (!$user || !$this->establishSmsLogin($user)) {
+            return $this->smsLoginResponse(['error' => $this->lclang === 'ro'
+                ? 'Contul a fost creat, dar autentificarea nu a pornit.'
+                : 'Аккаунт создан, но войти не удалось.']);
+        }
+        $this->record_consent_event(
+            $clientId,
+            'personal_data_processing',
+            true,
+            'sms_registration',
+            $this->lclang === 'ro'
+                ? 'Consimțământ pentru prelucrarea datelor la înregistrarea prin SMS.'
+                : 'Согласие на обработку данных при регистрации по SMS.',
+            $email,
+            $phone
+        );
+        unset($_SESSION['sms_login_profile_pending']);
+        $this->workappGet($user);
         return $this->smsLoginResponse(['success' => 1]);
     }
 
@@ -1510,7 +1740,11 @@ class Account extends FrontEndController
                 $user = $this->clients_model->login_code($post['number'], $post["password"]);
 
                 if (!empty($user)) {
-                    $this->db->where('id', $user->id)->update('clients', array('code' => '1'));
+                    $verifiedRegistration = ['code' => '1'];
+                    if ($this->db->field_exists('phone_verified_at', 'clients')) {
+                        $verifiedRegistration['phone_verified_at'] = date('Y-m-d H:i:s');
+                    }
+                    $this->db->where('id', $user->id)->update('clients', $verifiedRegistration);
 
                     if (
                         !empty($_SESSION['pending_welcome_registration_id'])
@@ -1761,73 +1995,14 @@ class Account extends FrontEndController
 
     function workappGet($data)
     {
-
-        if (!empty($data->phone)) {
-            $data->phone = str_replace("+", '', $data->phone);
-            $data->phone = str_replace("(", '', $data->phone);
-            $data->phone = str_replace(")", '', $data->phone);
-            $curl = curl_init();
-            curl_setopt_array($curl, array(
-                CURLOPT_URL => 'http://api.vizaje-nica.com:90/Vizaje-Nica/hs/WORKAPP/GetCustomerByPhone/' . $data->phone . '',
-                CURLOPT_RETURNTRANSFER => true,
-                CURLOPT_ENCODING => '',
-                CURLOPT_MAXREDIRS => 10,
-                CURLOPT_TIMEOUT => 0,
-                CURLOPT_FOLLOWLOCATION => true,
-                CURLOPT_HTTP_VERSION => CURL_HTTP_VERSION_1_1,
-                CURLOPT_CUSTOMREQUEST => 'GET',
-            ));
-            $response = curl_exec($curl);
-            curl_close($curl);
-            $response = json_decode($response);
-
-            if (empty($response->Discount)) {
-                $data->phone = str_replace("+", '', $data->phone);
-                $data->phone = str_replace("(", '', $data->phone);
-                $data->phone = str_replace(")", '', $data->phone);
-                $data->phone = str_replace("373", '0', $data->phone);
-                $curl = curl_init();
-                curl_setopt_array($curl, array(
-                    CURLOPT_URL => 'http://api.vizaje-nica.com:90/Vizaje-Nica/hs/WORKAPP/GetCustomerByPhone/' . $data->phone . '',
-                    CURLOPT_RETURNTRANSFER => true,
-                    CURLOPT_ENCODING => '',
-                    CURLOPT_MAXREDIRS => 10,
-                    CURLOPT_TIMEOUT => 0,
-                    CURLOPT_FOLLOWLOCATION => true,
-                    CURLOPT_HTTP_VERSION => CURL_HTTP_VERSION_1_1,
-                    CURLOPT_CUSTOMREQUEST => 'GET',
-                ));
-                $response = curl_exec($curl);
-                curl_close($curl);
-                $response = json_decode($response);
-            }
-
-            if (!empty($response->Discount)) {
-                $response->Code = str_replace(" ", '', $response->Code);
-                $curl = curl_init();
-                curl_setopt_array($curl, array(
-                    CURLOPT_URL => 'http://api.vizaje-nica.com:90/Vizaje-Nica/hs/WORKAPP/GetBonusAccum/' . $response->Code,
-                    CURLOPT_RETURNTRANSFER => true,
-                    CURLOPT_ENCODING => '',
-                    CURLOPT_MAXREDIRS => 10,
-                    CURLOPT_TIMEOUT => 0,
-                    CURLOPT_FOLLOWLOCATION => true,
-                    CURLOPT_HTTP_VERSION => CURL_HTTP_VERSION_1_1,
-                    CURLOPT_CUSTOMREQUEST => 'GET',
-                ));
-                $response_Bonus = curl_exec($curl);
-                curl_close($curl);
-                $response_Bonus = json_decode($response_Bonus);
-                
-                $explode = explode(' ', $response->Name);
-                $this->clients_model->update(array(
-                    'Discount' => $response->Discount,
-                    'Bonus' => $response_Bonus->Bonus,
-                    'name' => $explode[0],
-                    'surname' => $explode[1] ?? ''
-                    ), $data->id);
-            }
+        if (empty($data->phone) || empty($data->id)) {
+            return;
         }
+
+        $this->load->library('workapp_loyalty');
+        $result = $this->workapp_loyalty->syncClient((int) $data->id, (string) $data->phone);
+        $this->workapp_loyalty->markSyncAttempt((int) $data->id);
+        return $result;
     }
 
     private function smsProviderSetting($name)

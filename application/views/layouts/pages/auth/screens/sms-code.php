@@ -21,7 +21,7 @@ $smsLogin = !empty($smsLogin);
 		</button>
 
 		<header class="auth-drawer__header">
-			<h2 class="auth-drawer__title">
+			<h2 class="auth-drawer__title"<?= $smsLogin ? ' data-auth-sms-code-title data-login-title="' . htmlspecialchars($isRomanian ? 'Confirmă autentificarea' : 'Подтвердите вход', ENT_QUOTES, 'UTF-8') . '" data-link-title="' . htmlspecialchars($isRomanian ? 'Confirmă numărul' : 'Подтвердите номер', ENT_QUOTES, 'UTF-8') . '"' : '' ?>>
 				<?= $smsLogin ? ($isRomanian ? 'Confirmă autentificarea' : 'Подтвердите вход') : ($isRomanian
 					? 'Cod din SMS'
 					: 'Код из SMS') ?>
@@ -62,6 +62,9 @@ $smsLogin = !empty($smsLogin);
 				role="alert"
 				aria-live="polite"
 			></div>
+			<?php if ($smsLogin) : ?>
+			<div class="auth-drawer__message auth-drawer__message--success" role="status" aria-live="polite"></div>
+			<?php endif; ?>
 
 			<input
 				type="hidden"

@@ -135,6 +135,12 @@ class Clients_model extends BaseModel
         $creatorB2cField = $this->db->field_exists('creator_b2c_mode', $this->tblname)
             ? 'creator_b2c_mode'
             : '0';
+        $phoneVerifiedField = $this->db->field_exists('phone_verified_at', $this->tblname)
+            ? 'phone_verified_at'
+            : 'NULL';
+        $workappCodeField = $this->db->field_exists('workapp_customer_code', $this->tblname)
+            ? 'workapp_customer_code'
+            : 'NULL';
         $avatarField = $this->db->field_exists('avatar_id', $this->tblname)
             ? 'avatar_id'
             : '1';
@@ -154,6 +160,8 @@ class Clients_model extends BaseModel
             {$creatorField} as is_creator,
             {$widgetField} as creator_widget_enabled,
             {$creatorB2cField} as creator_b2c_mode,
+            {$phoneVerifiedField} as phone_verified_at,
+            {$workappCodeField} as workapp_customer_code,
             {$avatarField} as avatar_id,
             " . ($creatorPreferencesSupported ? '1' : '0') . " as creator_preferences_supported
         ");

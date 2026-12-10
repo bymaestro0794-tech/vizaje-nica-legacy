@@ -33,6 +33,7 @@
 		formLogin: '.login_form, [data-auth-sms-request]',
 		formRegister: '.register_form',
 		formCode: '.login_formcode, [data-auth-sms-verify]',
+		formSmsProfile: '[data-auth-sms-profile]',
 		formReset: '.reset_form',
 
 		error: '.auth-drawer__message--error',
@@ -47,6 +48,8 @@
 		codePhonePreview: '[data-auth-phone-preview]',
 		codeTimer: '[data-auth-code-timer]',
 		codeResend: '[data-auth-code-resend]',
+		profileToken: '[data-auth-profile-token]',
+		profilePhone: '[data-auth-profile-phone]',
 
 		primaryButton: '.auth-drawer__primary-button',
 		phoneInput: '[data-auth-phone-input]'
@@ -54,6 +57,8 @@
 
 	const SCREEN_NAMES = {
 		login: 'login',
+		smsLogin: 'sms-login',
+		smsLoginProfile: 'sms-login-profile',
 		register: 'register',
 		forgot: 'forgot',
 		forgotSent: 'forgot-sent',
@@ -114,6 +119,7 @@
 		let authIntent = null
 		let authIntentUrl = null
 		let codeCountdownInterval = null
+		let smsProfileToken = ''
 
 		/* ==========================================================
 		   Helpers
@@ -1060,6 +1066,34 @@
 			})
 		}
 
+		const setSmsPurpose = (purpose = 'login', phone = '') => {
+			const form = drawer.querySelector('[data-auth-sms-request]')
+			if (!form) return
+			const purposeInput = form.querySelector('[data-auth-sms-purpose]')
+			const phoneInput = form.querySelector(SELECTORS.phoneInput)
+			const description = form.querySelector('[data-auth-sms-description]')
+			const title = form.querySelector('[data-auth-sms-title]')
+			const submit = form.querySelector('[data-auth-sms-submit]')
+			const isLink = purpose === 'link_card'
+
+			if (purposeInput) purposeInput.value = isLink ? 'link_card' : 'login'
+			if (phoneInput instanceof HTMLInputElement) {
+				phoneInput.readOnly = isLink
+				phoneInput.value = isLink ? formatLocalPhoneInput(normalizePhone(phone)) : ''
+			}
+			if (description) {
+				description.textContent = isLink
+					? description.dataset.linkText || ''
+					: description.dataset.loginText || ''
+			}
+			if (title) title.textContent = isLink ? title.dataset.linkTitle || '' : title.dataset.loginTitle || ''
+			if (submit) submit.textContent = isLink ? submit.dataset.linkSubmit || '' : submit.dataset.loginSubmit || ''
+			const switchToPassword = form.querySelector('.auth-drawer__sms-switch')
+			const switchToRegister = form.querySelector('.auth-drawer__switch')
+			if (switchToPassword) switchToPassword.hidden = isLink
+			if (switchToRegister) switchToRegister.hidden = isLink
+		}
+
 		const initializeCodeInputs = () => {
 			drawer.querySelectorAll(SELECTORS.codeBlock).forEach(codeBlock => {
 				const inputs = Array.from(
@@ -1214,6 +1248,14 @@
 				}
 
 				if (response?.code_auth) {
+					const purpose = response.purpose || form.querySelector('[data-auth-sms-purpose]')?.value || 'login'
+					if (form.hasAttribute('data-auth-sms-request')) {
+						setSmsPurpose(purpose, response.number)
+						const codeTitle = getScreen('sms-login-code')?.querySelector('[data-auth-sms-code-title]')
+						if (codeTitle) codeTitle.textContent = purpose === 'link_card'
+							? codeTitle.dataset.linkTitle || ''
+							: codeTitle.dataset.loginTitle || ''
+					}
 					setCodePhone(response.number)
 
 					clearCode()
@@ -1342,8 +1384,24 @@
 			try {
 				const response = await submitForm(form)
 
+				if (form.hasAttribute('data-auth-sms-verify') && response?.profile_required) {
+					smsProfileToken = String(response.token || '')
+					const profileForm = drawer.querySelector(SELECTORS.formSmsProfile)
+					const tokenInput = profileForm?.querySelector(SELECTORS.profileToken)
+					const phoneLabel = profileForm?.querySelector(SELECTORS.profilePhone)
+					if (tokenInput instanceof HTMLInputElement) tokenInput.value = smsProfileToken
+					if (phoneLabel) phoneLabel.textContent = formatPhone(response.phone)
+					showScreen(SCREEN_NAMES.smsLoginProfile)
+					return
+				}
+
 				if (response?.success) {
 					if (form.hasAttribute('data-auth-sms-verify')) {
+						if (response.card_linked === false) {
+							showMessage(form, 'success', response.message || 'Номер подтверждён, но карта 1С не найдена.')
+							window.setTimeout(() => window.location.reload(), 2200)
+							return
+						}
 						if (!completeAuthIntent()) window.location.reload()
 						return
 					}
@@ -1371,6 +1429,27 @@
 					'error',
 					error.message || 'Ошибка соединения с сервером.'
 				)
+			} finally {
+				setButtonLoading(button, false)
+			}
+		}
+
+		const handleSmsProfile = async form => {
+			clearMessages(form)
+			if (!validateForm(form)) return
+			const tokenInput = form.querySelector(SELECTORS.profileToken)
+			if (tokenInput instanceof HTMLInputElement) tokenInput.value = smsProfileToken
+			const button = form.querySelector(SELECTORS.primaryButton)
+			setButtonLoading(button, true)
+			try {
+				const response = await submitForm(form)
+				if (response?.success) {
+					window.location.reload()
+					return
+				}
+				showMessage(form, 'error', response?.error || 'Не удалось создать аккаунт.')
+			} catch (error) {
+				showMessage(form, 'error', error.message || 'Ошибка соединения с сервером.')
 			} finally {
 				setButtonLoading(button, false)
 			}
@@ -1446,6 +1525,12 @@
 				return
 			}
 
+			if (form.matches(SELECTORS.formSmsProfile)) {
+				event.preventDefault()
+				handleSmsProfile(form)
+				return
+			}
+
 			if (form.matches(SELECTORS.formReset)) {
 				event.preventDefault()
 				handleReset(form)
@@ -1477,9 +1562,19 @@
 
 				const screenName =
 					trigger.getAttribute('data-auth-trigger') || SCREEN_NAMES.login
+				if (screenName === 'sms-login') setSmsPurpose('login')
 
 				openDrawer(screenName, trigger)
 
+				return
+			}
+
+			const linkCardTrigger = target.closest('[data-auth-link-card]')
+			if (linkCardTrigger) {
+				event.preventDefault()
+				clearAuthIntent()
+				setSmsPurpose('link_card', linkCardTrigger.getAttribute('data-phone') || '')
+				openDrawer('sms-login', linkCardTrigger)
 				return
 			}
 
@@ -1505,6 +1600,7 @@
 				event.preventDefault()
 
 				const screenName = screenButton.getAttribute('data-auth-open')
+				if (screenName === 'sms-login') setSmsPurpose('login')
 				if (screenName === 'social-phone-code') {
 					const demoScreen = getScreen(screenName)
 					demoScreen?.querySelectorAll(SELECTORS.codeInput).forEach(input => {
@@ -1759,6 +1855,7 @@
 		window.authDrawer = {
 			open: (screenName = SCREEN_NAMES.login) => {
 				clearAuthIntent()
+				if (screenName === SCREEN_NAMES.smsLogin) setSmsPurpose('login')
 
 				openDrawer(screenName)
 			},

@@ -312,6 +312,10 @@
 .account-hub__nav-link--secondary:not(.account-hub__nav-link--secondary + .account-hub__nav-link--secondary) { margin-top: 45px; }
 .account-hub__nav-link img, .account-hub__support, .account-hub__bonus, .account-hub__favorites-count { display: none; }
 .account-hub__body { grid-area: content; min-width: 0; }
+.account-hub__loyalty-link { display: flex; align-items: center; justify-content: space-between; gap: 24px; margin-bottom: 20px; padding: 22px 24px; border: 1px solid #e5e5e5; }
+.account-hub__loyalty-link h2 { margin: 0; font-size: 18px; font-weight: 500; }
+.account-hub__loyalty-link p { margin: 8px 0 0; color: #777; font-size: 14px; line-height: 1.5; }
+.account-hub__loyalty-link button { min-height: 46px; padding: 0 24px; border: 0; border-radius: 999px; background: #111; color: #fff; font: 500 12px Geist, sans-serif; letter-spacing: 1.2px; text-transform: uppercase; cursor: pointer; }
 .account-hub__gift { display: flex; align-items: center; justify-content: space-between; min-height: 120px; padding: 22px 28px; background: #f5f5f5; color: #111; }
 .account-hub__gift strong, .account-hub__gift small { display: block; }
 .account-hub__gift strong { font-size: 18px; font-weight: 500; }
@@ -788,6 +792,10 @@
 	.account-hub__identity p { display: block; margin: 10px 0 0; color: #777; font-size: 13px; }
 	.account-hub__edit { width: 36px; height: 36px; flex-basis: 36px; }
 	.account-hub__bonus { display: grid; grid-template-columns: 1fr 1fr; min-height: 147px; padding: 24px 18px; background: #f5f5f5; color: #666; font-size: 13px; }
+	.account-hub__loyalty-link { align-items: flex-start; flex-direction: column; gap: 16px; margin-bottom: 16px; padding: 18px; }
+	.account-hub__loyalty-link h2 { font-size: 17px; }
+	.account-hub__loyalty-link p { font-size: 13px; }
+	.account-hub__loyalty-link button { width: 100%; min-height: 49px; }
 	.account-hub__bonus > span + span { padding-left: 16px; border-left: 1px solid #eaeaea; }
 	.account-hub__bonus strong { display: block; margin: 10px 0 4px; color: #111; font-size: 39px; line-height: 1.25; font-weight: 500; }
 	.account-hub__gift { min-height: 101px; margin-top: 22px; padding-inline: 18px; background: #e2c2fe; }

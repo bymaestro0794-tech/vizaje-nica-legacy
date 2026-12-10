@@ -148,6 +148,7 @@ $authScreens = [
 	'login',
 	'sms-login',
 	'sms-login-code',
+	'sms-login-profile',
 	'register',
 	'forgot',
 	'forgot-sent',
