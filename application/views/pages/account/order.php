@@ -21,6 +21,7 @@ $isCreatorClient = !empty($client_info->is_creator);
                     'activeAccountSection' => 'orders',
                 )); ?>
                 <div class="account__main main-account">
+                    <?php $this->load->view('pages/account/back_button', ['backUrl' => $accountUri, 'desktopOnly' => true]); ?>
                     <?php $this->load->view('pages/account/orders_list', array(
                         'orders' => $orders,
                         'menu' => $menu,

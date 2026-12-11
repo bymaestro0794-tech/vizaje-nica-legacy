@@ -17,7 +17,14 @@ $birthday = trim((string) ($client_info->birthday ?? ''));
 if ($birthday === '0000-00-00') $birthday = '';
 ?>
 <section class="account-profile-form" aria-labelledby="account-profile-title">
-    <h1 id="account-profile-title"><?= $t('Мой профиль', 'Profilul meu') ?></h1>
+    <a class="account-profile-form__back" href="<?= html_escape($accountUri) ?>" aria-label="<?= $t('Назад в личный кабинет', 'Înapoi la contul meu') ?>">
+        <svg viewBox="0 0 25 15" width="25" height="15" fill="none" aria-hidden="true">
+            <path stroke="currentColor" d="M6 2 .5 7.5 6 13"/>
+            <path fill="currentColor" d="M1 7h20v1H1z"/>
+        </svg>
+        <?= $t('Назад', 'Înapoi') ?>
+    </a>
+    <h1 id="account-profile-title"><?= $t('Настройки профиля', 'Setările profilului') ?></h1>
     <p class="account-profile-form__intro"><?= $t('Не забудьте сохранить изменения в личных данных.', 'Nu uita să salvezi modificările datelor personale.') ?></p>
     <?php if (!empty($profile_form_notice)) : ?>
         <p role="status"><?= html_escape($profile_form_notice) ?></p>

@@ -63,7 +63,7 @@ class Creator_program extends FrontEndController
             'date_of_birth' => $this->postString('date_of_birth'),
             'sex' => $this->postString('sex'),
             'audience_size' => $this->postString('audience_size'),
-            'partnership_format' => $this->postString('partnership_format'),
+            'partnership_format' => '',
             'instagram' => $this->postString('instagram'),
             'tiktok' => $this->postString('tiktok'),
             'other_social' => $this->postString('other_social'),
@@ -77,7 +77,6 @@ class Creator_program extends FrontEndController
             && checkdate((int) $dateParts[1], (int) $dateParts[2], (int) $dateParts[0])
             && $values['date_of_birth'] <= $today;
         $audiences = array('under_1000', '1000_5000', '5000_10000', '10000_50000', '50000_100000', 'over_100000');
-        $formats = array('blogger_influencer', 'ugc_creator', 'both');
         $hasSocial = false;
         foreach (array('instagram', 'tiktok', 'other_social') as $social) {
             if ($values[$social] !== '') {
@@ -93,7 +92,7 @@ class Creator_program extends FrontEndController
         }
         if (!$validDate || !in_array($values['sex'], array('', '1', '2'), true)
             || !in_array($values['audience_size'], $audiences, true)
-            || !in_array($values['partnership_format'], $formats, true) || !$hasSocial
+            || !$hasSocial
             || $values['content_description'] === '' || mb_strlen($values['content_description'], 'UTF-8') > 1000
             || $values['partnership_reason'] === '' || mb_strlen($values['partnership_reason'], 'UTF-8') > 1000
             || $values['consent'] !== '1') {
@@ -103,7 +102,7 @@ class Creator_program extends FrontEndController
 
         $result = $this->creator_program_model->submitApplication($this->client, $values, $this->lclang === 'ro' ? 'ro' : 'ru');
         if ($result === 'created' || $result === 'already_exists') {
-            redirect('/' . $this->lclang . '/' . ($this->lclang === 'ro' ? 'contul-meu' : 'lichnyiy-kabinet') . '?creator-application=submitted');
+            redirect('/' . $this->lclang . '/' . ($this->lclang === 'ro' ? 'contul-meu' : 'lichnyiy-kabinet') . '?cabinet&creator-application=submitted', 'location', 303);
             return;
         }
         $this->renderForm($values, $this->lclang === 'ro' ? 'Cererea nu a putut fi salvată. Încercați din nou.' : 'Не удалось сохранить заявку. Попробуйте ещё раз.');

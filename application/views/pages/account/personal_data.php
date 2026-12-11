@@ -13,10 +13,7 @@ $selected = !empty($privacy_request_error) ? (string) $this->input->post('reques
 $details = !empty($privacy_request_error) ? (string) $this->input->post('request_details') : '';
 ?>
 <main class="page account-data">
-    <a class="account-data__back" href="<?= html_escape($accountUrl) ?>">
-        <img src="/app/img/account/privacy-back.svg" width="20" height="20" alt="">
-        <?= $ro ? 'Înapoi' : 'Назад' ?>
-    </a>
+    <?php $this->load->view('pages/account/back_button', ['backUrl' => $accountUrl]); ?>
     <h1><?= $ro ? 'Datele mele personale' : 'Мои персональные данные' ?></h1>
     <p class="account-data__intro"><?= $ro
         ? 'Puteți solicita o copie, corectarea, ștergerea sau limitarea prelucrării datelor. Vom examina cererea și vă vom răspunde, de regulă, în termen de o lună.'

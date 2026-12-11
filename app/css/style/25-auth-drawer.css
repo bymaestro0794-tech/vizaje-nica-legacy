@@ -1995,8 +1995,26 @@ html.auth-drawer-lock body {
 	}
 }
 .auth-drawer__social-confirm-form .auth-drawer__primary-button { margin-top: 12px; }
-.auth-drawer__social-consent { display: flex; align-items: baseline; gap: 10px; font-size: 14px; line-height: 1.45; }
-.auth-drawer__social-consent input { accent-color: #111; }
+.auth-drawer__social-consent {
+	display: flex;
+	align-items: center;
+	gap: 10px;
+	min-height: 44px;
+	font-size: 14px;
+	line-height: 1.45;
+	cursor: pointer;
+}
+
+.auth-drawer .auth-drawer__social-consent input[type='checkbox'] {
+	-webkit-appearance: checkbox;
+	appearance: auto;
+	flex: 0 0 20px;
+	width: 20px;
+	height: 20px;
+	margin: 0;
+	accent-color: #111;
+	cursor: pointer;
+}
 .auth-drawer__social-resend { display: flex; align-items: center; gap: 12px; margin-top: 20px; }
 .auth-drawer__social-resend button:disabled { color: #777; cursor: default; }
 

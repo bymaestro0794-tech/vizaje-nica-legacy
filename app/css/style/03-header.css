@@ -83,7 +83,7 @@ body.is-header-locked {
 }
 
 /* Keep the fixed search panel viewport-relative while the header is scrolled. */
-.header.is-search-open {
+.header:is(.is-search-open, .is-search-closing) {
 	-webkit-backdrop-filter: none;
 	backdrop-filter: none;
 }
@@ -3291,15 +3291,18 @@ body.order_page .mini-header {
 		transform 220ms ease;
 }
 
-body:has(.search-actions-main-header.is-open) .header[data-site-header] {
+body:has(.search-actions-main-header:is(.is-open, .is-closing)) .header[data-site-header] {
 	z-index: 2147483641 !important;
 }
 
-body:has(.search-actions-main-header.is-open) #vizaje-chat-host,
-body:has(.search-actions-main-header.is-open) #jivo-iframe-container,
-body:has(.search-actions-main-header.is-open) [id^='jivo-'],
-body:has(.search-actions-main-header.is-open) [id*='jivo'] {
+body:has(.search-actions-main-header:is(.is-open, .is-closing)) #vizaje-chat-host,
+body:has(.search-actions-main-header:is(.is-open, .is-closing)) #jivo-iframe-container,
+body:has(.search-actions-main-header:is(.is-open, .is-closing)) [id^='jivo-'],
+body:has(.search-actions-main-header:is(.is-open, .is-closing)) [id*='jivo'],
+body:has(.search-actions-main-header:is(.is-open, .is-closing)) .creator-link-widget__trigger {
 	z-index: 900 !important;
+	visibility: hidden !important;
+	pointer-events: none !important;
 }
 
 .search-actions-main-header.is-open {
@@ -3325,12 +3328,44 @@ body:has(.search-actions-main-header.is-open) [id*='jivo'] {
 
 	.search-actions-main-header.is-open {
 		clip-path: inset(0);
-		transition: clip-path 480ms cubic-bezier(.76, 0, .24, 1),
-			visibility 0s;
+		transition: clip-path 480ms cubic-bezier(.76, 0, .24, 1), visibility 0s;
 	}
 }
 
-@media (min-width: 992px) and (prefers-reduced-motion: reduce) {
+@media (max-width: 560px) {
+	.search-actions-main-header,
+	.search-actions-main-header.is-open {
+		transform: none;
+	}
+
+	.search-actions-main-header {
+		transition: opacity 360ms cubic-bezier(.22, .61, .36, 1),
+			visibility 0s linear 360ms;
+	}
+
+	.search-actions-main-header.is-open {
+		transition: opacity 680ms cubic-bezier(.42, 0, .24, 1), visibility 0s;
+	}
+}
+
+@media (max-width: 560px) and (prefers-reduced-motion: no-preference) {
+	.search-actions-main-header.is-open .form-header-search__top,
+	.search-actions-main-header.is-open .header-search-panel__aside,
+	.search-actions-main-header.is-open .header-search-panel__mobile-toolbar {
+		animation: mobile-search-content-enter 380ms cubic-bezier(.22, 1, .36, 1) 100ms both;
+	}
+
+	.search-actions-main-header.is-open .header-search-panel__products {
+		animation: mobile-search-content-enter 420ms cubic-bezier(.22, 1, .36, 1) 160ms both;
+	}
+
+	@keyframes mobile-search-content-enter {
+		from { opacity: 0; transform: translateY(6px); }
+		to { opacity: 1; transform: translateY(0); }
+	}
+}
+
+@media (prefers-reduced-motion: reduce) {
 	.search-actions-main-header,
 	.search-actions-main-header.is-open {
 		transition: none;
@@ -3359,6 +3394,10 @@ body:has(.search-actions-main-header.is-open) [id*='jivo'] {
 
 	width: 100%;
 	min-height: 100%;
+}
+
+.form-header-search__mobile-title {
+	display: none;
 }
 
 .form-header-search__top {
@@ -3920,7 +3959,7 @@ body:has(.search-actions-main-header.is-open) [id*='jivo'] {
 		align-items: center;
 		justify-content: center;
 		width: 40px;
-		height: 52px;
+		height: 64px;
 		padding: 0;
 		font-size: 13px;
 	}
@@ -3970,27 +4009,38 @@ body:has(.search-actions-main-header.is-open) [id*='jivo'] {
 	}
 
 	.form-header-search__top {
+		flex-direction: column;
+		align-items: stretch;
 		justify-content: flex-start;
-		min-height: 54px;
-		border-bottom: 1px solid #ededed;
+		border-bottom: 0;
+	}
+
+	.form-header-search__mobile-title {
+		display: grid;
+		place-items: center;
+		min-height: 64px;
+		padding-inline: 44px;
+		font-size: 18px;
+		font-weight: 500;
 	}
 
 	.form-header-search__search {
-		flex: 1 1 auto;
+		flex: 0 0 auto;
 		display: flex;
-		width: auto;
-		height: 52px;
+		width: 100%;
+		height: 60px;
 		align-items: center;
-		margin-left: 40px;
+		margin: 8px 0 0;
+		border-bottom: 1px solid #f5f5f5;
 	}
 
-	.form-header-search__input {
-		height: 52px;
+	.form-header-search__search .form-header-search__input {
+		height: 60px;
 		padding: 0 82px 0 2px;
 		padding-bottom: 0;
-		font-size: 18px;
-		font-weight: 600;
-		line-height: 52px;
+		font-size: 30px;
+		font-weight: 500;
+		line-height: 60px;
 		letter-spacing: 0;
 		text-align: left;
 		color: #343434;
@@ -4010,8 +4060,8 @@ body:has(.search-actions-main-header.is-open) [id*='jivo'] {
 	}
 
 	.form-header-search__mobile-suggestion {
-		padding: 8px 0 12px;
-		border-bottom: 1px solid #ededed;
+		padding: 6px 0 10px;
+		border-bottom: 0;
 	}
 
 	.form-header-search__mobile-suggestion[hidden] {
@@ -4020,11 +4070,12 @@ body:has(.search-actions-main-header.is-open) [id*='jivo'] {
 
 	.form-header-search__mobile-suggestion-button {
 		display: block;
-		width: 100%;
-		padding: 0;
+		max-width: 100%;
+		padding: 7px 15px;
 		border: 0;
-		background: transparent;
-		color: #777;
+		border-radius: 999px;
+		background: #f5f5f5;
+		color: #111;
 		font: inherit;
 		font-size: 15px;
 		line-height: 1.4;
@@ -4044,11 +4095,19 @@ body:has(.search-actions-main-header.is-open) [id*='jivo'] {
 		content: none;
 	}
 
+	.form-header-search__search.has-query .form-header-search__submit {
+		display: none;
+	}
+
+	.form-header-search__search.has-query .form-header-search__input {
+		padding-right: 42px;
+	}
+
 	.form-header-search__clear {
 		position: absolute;
 		z-index: 4;
 		top: 50%;
-		right: 42px;
+		right: 0;
 		display: grid;
 		place-items: center;
 		width: 30px;
@@ -4057,7 +4116,7 @@ body:has(.search-actions-main-header.is-open) [id*='jivo'] {
 		border: 0;
 		border-radius: 50%;
 		background: #f4f4f5;
-		color: #8b8b8b;
+		color: #cecece;
 		transform: translateY(-50%);
 		cursor: pointer;
 	}
@@ -4070,9 +4129,8 @@ body:has(.search-actions-main-header.is-open) [id*='jivo'] {
 		display: none;
 	}
 
-	.form-header-search__clear span {
-		font-size: 18px;
-		line-height: 1;
+	.form-header-search__close:disabled {
+		cursor: default;
 	}
 
 	.form-header-search__submit-icon {
@@ -4118,7 +4176,7 @@ body:has(.search-actions-main-header.is-open) [id*='jivo'] {
 
 	.header-search-panel__aside > .header-search-panel__section {
 		padding: 14px 18px;
-		border-top: 1px solid #ededed;
+		border-top: 0;
 	}
 
 	.header-search-panel__aside > .header-search-panel__section--links + .header-search-panel__section--links {
@@ -4150,7 +4208,15 @@ body:has(.search-actions-main-header.is-open) [id*='jivo'] {
 		position: relative;
 		min-height: 40px;
 		padding: 6px 0;
-		font-size: 15px;
+		font-size: 16px;
+	}
+
+	.header-search-panel__section--popular-queries .header-search-panel__query-list button {
+		display: block;
+		max-width: 100%;
+		overflow: hidden;
+		text-overflow: ellipsis;
+		white-space: nowrap;
 	}
 
 	.header-search-panel--results .header-search-panel__section--recent .header-search-panel__query-list button::before {
@@ -4185,7 +4251,7 @@ body:has(.search-actions-main-header.is-open) [id*='jivo'] {
 		justify-content: flex-start;
 		min-height: 54px;
 		margin-bottom: 14px;
-		border-bottom: 1px solid #ededed;
+		border-bottom: 0;
 	}
 
 	.header-search-panel__mobile-toolbar h2 {
@@ -4231,16 +4297,17 @@ body:has(.search-actions-main-header.is-open) [id*='jivo'] {
 		justify-content: center;
 		align-items: center;
 		gap: 10px;
-		width: 100%;
+		width: calc(100% - 50px);
 		min-height: 48px;
-		margin-top: 24px;
-		padding: 12px 16px;
+		margin: 60px 25px 0;
+		padding: 0 25px;
+		border-radius: 999px;
 		background: #111;
 		color: #fff !important;
 		font-size: 12px;
-		font-weight: 600;
+		font-weight: 500;
 		line-height: 1.2;
-		letter-spacing: .06em;
+		letter-spacing: 1.4px;
 		text-transform: uppercase;
 		text-decoration: none;
 	}
@@ -4475,6 +4542,65 @@ body:has(.search-actions-main-header.is-open) [id*='jivo'] {
 	.form-header-search__search--ro .form-header-search__input::placeholder {
 		font-size: 11px;
 	}
+}
+
+.offline-search-brand {
+	width: 100%;
+	max-width: 838px;
+	margin-bottom: 28px;
+	min-width: 0;
+}
+
+.offline-search-brand__card {
+	padding: clamp(18px, 3vw, 32px);
+	background: #f8f8f8;
+	color: #111;
+}
+
+.offline-search-brand__label {
+	margin: 0 0 8px;
+	color: #777;
+	font-size: 11px;
+	font-weight: 500;
+	text-transform: uppercase;
+}
+
+.offline-search-brand__card h2 {
+	margin: 0 0 8px;
+	font-size: clamp(36px, 5vw, 64px);
+	font-weight: 500;
+	line-height: 1.1;
+	text-transform: uppercase;
+}
+
+.offline-search-brand__status { margin: 0 0 16px; font-size: 17px; font-weight: 500; }
+.offline-search-brand__description { margin: 0 0 14px; color: #555; font-size: 14px; line-height: 1.5; }
+.offline-search-brand__stores { margin: 0; padding: 8px 0 10px; border-top: 1px solid #e3e3e3; list-style: none; }
+.offline-search-brand__stores li { display: flex; align-items: center; gap: 13px; min-height: 32px; font-size: 15px; font-weight: 500; }
+.offline-search-brand__stores img { flex: none; }
+.offline-search-brand__stores a,
+.offline-search-brand__stores a:visited { color: #111; }
+.offline-search-brand__stores a:hover { text-decoration: underline; }
+.offline-search-brand__actions { display: grid; grid-template-columns: 1fr 2fr; gap: 12px; }
+.offline-search-brand__actions a {
+	display: flex;
+	align-items: center;
+	justify-content: center;
+	min-height: 46px;
+	padding: 8px 12px;
+	border-radius: 999px;
+	background: #fff;
+	color: #111;
+	font-size: 11px;
+	font-weight: 500;
+	text-align: center;
+	text-transform: uppercase;
+}
+.offline-search-brand__actions a + a { background: #111; color: #fff; }
+.offline-search-brand__footnote { margin: 18px 0 0; color: #777; font-size: 13px; line-height: 1.5; }
+
+@media (max-width: 560px) {
+	.offline-search-brand__actions { grid-template-columns: 1fr; }
 }
 
 .header-search-store-notice {

@@ -349,7 +349,16 @@ class Account extends FrontEndController
 
         $this->load->model('ticket_rewards_model');
         $this->data['saved_ticket_rewards'] = $this->ticket_rewards_model->listForClient((int) $this->data['client_info']->id);
-        $this->data['inner_view'] = 'pages/account/index';
+        $ticketOrder = $this->orders_model->get_latest_client_ticket_order((int) $this->data['client_info']->id);
+        if ($ticketOrder) {
+            $this->load->model('site_themes_model');
+            $this->data['latest_ticket_order'] = $ticketOrder;
+            $this->data['latest_ticket_number'] = $this->site_themes_model->getBoxRaffleDisplayNumber($ticketOrder->box_raffle_ticket);
+        }
+        $this->data['inner_view'] = !empty($this->data['creator_application_submitted_notice'])
+            && !empty($this->data['creator_program_application'])
+            ? 'pages/creator_program/success'
+            : 'pages/account/index';
         $this->data['class_page'] = '';
         $this->data['body_class'] = trim(
             (string) ($this->data['body_class'] ?? '') . ' account-page'
@@ -457,6 +466,11 @@ class Account extends FrontEndController
 
 
         $this->data['inner_view'] = 'pages/account/order_item';
+        if (!empty($this->data['order']->box_raffle_ticket)) {
+            $this->load->model('site_themes_model');
+            $this->data['orderTicketNumber'] = $this->site_themes_model
+                ->getBoxRaffleDisplayNumber($this->data['order']->box_raffle_ticket);
+        }
         $this->data['class_page'] = '';
         $this->data['body_class'] = trim((string) ($this->data['body_class'] ?? '') . ' account-page');
         $this->data['lang_urls'] = array(

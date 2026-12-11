@@ -8,7 +8,7 @@ $avatarId = $avatarId >= 1 && $avatarId <= 5 ? $avatarId : 1;
 $avatarImageFiles = [1 => 1, 2 => 2, 3 => 3, 4 => 4, 5 => 5];
 $avatarImage = '/app/img/account/avatars/mascot-' . $avatarImageFiles[$avatarId] . '.png';
 $items = [
-    ['profile', $ro ? 'Profil' : 'Профиль', '?profile'],
+    ['profile', $ro ? 'Setările profilului' : 'Настройки профиля', '?profile'],
     ['orders', $ro ? 'Comenzile mele' : 'Мои заказы', '?orders'],
     ['favorite', $ro ? 'Favorite' : 'Избранное', '?favorite'],
     ['bonus', $ro ? 'Program de bonusuri' : 'Бонусная программа', '?bonus'],

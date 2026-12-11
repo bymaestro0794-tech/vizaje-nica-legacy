@@ -66,13 +66,13 @@ $giftCertificateUri = $lclang === 'ro'
             <span class="vn-new-year-account-decoration vn-new-year-account-decoration--candy-cane" aria-hidden="true"></span>
         <?php endif; ?>
         <?php if (isset($_GET['profile']) || isset($_GET['orders']) || $isCreatorSection) : ?>
-            <div class="account-profile-mobile-bar" aria-hidden="true"><?= $isCreatorSection || isset($_GET['orders']) ? html_escape($accountSectionTitle) : ($lclang === 'ro' ? 'Profilul meu' : 'Мой профиль') ?></div>
+            <div class="account-profile-mobile-bar" aria-hidden="true"><?= $isCreatorSection || isset($_GET['orders']) ? html_escape($accountSectionTitle) : ($lclang === 'ro' ? 'Setările profilului' : 'Настройки профиля') ?></div>
         <?php endif; ?>
         <div class="account__container _container">
-            <?php if (!$isAccountDashboard) { ?>
+            <?php if (!$isAccountDashboard && !isset($_GET['profile'])) { ?>
                 <div class="account-mobile-heading">
                     <a class="account-mobile-heading__back" href="<?= htmlspecialchars($accountUri, ENT_QUOTES, 'UTF-8') ?>" aria-label="<?= $lclang === 'ro' ? 'Înapoi la contul meu' : 'Назад в личный кабинет' ?>">
-                        <?php if (isset($_GET['profile']) || isset($_GET['orders']) || $isCreatorSection) : ?>
+                        <?php if (isset($_GET['orders']) || $isCreatorSection) : ?>
                             <img src="/app/img/account/privacy-back.svg" width="20" height="20" alt="">
                         <?php else : ?>
                             <img src="/app/img/account/previous.svg" width="24" height="24" alt="">
@@ -95,13 +95,16 @@ $giftCertificateUri = $lclang === 'ro'
                     'isCreatorClient' => $isCreatorClient,
                 ]); ?>
                 <div class="account__main main-account" id="account-profile-dialog">
+                    <?php if (!$isAccountDashboard && !isset($_GET['profile'])) {
+                        $this->load->view('pages/account/back_button', ['backUrl' => $accountUri, 'desktopOnly' => true]);
+                    } ?>
                     <div class="main-account__block _tabs-block <?= ($isAccountDashboard || isset($_GET['profile'])) ? '_active' : '' ?>">
                         <button class="account-profile-dialog__back" type="button" data-account-profile-close>
                             <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M15 18 9 12l6-6M9 12h12" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
                             <span><?= $lclang === 'ro' ? 'Înapoi' : 'Назад' ?></span>
                         </button>
                         <div class="main-account__info info-main-account">
-                            <?php if (isset($_GET['profile'])) $this->load->view('pages/account/profile'); ?>
+                            <?php if (isset($_GET['profile'])) $this->load->view('pages/account/profile', ['accountUri' => $accountUri]); ?>
                             <?php
                             $this->load->view(
                                 'partials/telegram-support',

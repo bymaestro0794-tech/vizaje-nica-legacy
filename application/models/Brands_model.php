@@ -230,6 +230,9 @@ class Brands_model extends BaseModel
         $this->db->where('isShown', 1);
         $this->db->offset(0);
         $this->db->limit(10);
+        $prefix = $this->db->escape($this->db->escape_like_str($search) . '%');
+        $this->db->order_by('CASE WHEN title = ' . $this->db->escape($search)
+            . " THEN 0 WHEN title LIKE " . $prefix . " ESCAPE '!' THEN 1 ELSE 2 END", '', false);
         $this->db->order_by("sorder ASC, id DESC");
         return $this->db->get($this->tblname)->result();
     }

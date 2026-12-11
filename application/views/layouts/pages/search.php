@@ -14,6 +14,8 @@ $popularCategories = (array) ($popular_categories ?? array());
 $popularBrands = (array) ($popular_brands ?? array());
 $recentSearchQueries = (array) ($search_recent_queries ?? array());
 $searchStoreNotice = is_array($search_store_notice ?? null) ? $search_store_notice : array();
+$offlineCorrection = $searchStoreNotice[0]['correction'] ?? '';
+if ($offlineCorrection !== '') $search_corrected_query = $offlineCorrection;
 $inlineCompletion = trim((string) ($search_inline_completion ?? ''));
 $relatedBrands = (array) ($search_related_brands ?? array());
 $searchWishlist = isset($wishlist) && is_array($wishlist) ? $wishlist : array();
@@ -64,14 +66,16 @@ $renderSearchLinkList = static function ($items, $heading, $root, $modifier = ''
 
         <?php if (!empty($search_corrected_query)) { ?>
             <p class="header-search-panel__correction">
-                <?= $isRomanianSearch ? 'Am căutat pentru:' : 'Возможно, вы искали:' ?>
+                <?= $isRomanianSearch ? 'Ați vrut să spuneți:' : 'Возможно, вы имели в виду:' ?>
                 <button type="button" data-search-query="<?= htmlspecialchars((string) $search_corrected_query, ENT_QUOTES, 'UTF-8') ?>">
                     <?= htmlspecialchars((string) $search_corrected_query, ENT_QUOTES, 'UTF-8') ?>
                 </button>
             </p>
         <?php } ?>
 
-        <?php if (!empty($searchProducts)) { ?>
+        <?php if ($searchStoreNotice) $this->load->view('layouts/pages/search-store-notice', ['notices' => $searchStoreNotice]); ?>
+
+        <?php if (!empty($searchProducts) && $offlineCorrection === '') { ?>
             <div class="header-search-panel__mobile-toolbar">
                 <h2>
                     <?= ($search_mode ?? '') === 'landing'
@@ -103,10 +107,12 @@ $renderSearchLinkList = static function ($items, $heading, $root, $modifier = ''
             <?php if (($search_mode ?? '') !== 'landing' && trim((string) ($search ?? '')) !== '') { ?>
                 <a class="header-search-panel__all-results" href="<?= htmlspecialchars($fullSearchUrl, ENT_QUOTES, 'UTF-8') ?>">
                     <?= $isRomanianSearch ? 'Vezi toate rezultatele' : 'Показать все результаты' ?>
-                    <span aria-hidden="true">→</span>
+                    <svg width="15" height="15" fill="none" viewBox="0 0 15 15" aria-hidden="true">
+                        <path stroke="currentColor" stroke-width="1.25" d="m9 3 4.5 4.5L9 12m4-4.5H1"/>
+                    </svg>
                 </a>
             <?php } ?>
-        <?php } else { ?>
+        <?php } elseif (!$searchStoreNotice) { ?>
             <p class="header-search-panel__empty">
                 <?= $isRomanianSearch ? 'Nu am găsit produse.' : 'Подходящих товаров пока нет.' ?>
             </p>
@@ -152,26 +158,6 @@ $renderSearchLinkList = static function ($items, $heading, $root, $modifier = ''
     </main>
 
     <aside class="header-search-panel__aside">
-        <?php if (!empty($searchStoreNotice['message'])) { ?>
-            <section class="header-search-store-notice" role="note">
-                <p class="header-search-store-notice__eyebrow">
-                    <?= $isRomanianSearch ? 'Disponibil în magazin' : 'Доступно в магазине' ?>
-                </p>
-                <p class="header-search-store-notice__message">
-                    <?= htmlspecialchars((string) $searchStoreNotice['message'], ENT_QUOTES, 'UTF-8') ?>
-                </p>
-                <?php if (!empty($searchStoreNotice['address'])) { ?>
-                    <p class="header-search-store-notice__address">
-                        <?= htmlspecialchars((string) $searchStoreNotice['address'], ENT_QUOTES, 'UTF-8') ?>
-                    </p>
-                <?php } ?>
-                <?php if (!empty($searchStoreNotice['map_url'])) { ?>
-                    <a class="header-search-store-notice__link" href="<?= htmlspecialchars((string) $searchStoreNotice['map_url'], ENT_QUOTES, 'UTF-8') ?>" target="_blank" rel="noopener noreferrer">
-                        <?= $isRomanianSearch ? 'Vezi pe hartă' : 'Посмотреть на карте' ?>
-                    </a>
-                <?php } ?>
-            </section>
-        <?php } ?>
         <?php if (($search_mode ?? '') === 'landing') { ?>
             <?php $renderSearchLinkList(
                 $popularCategories,
@@ -186,6 +172,16 @@ $renderSearchLinkList = static function ($items, $heading, $root, $modifier = ''
                 'brands'
             ); ?>
         <?php } else { ?>
+            <?php if (!empty($search_query_suggestions)) { ?>
+                <section class="header-search-panel__section header-search-panel__section--popular-queries">
+                    <h3 class="header-search-panel__section-title"><?= $isRomanianSearch ? 'Sugestii de căutare' : 'Подсказки поиска' ?></h3>
+                    <ul class="header-search-panel__query-list">
+                        <?php foreach ($search_query_suggestions as $suggestion) { ?>
+                            <li><button type="button" data-search-query="<?= html_escape($suggestion) ?>"><?= html_escape($suggestion) ?></button></li>
+                        <?php } ?>
+                    </ul>
+                </section>
+            <?php } ?>
             <?php if (!empty($recentSearchQueries)) { ?>
                 <section class="header-search-panel__section header-search-panel__section--recent">
                     <h3 class="header-search-panel__section-title">

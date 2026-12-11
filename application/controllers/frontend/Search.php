@@ -626,6 +626,7 @@ class Search extends FrontEndController
         $this->data['popular_categories'] = array();
         $this->data['popular_brands'] = array();
         $this->data['search_inline_completion'] = '';
+        $this->data['search_query_suggestions'] = array();
         $this->data['search_related_brands'] = array();
         $this->data['search_fallback_products'] = array();
         $this->data['categories'] = array();
@@ -696,6 +697,17 @@ class Search extends FrontEndController
                         $this->data['search_corrected_query'] = $candidateQuery;
                         break;
                     }
+                    if (empty($this->data['search_corrected_query'])) {
+                        $candidateQuery = $this->getKnownSearchSpellingCorrection($query)
+                            ?: $this->getSpellCorrectedSearchQuery($query);
+                        if ($candidateQuery !== '' && $candidateQuery !== $query) {
+                            $candidateProducts = $this->products_model->get_search_products($this->clang, $candidateQuery);
+                            if (!empty($candidateProducts)) {
+                                $products = $candidateProducts;
+                                $this->data['search_corrected_query'] = $candidateQuery;
+                            }
+                        }
+                    }
                 }
             } else {
                 $products = $autocomplete['products'];
@@ -729,13 +741,20 @@ class Search extends FrontEndController
             $brandSearchQuery = !empty($this->data['search_corrected_query'])
                 ? (string) $this->data['search_corrected_query']
                 : $query;
+            $rankedBrands = array();
+            foreach (array_merge(
+                (array) $this->brands_model->get_search_brands($this->clang, $brandSearchQuery),
+                (array) $this->data['brands_nav']
+            ) as $brand) {
+                $rankedBrands[(int) $brand->id] = $brand;
+            }
+            $this->data['brands_nav'] = array_slice(array_values($rankedBrands), 0, 10);
             if (empty($this->data['search_store_notice'])) {
                 $this->data['search_store_notice'] = $this->getMallExclusiveStoreNotice($brandSearchQuery);
             }
             $matchedBrand = $this->findExactSearchBrand($brandSearchQuery, $this->data['brands_nav']);
 
             if (!empty($matchedBrand)) {
-                $this->data['search_corrected_query'] = '';
                 $this->setPopularSearchNavigation((int) $matchedBrand->id);
                 $relatedBrandIds = $this->analytics_model->get_header_search_related_brand_ids(
                     $matchedBrand->id,
@@ -794,23 +813,32 @@ class Search extends FrontEndController
             }
 
             $completionCandidates = array();
-            foreach ((array) $this->data['search_recent_queries'] as $recentQuery) {
-                $completionCandidates[] = $recentQuery;
-            }
             foreach ((array) $this->data['brands_nav'] as $brand) {
                 $completionCandidates[] = $brand->title ?? '';
             }
-            foreach ((array) $this->data['categories'] as $category) {
+            $completionCategories = (array) $this->data['categories'];
+            if ($autocomplete !== false && $this->clang === 'RO' && preg_match('/\p{Cyrillic}/u', $query)) {
+                $completionCategories = array_merge(
+                    $completionCategories,
+                    (array) $this->categories_model->get_search_categories($this->clang, $query)
+                );
+            }
+            foreach ($completionCategories as $category) {
                 $completionCandidates[] = $category->title ?? '';
+                $completionCandidates[] = $category->title_ru ?? '';
+            }
+            foreach ((array) $this->data['search_recent_queries'] as $recentQuery) {
+                $completionCandidates[] = $recentQuery;
             }
             foreach ((array) $products as $product) {
                 $completionCandidates[] = $product->brand_title ?? '';
                 $completionCandidates[] = $product->title ?? '';
             }
-            $this->data['search_inline_completion'] = $this->getSearchInlineCompletion(
+            $this->data['search_query_suggestions'] = $this->getSearchQuerySuggestions(
                 $query,
                 $completionCandidates
             );
+            $this->data['search_inline_completion'] = $this->data['search_query_suggestions'][0] ?? '';
 
             if (empty($products)
                 && empty($this->data['categories'])
@@ -851,7 +879,7 @@ class Search extends FrontEndController
         return $normalized;
     }
 
-    private function getSearchInlineCompletion($query, array $candidates)
+    private function getSearchQuerySuggestions($query, array $candidates)
     {
         $query = trim(preg_replace('/\\s+/u', ' ', strip_tags((string) $query)));
         $queryLower = function_exists('mb_strtolower')
@@ -861,9 +889,10 @@ class Search extends FrontEndController
             ? mb_strlen($queryLower, 'UTF-8')
             : strlen($queryLower);
         if ($queryLength < 2) {
-            return '';
+            return array();
         }
 
+        $suggestions = array();
         foreach ($candidates as $candidate) {
             $candidate = trim(preg_replace('/\\s+/u', ' ', strip_tags((string) $candidate)));
             $candidateLower = function_exists('mb_strtolower')
@@ -879,10 +908,11 @@ class Search extends FrontEndController
                 continue;
             }
 
-            return $candidateLower;
+            $suggestions[$candidateLower] = $candidateLower;
+            if (count($suggestions) >= 5) break;
         }
 
-        return '';
+        return array_values($suggestions);
     }
 
     private function normalizeProductIds($ids)
@@ -989,93 +1019,62 @@ class Search extends FrontEndController
      */
     private function getMallExclusiveStoreNotice($query)
     {
-        $query = trim((string) $query);
-        if ($query === '') {
-            return null;
-        }
+        $mallDova = ['Shopping MallDova', 'Strada Arborilor 21, Chișinău'];
+        $stores = [
+            $mallDova,
+            ['PORT MALL', 'Str. Mihai Sadoveanu 42/6'],
+            ['OASIS SHOPPING MALL', 'Str. Bogdan Voievod 1'],
+            ['UNIC', 'Bd. Ștefan cel Mare și Sfînt 8'],
+        ];
+        $brands = [
+            'Kenzo' => 'kenzo|кензо|кэнзо',
+            'Dior' => 'dior|диор|sauvage|соваж|jadore|j[’\x27]?adore|жадор|miss\s+dior|diorshow|diorissimo',
+            'Givenchy' => 'givenchy|живанши|l[’\x27]?interdit|лантерди|prisme\s+libre|gentleman\s+reserve\s+privee',
+            'Guerlain' => 'guerlain|герлен|герлэн|герлайн|герлин|shalimar|шалимар|aqua\s+allegoria|аква\s+аллегория',
+            'Chanel' => 'chanel|шанель|шанел|coco\s+mademoiselle|коко\s+мадемуазель|bleu\s+de\s+chanel|les\s+beiges',
+        ];
 
-        $normalizedQuery = function_exists('mb_strtolower')
-            ? mb_strtolower($query, 'UTF-8')
-            : strtolower($query);
-        $normalizedQuery = str_replace('ё', 'е', $normalizedQuery);
-        $diorMatch = preg_match('/(?<![\p{L}\p{N}])(?:dior|диор)(?![\p{L}\p{N}])/iu', $normalizedQuery) === 1;
-        $guerlainMatch = preg_match('/(?<![\p{L}\p{N}])(?:guerlain|герлен|герлэн|герлайн|герлин)(?![\p{L}\p{N}])/iu', $normalizedQuery) === 1;
-        if (!$diorMatch && !$guerlainMatch) {
-            return null;
-        }
-
-        $storeName = 'MallDova';
-        $address = $this->clang === 'RO'
-            ? 'str. Arborilor 21, etajul 1, Chișinău'
-            : 'ул. Arborilor 21, первый этаж, Кишинёв';
-        $coordinates = '';
-
-        $mallStoreCacheKey = 'header_search_mall_store_v1_' . strtolower((string) $this->clang);
-        $mallStore = $this->cache->get($mallStoreCacheKey);
-        if (!is_array($mallStore)) {
-            $mallStore = array();
-            if (isset($this->stores_model) && method_exists($this->stores_model, 'get_stores')) {
-                foreach ((array) $this->stores_model->get_stores($this->clang) as $store) {
-                    $storeDetails = implode(' ', array(
-                        (string) ($store->title ?? ''),
-                        (string) ($store->text ?? ''),
-                        (string) ($store->desc ?? ''),
-                    ));
-                    if (!preg_match('/mall\s*dova|moldova\s*mall|arborilor.{0,30}21/iu', $storeDetails)) {
-                        continue;
+        $query = (string) $query;
+        preg_match_all('/[\p{L}\p{N}]+/u', $query, $words, PREG_OFFSET_CAPTURE);
+        $commonTypos = [
+            'Kenzo' => ['kenzoo', 'kenzо', 'kenzоo', 'кезно'],
+            'Dior' => ['dioor', 'дииор', 'диоор'],
+            'Givenchy' => ['жеванши', 'живаншии'],
+            'Guerlain' => ['герлеен', 'герллан'],
+            'Chanel' => ['channel', 'шаннель', 'шанэль'],
+        ];
+        $notices = [];
+        foreach ($brands as $brand => $aliases) {
+            $exactMatch = preg_match('/(?<![\p{L}\p{N}])(?:' . $aliases . ')(?![\p{L}\p{N}])/iu', $query) === 1;
+            $correction = '';
+            $brandName = strtolower($brand);
+            if (!$exactMatch) {
+                foreach ($words[0] as [$word, $offset]) {
+                    $lower = mb_strtolower($word, 'UTF-8');
+                    $closeLatinMatch = strlen($brandName) >= 6
+                        && preg_match('/^[a-z]+$/D', $lower)
+                        && $lower[0] === $brandName[0]
+                        && levenshtein($lower, $brandName) === 1;
+                    if ($closeLatinMatch || in_array($lower, $commonTypos[$brand], true)) {
+                        $correction = substr_replace($query, $brand, $offset, strlen($word));
+                        break;
                     }
-
-                    $rawAddress = (string) ($store->text ?? '');
-                    $rawAddress = preg_replace('/<\s*br\s*\/?\s*>|<\s*\/(?:p|div|li)\s*>/iu', ' ', $rawAddress);
-                    $storeAddress = html_entity_decode(
-                        trim(preg_replace('/\s+/u', ' ', strip_tags($rawAddress))),
-                        ENT_QUOTES,
-                        'UTF-8'
-                    );
-                    $mallStore = array(
-                        'title' => trim(strip_tags((string) ($store->title ?? ''))),
-                        'address' => $storeAddress,
-                        'coords' => trim((string) ($store->coords ?? '')),
-                    );
-                    break;
                 }
             }
-            $this->cache->save($mallStoreCacheKey, $mallStore, 1800);
-        }
-
-        if (!empty($mallStore)) {
-            $storeName = trim((string) ($mallStore['title'] ?? '')) ?: $storeName;
-            $storeAddress = trim((string) ($mallStore['address'] ?? ''));
-            if ($storeAddress !== '') {
-                $address = $storeAddress;
+            if (!$exactMatch && $correction === '') {
+                continue;
             }
-            $coordinates = trim((string) ($mallStore['coords'] ?? ''));
+
+            $locations = [];
+            foreach ($brand === 'Chanel' ? $stores : [$mallDova] as [$name, $address]) {
+                $locations[] = ['name' => $name, 'address' => $address];
+            }
+            $notices[] = ['brand' => $brand, 'locations' => $locations, 'correction' => $correction];
         }
 
-        $brandNames = array();
-        if ($diorMatch) $brandNames[] = 'Dior';
-        if ($guerlainMatch) $brandNames[] = 'Guerlain';
-        $brands = implode($this->clang === 'RO' ? ' și ' : ' и ', $brandNames);
-        if ($this->clang === 'RO') {
-            $message = count($brandNames) > 1
-                ? $brands . ' sunt disponibile doar în magazinul ' . $storeName . '.'
-                : 'Brandul ' . $brands . ' este disponibil doar în magazinul ' . $storeName . '.';
-        } else {
-            $message = count($brandNames) > 1
-                ? $brands . ' доступны только в магазине ' . $storeName . '.'
-                : $brands . ' доступен только в магазине ' . $storeName . '.';
-        }
-
-        $mapQuery = preg_match('/^-?\d+(?:\.\d+)?\s*,\s*-?\d+(?:\.\d+)?$/', $coordinates)
-            ? $coordinates
-            : $address;
-
-        return array(
-            'message' => $message,
-            'address' => $address,
-            'map_url' => 'https://www.google.com/maps/search/?api=1&query=' . rawurlencode($mapQuery),
-        );
+        return $notices ?: null;
     }
+
 
     private function setPopularSearchNavigation($excludeBrandId = 0, $useCuratedLandingLists = false)
     {
@@ -1376,6 +1375,7 @@ class Search extends FrontEndController
         if ($query === '') return '';
 
         $corrections = array(
+            'блнсмк' => 'блеск для губ',
             'добле' => 'double',
             'серум' => 'serum',
             'кларанс' => 'clarins',

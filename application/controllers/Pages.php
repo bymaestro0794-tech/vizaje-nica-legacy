@@ -109,6 +109,13 @@ class Pages extends FrontEndController
     }
 
     /** Public bilingual landing page linking applicants to the Partners application flow. */
+    public function partners_redirect()
+    {
+        $query = (string) parse_url($_SERVER['REQUEST_URI'] ?? '', PHP_URL_QUERY);
+        $this->output->set_status_header(301)
+            ->set_header('Location: /ro/partners' . ($query !== '' ? '?' . $query : ''));
+    }
+
     public function partners_program($language = '')
     {
         $language = strtolower((string) $language);

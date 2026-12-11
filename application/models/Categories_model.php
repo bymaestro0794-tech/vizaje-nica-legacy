@@ -281,6 +281,7 @@ class Categories_model extends BaseModel
     {
         $this->db->select("
             id as id,
+            titleRU as title_ru,
             title$lang as title, 
             uri$lang as uri, 
             img as img, 

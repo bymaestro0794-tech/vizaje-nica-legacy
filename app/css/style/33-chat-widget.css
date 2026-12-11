@@ -1,4 +1,9 @@
 /* Keep the custom chat launcher clear of fixed site overlays. */
+#vizaje-chat-host,
+#jivo-iframe-container {
+	z-index: 900 !important;
+}
+
 body.cart-drawer-lock #vizaje-chat-host,
 body.product-quick-view-open #vizaje-chat-host,
 body:is(

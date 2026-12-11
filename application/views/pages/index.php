@@ -470,11 +470,12 @@ $b2cCss = [
 
 $currentView = trim((string) ($inner_view ?? ''), '/');
 $isCreatorApplicationPage = $currentView === 'pages/creator_program/application';
-$isOrderSuccessPage = $currentView === 'pages/cart/success';
+$isOrderSuccessPage = in_array($currentView, ['pages/cart/success', 'pages/creator_program/success'], true);
 $isTicketRevealPage = $currentView === 'pages/raffle/ticket-reveal';
 $rouletteExcludedViews = array(
     'pages/cart/checkout',
     'pages/cart/success',
+    'pages/creator_program/success',
     'pages/cart/error',
     'pages/account/login',
     'pages/account/registration',
@@ -567,6 +568,7 @@ switch ($currentView) {
         break;
 
     case 'pages/cart/success':
+    case 'pages/creator_program/success':
         $pageCss[] = 'app/css/style/20-success.css?v=20261204-order-success';
         break;
     case 'pages/cart/error':

@@ -1308,6 +1308,7 @@ $headerRouletteStateUrl = $headerWheelEligible
         <div class="form-header-search__container _container">
             <div class="form-header-search__main">
                 <div class="form-header-search__top">
+                    <span class="form-header-search__mobile-title"><?= $isRomanian ? 'Căutare' : 'Поиск' ?></span>
                     <button
                         type="button"
                         class="form-header-search__close"
@@ -1365,7 +1366,9 @@ $headerRouletteStateUrl = $headerWheelEligible
                             aria-label="<?= $isRomanian ? 'Șterge căutarea' : 'Очистить поиск' ?>"
                             hidden
                         >
-                            <span aria-hidden="true">×</span>
+                            <svg viewBox="0 0 11 12" width="11" height="12" aria-hidden="true">
+                                <path fill="none" stroke="currentColor" stroke-width="1.5" d="m1 1.5 9 9m-9 0 9-9"/>
+                            </svg>
                         </button>
 
                         <button

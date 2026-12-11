@@ -61,6 +61,7 @@ $route['translate_uri_dashes'] = FALSE;
 $route['sitemapGenerator'] = "pages/sitemapGenerator";
 
 // Public Legacy landing page for the Vizaje Partners program.
+$route['partners'] = 'pages/partners_redirect';
 $route['(ro|ru)/(parteneri|partners)'] = 'pages/partners_program/$1';
 
 // Authenticated Legacy creator application flow (no external Partners account).

@@ -16,6 +16,7 @@ RewriteCond %{HTTPS} !=on
 RewriteRule ^ https://vizaje-nica.com%{REQUEST_URI} [R=301,L]
 
 RewriteRule ^certificates$ /ro/certificate [R=301,L]
+RewriteRule ^partners/?$ /ro/partners [R=301,L]
 
 # Canonical Romanian homepage. Leave all /ro/... routes intact.
 RewriteCond %{REQUEST_METHOD} ^(GET|HEAD)$

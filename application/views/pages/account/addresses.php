@@ -24,6 +24,7 @@ $fields = [
                         <img src="/app/img/account/address-back.svg" width="20" height="20" alt="">
                         <?= $t('Назад', 'Înapoi') ?>
                     </a>
+                    <?php $this->load->view('pages/account/back_button', ['backUrl' => $addresses_adding ? $listUrl : $accountUri, 'desktopOnly' => true]); ?>
                     <h1 class="account-addresses__title"><?= html_escape($title) ?></h1>
                     <?php if ($addresses_adding) : ?><h2 class="account-addresses__title-mobile"><?= html_escape($newTitle) ?></h2><?php endif; ?>
                     <p class="account-addresses__description account-addresses__description--list"><?= $t('Сохраняйте адреса, чтобы быстрее оформлять заказы.', 'Salvează adresele pentru a comanda mai repede.') ?></p>

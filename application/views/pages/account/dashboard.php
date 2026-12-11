@@ -11,7 +11,7 @@ $avatarId = $avatarId >= 1 && $avatarId <= 5 ? $avatarId : 1;
 $avatarImageFiles = [1 => 1, 2 => 2, 3 => 3, 4 => 4, 5 => 5];
 $avatarImage = '/app/img/account/avatars/mascot-' . $avatarImageFiles[$avatarId] . '.png';
 $items = [
-    ['?profile', $ro ? 'Profilul meu' : 'Мой профиль', 'profile'],
+    ['?profile', $ro ? 'Setările profilului' : 'Настройки профиля', 'profile'],
     ['?orders', $ro ? 'Comenzile mele' : 'Мои заказы', 'orders'],
     ['?favorite', $ro ? 'Favorite' : 'Избранное', 'favorites'],
     ['?personal-data', $ro ? 'Datele mele personale' : 'Мои персональные данные', 'privacy'],
@@ -92,6 +92,24 @@ $items[] = ['/' . $lclang . '/logout', $ro ? 'Ieșire' : 'Выйти', 'secondar
             <span><?= $ro ? 'Bonusuri disponibile' : 'Доступно бонусов' ?><strong><?= html_escape((string) ($client_info->Bonus ?? 0)) ?></strong><?= $ro ? 'bonusuri' : 'бонусов' ?></span>
             <span><?= $ro ? 'Acumulare' : 'Начисление' ?><strong><?= html_escape((string) ($client_info->discount ?? $client_info->Discount ?? 0)) ?>%</strong><?= $ro ? 'pentru cumpărături' : 'за покупки' ?></span>
         </a>
+        <?php if (!empty($latest_ticket_order)) : ?>
+            <section class="account-order-ticket account-hub__ticket" aria-label="<?= $ro ? 'Bilet la tombolă' : 'Билет на розыгрыш' ?>">
+                <img src="/app/img/raffle/holiday-ticket-front.png" alt="" loading="lazy">
+                <div>
+                    <strong><?= $ro ? 'Bilet la tombolă' : 'Билет на розыгрыш' ?></strong>
+                    <?php if (!empty($latest_ticket_number)) : ?>
+                        <span>№ <?= html_escape($latest_ticket_number) ?></span>
+                    <?php endif; ?>
+                </div>
+                <button type="button" class="account-hub__ticket-view" data-cart-ticket-preview aria-haspopup="dialog">
+                    <?= $ro ? 'Vezi biletul' : 'Посмотреть' ?>
+                </button>
+                <?php $this->load->view('layouts/pages/cart/ticket-preview', [
+                    'ticketToken' => $latest_ticket_order->box_raffle_ticket,
+                    'ticketDisplayNumber' => $latest_ticket_number ?? '',
+                ]); ?>
+            </section>
+        <?php endif; ?>
         <?php if (!empty($saved_ticket_rewards)) : ?>
             <section class="account-hub__gift account-hub__saved-promos" aria-labelledby="account-saved-promos-title">
                 <div>

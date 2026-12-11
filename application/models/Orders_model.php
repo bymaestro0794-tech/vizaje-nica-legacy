@@ -263,6 +263,21 @@ class Orders_model extends BaseModel
         return $orders;
     }
 
+    public function get_latest_client_ticket_order($clientId)
+    {
+        if (!$this->db->field_exists('box_raffle_ticket', $this->tblname)) {
+            return null;
+        }
+
+        return $this->db->select('order_id, box_raffle_ticket')
+            ->where('client_id', $clientId)
+            ->where('box_raffle_ticket IS NOT NULL', null, false)
+            ->where('box_raffle_ticket !=', '')
+            ->order_by('id', 'DESC')
+            ->limit(1)
+            ->get($this->tblname)->row();
+    }
+
     public function get_client_order_by_id($client_id,$order_id,$lang){
         $order = $this->db->select('*')->where('client_id', $client_id)->where('order_id', $order_id)->get($this->tblname)->row();
         if (!empty($order)){

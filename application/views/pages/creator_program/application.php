@@ -9,7 +9,6 @@ $ruApplicationUrl = $assetBase . 'ru/partners/apply';
 $roApplicationUrl = $assetBase . 'ro/parteneri/apply';
 $accountUrl = $assetBase . $lclang . '/' . ($menu['all'][15]->uri ?? ($isRo ? 'contul-meu' : 'lichnyiy-kabinet'));
 $homeUrl = $isRo ? $assetBase : $assetBase . 'ru';
-if (empty($form_error) && empty($values['partnership_format'])) { $values['partnership_format'] = 'blogger_influencer'; }
 if (empty($form_error)) {
     $profileBirthday = trim((string) ($creator_client->birthday ?? ''));
     if (empty($values['date_of_birth']) && preg_match('/^(\d{2})\.(\d{2})\.(\d{4})$/', $profileBirthday, $birthdayParts)
@@ -110,19 +109,6 @@ $value = static function ($key) use ($values) { return html_escape((string) ($va
             </select>
         </div>
         <p class="creator-application__hint" aria-live="polite"><?= $isRo ? 'Adăugați cel puțin o rețea socială.' : 'Укажите хотя бы одну социальную сеть.' ?></p>
-        <fieldset class="creator-application__format">
-            <legend><?= $isRo ? 'Format de colaborare *' : 'Формат сотрудничества *' ?></legend>
-            <div class="creator-application__radio-list">
-                <?php
-                $formats = array(
-                    'blogger_influencer' => $isRo ? 'Blogger / Influencer' : 'Блогер / Инфлюенсер',
-                    'ugc_creator' => $isRo ? 'Creator UGC' : 'UGC-креатор',
-                    'both' => $isRo ? 'Ambele formate' : 'Оба формата',
-                );
-                foreach ($formats as $key => $label) {
-                ?><label class="creator-application__radio"><input type="radio" name="partnership_format" value="<?= $key ?>" <?= $value('partnership_format') === $key ? 'checked' : '' ?> required><span><?= html_escape($label) ?></span></label><?php } ?>
-            </div>
-        </fieldset>
         <div class="creator-application__field creator-application__description-field">
             <label for="content_description"><?= $isRo ? 'Ce tip de conținut creați? *' : 'Какой контент вы создаёте? *' ?></label>
             <textarea id="content_description" name="content_description" maxlength="1000" placeholder="<?= $isRo ? 'Descrieți formatele, temele și stilul conținutului...' : 'Расскажите о форматах, темах и стиле вашего контента...' ?>" required><?= $value('content_description') ?></textarea>
@@ -147,7 +133,7 @@ $value = static function ($key) use ($values) { return html_escape((string) ($va
     if (!root) return;
     var form = root.querySelector('form');
     var draftKey = form ? form.getAttribute('data-draft-key') : '';
-    var draftFields = ['date_of_birth', 'sex', 'audience_size', 'instagram', 'tiktok', 'other_social', 'partnership_format', 'content_description', 'partnership_reason'];
+    var draftFields = ['date_of_birth', 'sex', 'audience_size', 'instagram', 'tiktok', 'other_social', 'content_description', 'partnership_reason'];
     var widgets = [];
     root.querySelectorAll('select.creator-application__native-select').forEach(function (select) {
         var wrapper = document.createElement('div');

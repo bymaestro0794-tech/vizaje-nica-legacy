@@ -98,10 +98,11 @@ $orderDateLabel = $orderDateTimestamp
                 )); ?>
                 <div class="account__main main-account">
                     <article class="account-order-detail">
-                        <a class="account-order-detail__back" href="<?= html_escape($ordersUri) ?>">
-                            <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5m7 7-7-7 7-7" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
-                            <span><?= $orderDetailRo ? 'Comenzile mele' : 'Мои заказы' ?></span>
-                        </a>
+                        <?php $this->load->view('pages/account/back_button', [
+                            'backUrl' => $ordersUri,
+                            'backLabel' => $orderDetailRo ? 'Comenzile mele' : 'Мои заказы',
+                            'desktopOnly' => true,
+                        ]); ?>
                         <header class="account-order-detail__header">
                             <h1><?= $orderDetailRo ? 'Comanda' : 'Заказ' ?> № <?= html_escape((string) $order->order_id) ?></h1>
                             <p><?= $orderDetailRo ? 'Plasată' : 'Оформлен' ?> <?= html_escape($orderDateLabel) ?></p>
@@ -129,7 +130,16 @@ $orderDateLabel = $orderDateTimestamp
                         <section class="account-order-detail__products">
                             <h2><?= $orderDetailRo ? 'Produse în comandă' : 'Товары в заказе' ?></h2>
                             <?php if (!empty($order->box_raffle_ticket)) : ?>
-                                <p><?= $orderDetailRo ? 'Bilet la tombolă' : 'Билет на розыгрыш' ?> № <?= html_escape($order->box_raffle_ticket) ?> · 0 MDL</p>
+                                <div class="account-order-ticket" id="order-raffle-ticket">
+                                    <img src="/app/img/raffle/holiday-ticket-front.png" alt="" loading="lazy">
+                                    <div>
+                                        <strong><?= $orderDetailRo ? 'Bilet la tombolă' : 'Билет на розыгрыш' ?></strong>
+                                        <?php if (!empty($orderTicketNumber)) : ?>
+                                            <span>№ <?= html_escape($orderTicketNumber) ?></span>
+                                        <?php endif; ?>
+                                    </div>
+                                    <span class="account-order-ticket__price">0 MDL</span>
+                                </div>
                             <?php endif; ?>
                             <div class="account-order-detail__product-list">
                                 <?php foreach (($order->products ?? array()) as $orderLine) :

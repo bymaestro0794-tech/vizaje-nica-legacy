@@ -347,6 +347,7 @@ window.addEventListener('load', function () {
 	let searchRequestNumber = 0
 	let renderedSearchQuery = null
 	let pendingSearchQuery = null
+	let syncSearchCompletionFromResults
 
 	function readStoredList(key, maxItems) {
 		try {
@@ -458,7 +459,7 @@ window.addEventListener('load', function () {
 				renderedSearchQuery = normalizedQuery
 				responseRendered = true
 				pendingSearchQuery = null
-				syncSearchCompletionFromResults()
+				syncSearchCompletionFromResults?.()
 				window.requestAnimationFrame(function () {
 					window.requestAnimationFrame(function () {
 						if (currentRequestNumber === searchRequestNumber) {
@@ -551,10 +552,10 @@ window.addEventListener('load', function () {
 			}
 			return true
 		}
-		const syncSearchCompletionFromResults = function () {
+		syncSearchCompletionFromResults = function () {
 			const panel = searchResults.querySelector('[data-search-inline-completion]')
+			if (panel?.dataset.searchInlineCompletion && setSearchCompletion(panel.dataset.searchInlineCompletion)) return
 			const isPhone = window.matchMedia('(max-width: 560px)').matches
-			if (!isPhone && setSearchCompletion(panel?.dataset.searchInlineCompletion || '')) return
 
 			const typed = searchInput.value.trim().replace(/\s+/g, ' ').toLocaleLowerCase()
 			if (!typed) {

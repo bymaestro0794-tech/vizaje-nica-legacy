@@ -1310,6 +1310,16 @@
 
 		let pointerOpenedSearchButton = null
 		let pointerOpenedSearchTimer = null
+		let searchCloseTimer = null
+		let mobileSearchBackTimer = null
+		const mobileSearchBack = search?.querySelector(SELECTORS.searchClose)
+
+		const finishSearchClose = () => {
+			window.clearTimeout(searchCloseTimer)
+			searchCloseTimer = null
+			search.classList.remove('is-closing')
+			header.classList.remove('is-search-closing')
+		}
 
 		const updateSearchTop = () => {
 			if (!search) {
@@ -1338,6 +1348,7 @@
 				return
 			}
 
+			finishSearchClose()
 			saveFocus(trigger)
 
 			closeMobileMenu({
@@ -1362,6 +1373,14 @@
 			updateSearchTop()
 			search.classList.add('is-open')
 			header.classList.add('is-search-open')
+
+			if (mobileSearchBack && window.matchMedia('(max-width: 560px)').matches) {
+				window.clearTimeout(mobileSearchBackTimer)
+				mobileSearchBack.disabled = true
+				mobileSearchBackTimer = window.setTimeout(() => {
+					mobileSearchBack.disabled = false
+				}, 2000)
+			}
 
 			search.setAttribute('aria-hidden', 'false')
 			searchInput.focus({
@@ -1403,6 +1422,19 @@
 				return
 			}
 
+			if (options?.immediate) finishSearchClose()
+			if (!isSearchOpen()) return
+			window.clearTimeout(mobileSearchBackTimer)
+			if (mobileSearchBack) mobileSearchBack.disabled = false
+
+			if (!options?.immediate && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+				search.classList.add('is-closing')
+				header.classList.add('is-search-closing')
+				let closeDuration = 220
+				if (window.matchMedia('(min-width: 992px)').matches) closeDuration = 420
+				else if (window.matchMedia('(max-width: 560px)').matches) closeDuration = 360
+				searchCloseTimer = window.setTimeout(finishSearchClose, closeDuration)
+			}
 			search.classList.remove('is-open')
 			header.classList.remove('is-search-open')
 
@@ -1560,7 +1592,8 @@
 			saveFocus(trigger)
 
 			closeSearch({
-				restore: false
+				restore: false,
+				immediate: true
 			})
 
 			closeMegaMenu({
@@ -1991,6 +2024,7 @@
 				}
 
 				if (isSearchOpen()) {
+					if (mobileSearchBack?.disabled) return
 					closeSearch({
 						restore: true
 					})

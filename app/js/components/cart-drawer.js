@@ -461,10 +461,11 @@
 		arrival.addEventListener('transitionend', onTransitionEnd)
 	}
 
-	drawer.addEventListener('click', function (event) {
+	document.addEventListener('click', function (event) {
 		const button = event.target.closest('[data-cart-ticket-preview]')
 		if (!button) return
-		const preview = button.closest('.cart-drawer-raffle-ticket').querySelector('dialog')
+		const preview = button.closest('.cart-drawer-raffle-ticket, .account-hub__ticket')
+			?.querySelector('.cart-drawer-ticket-preview')
 		if (preview && !preview.open) {
 			const host = preview.parentElement
 			const stage = preview.querySelector('[data-cart-ticket-stage]')
@@ -479,6 +480,7 @@
 				preview.classList.remove('is-visible', 'is-closing')
 				if (host.isConnected) host.append(preview)
 				else preview.remove()
+				if (button.isConnected) button.focus({ preventScroll: true })
 			}, { once: true })
 			document.body.append(preview)
 			preview.showModal()

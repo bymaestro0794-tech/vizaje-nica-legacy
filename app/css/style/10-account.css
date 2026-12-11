@@ -2909,3 +2909,129 @@
 	text-transform: uppercase;
 	cursor: pointer;
 }
+
+.account-profile-form__back {
+	display: inline-flex;
+	align-items: center;
+	gap: 8px;
+	width: fit-content;
+	min-height: 44px;
+	margin-bottom: 20px;
+	padding: 0 16px;
+	border: 1px solid #d5d5d5;
+	border-radius: 999px;
+	color: #111;
+	font: 500 15px Geist, sans-serif;
+	transition: background-color .22s ease, border-color .22s ease;
+}
+
+.account-profile-form__back svg {
+	flex: none;
+	width: 25px;
+	height: 15px;
+}
+
+.account-profile-form__back.account-back--desktop {
+	display: none;
+}
+
+@media (min-width: 768px) {
+	.account-profile-form__back.account-back--desktop {
+		display: inline-flex;
+	}
+}
+
+.account-order-ticket {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 14px;
+	margin: 12px 0 20px;
+	padding: 14px 16px;
+	border: 1px solid #e3c891;
+	border-radius: 12px;
+	background: #fff7e7;
+	color: #332614;
+}
+
+.account-order-ticket img {
+	width: clamp(82px, 18vw, 145px);
+	height: auto;
+}
+
+.account-order-ticket strong,
+.account-order-ticket strong + span {
+	display: block;
+}
+
+.account-order-ticket strong + span {
+	margin-top: 5px;
+	font-size: 13px;
+}
+
+.account-order-ticket__price {
+	margin-inline-start: auto;
+	white-space: nowrap;
+	font-weight: 500;
+}
+
+#order-raffle-ticket {
+	scroll-margin-top: 140px;
+}
+
+.account-hub__ticket {
+	margin: 16px 0;
+}
+
+
+.account-hub__ticket-view {
+	display: inline-flex;
+	align-items: center;
+	min-height: 44px;
+	margin-inline-start: auto;
+	padding: 0 16px;
+	border: 1px solid #bd9b5d;
+	border-radius: 999px;
+	background: transparent;
+	color: inherit;
+	font-weight: 500;
+	cursor: pointer;
+	transition: background-color .22s ease;
+}
+
+.account-hub__ticket-view:hover,
+.account-hub__ticket-view:focus-visible {
+	background-color: #f3e1bb;
+}
+
+.account-profile-form__back:hover,
+.account-profile-form__back:focus-visible {
+	background: #f2f2f2;
+	border-color: #aaa;
+}
+
+@media (prefers-reduced-motion: reduce) {
+	.account-profile-form__back {
+		transition: none;
+	}
+}
+
+@media (min-width: 768px) {
+	.account-section-sidebar nav a[aria-current='page'] {
+		position: relative;
+		font-weight: 500;
+		text-decoration: none;
+	}
+
+	.account-section-sidebar nav a[aria-current='page']::before {
+		position: absolute;
+		inset-inline-start: -12px;
+		top: 50%;
+		width: 2px;
+		height: 1em;
+		border-radius: 2px;
+		background: currentColor;
+		transform: translateY(-50%);
+		content: '';
+	}
+}

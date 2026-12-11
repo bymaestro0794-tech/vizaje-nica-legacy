@@ -84,25 +84,14 @@
                 </p>
             <?php } ?>
 
-            <?php if (!empty($search_store_notice['message'])) { ?>
-                <aside class="search-results__store-notice" role="note">
-                    <div>
-                        <strong><?= html_escape((string) $search_store_notice['message']) ?></strong>
-                        <?php if (!empty($search_store_notice['address'])) { ?>
-                            <p><?= html_escape((string) $search_store_notice['address']) ?></p>
-                        <?php } ?>
-                    </div>
-                    <?php if (!empty($search_store_notice['map_url'])) { ?>
-                        <a href="<?= html_escape((string) $search_store_notice['map_url']) ?>" target="_blank" rel="noopener noreferrer">
-                            <?= $isRomanianSearchPage ? 'Vezi pe hartă' : 'Посмотреть на карте' ?>
-                        </a>
-                    <?php } ?>
-                </aside>
-            <?php } ?>
+            <?php
+            $offlineCorrection = $search_store_notice[0]['correction'] ?? '';
+            if ($offlineCorrection !== '') $search_corrected_query = $offlineCorrection;
+            ?>
 
             <?php if (!empty($search_corrected_query)) { ?>
                 <p class="search-results__correction">
-                    <?= $isRomanianSearchPage ? 'Ați vrut să spuneți:' : 'Возможно, вы искали:' ?>
+                    <?= $isRomanianSearchPage ? 'Ați vrut să spuneți:' : 'Возможно, вы имели в виду:' ?>
                     <a href="<?= html_escape((string) ($page_url ?? '') . '?search=' . rawurlencode((string) $search_corrected_query)) ?>">
                         <?= html_escape((string) $search_corrected_query) ?>
                     </a>
@@ -169,7 +158,8 @@
                 </div>
             <?php } ?>
 
-            <?php if (!empty($products)) { ?>
+            <?php if (!empty($search_store_notice)) $this->load->view('layouts/pages/search-store-notice', ['notices' => $search_store_notice]); ?>
+            <?php if (!empty($products) && $offlineCorrection === '') { ?>
             <div class="catalog__main main-catalog">
                 <div class="main-catalog__head head-main-catalog">
                     <P class="head-main-catalog__counts"><?= str_replace('{count}', $products_count, FOUND_PRODUCTS) ?></p>
@@ -185,7 +175,7 @@
                     </div>
                 </div>
             </div>
-            <?php } else { ?>
+            <?php } elseif (empty($search_store_notice)) { ?>
                 <p class="search-results__empty"><?= html_escape($searchFilterLabels['empty']) ?></p>
                 <?php if (!empty($search_fallback_products)) { ?>
                     <section class="search-results__fallback">
