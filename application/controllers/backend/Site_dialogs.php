@@ -97,6 +97,9 @@ class Site_dialogs extends BackEndController
 			}
 
 			$image = !empty($existing['image']) ? (string) $existing['image'] : '';
+			if ($this->input->post('remove_image') === '1') {
+				$image = '';
+			}
 			if (!empty($_FILES['image']['name'])) {
 				init_load_img('site_dialogs', true, 'jpg|jpeg|png|webp');
 				if (!$this->upload->do_upload('image')) {

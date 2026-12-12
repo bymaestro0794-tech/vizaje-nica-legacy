@@ -226,3 +226,13 @@
 ._webp .price-other-products-cart__row._bonus .price-other-products-cart__value::before{ background: url(../img/icons/bonus.webp) center/cover no-repeat; }
 
 ._webp .list-main-cart__row._bonus .list-main-cart__value::before{ background: url(../img/icons/bonus.webp) center/cover no-repeat; }
+@media (min-width: 992px) and (hover: hover) and (pointer: fine) {
+	.cart-drawer.is-open .cart-drawer__overlay,
+	.auth-drawer.is-open .auth-drawer__overlay,
+	.product-quick-view .product-quick-view__backdrop,
+	.product-reading-drawer__backdrop,
+	.creator-link-widget__backdrop,
+	.catalog-filter-backdrop {
+		cursor: url('/app/img/icons/drawer-close-cursor.svg') 22 22, pointer;
+	}
+}
