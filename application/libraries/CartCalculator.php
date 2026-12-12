@@ -685,6 +685,7 @@ class CartCalculator
             $requestedChoice = 'matryoshka';
             $rows = $this->distributeWholeLeiDiscount($rows, $matryoshka['discount'], 'matryoshka_eligible');
             $selectedDiscount['source'] = 'matryoshka';
+            $selectedDiscount['percent'] = $matryoshka['percent'];
             $selectedDiscount['label'] = ($lang === 'ro' ? 'Reducere progresivă' : 'Матрёшка')
                 . ' · ' . $matryoshka['percent'] . '%';
             $selectedDiscount['discount'] = $matryoshka['discount'];
