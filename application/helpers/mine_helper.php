@@ -322,11 +322,9 @@ if (!function_exists('get_prefered_language')) {
         $langs = language(true);
         $browserlang = isset($_SERVER["HTTP_ACCEPT_LANGUAGE"]) ? substr($_SERVER["HTTP_ACCEPT_LANGUAGE"],0,2) : '';
 
-        if(in_array($browserlang, $langs )) {
-            $_SESSION['lang'] = $browserlang;
-        } else {
-            $_SESSION['lang'] = 'ro';
-        }
+        $selectedLanguage = in_array($browserlang, $langs, true) ? $browserlang : 'ro';
+        $GLOBALS['vn_request_language'] = $selectedLanguage;
+        if (session_status() === PHP_SESSION_ACTIVE) $_SESSION['lang'] = $selectedLanguage;
     }
 }
 
@@ -334,18 +332,40 @@ if (!function_exists('assign_language')) {
     function assign_language($lang = FALSE) {
 
         $langs = language(true);
-        if(in_array($lang, $langs )) {
-            $_SESSION['lang'] = $lang;
-        } else {
-            $_SESSION['lang'] = 'ro';
-        }
+        $selectedLanguage = in_array($lang, $langs, true) ? $lang : 'ro';
+        $GLOBALS['vn_request_language'] = $selectedLanguage;
+        if (session_status() === PHP_SESSION_ACTIVE) $_SESSION['lang'] = $selectedLanguage;
     }
 }
 
 if (!function_exists('get_language')) {
     function get_language($up = FALSE)
     {
-        return ($up) ? strtoupper($_SESSION['lang']) : strtolower($_SESSION['lang']);
+        $language = $_SESSION['lang'] ?? ($GLOBALS['vn_request_language'] ?? null);
+        if (!in_array($language, language(true), true)) {
+            $requestPath = parse_url((string) ($_SERVER['REQUEST_URI'] ?? ''), PHP_URL_PATH);
+            $firstSegment = is_string($requestPath)
+                ? strtolower((string) strtok(trim($requestPath, '/'), '/'))
+                : '';
+            if (in_array($firstSegment, language(true), true)) {
+                $language = $firstSegment;
+            } else {
+                $refererPath = parse_url((string) ($_SERVER['HTTP_REFERER'] ?? ''), PHP_URL_PATH);
+                $refererSegment = is_string($refererPath)
+                    ? strtolower((string) strtok(trim($refererPath, '/'), '/'))
+                    : '';
+                if (in_array($refererSegment, language(true), true)) {
+                    $language = $refererSegment;
+                } else {
+                    $browserLanguage = isset($_SERVER['HTTP_ACCEPT_LANGUAGE'])
+                        ? strtolower(substr((string) $_SERVER['HTTP_ACCEPT_LANGUAGE'], 0, 2))
+                        : '';
+                    $language = in_array($browserLanguage, language(true), true) ? $browserLanguage : 'ro';
+                }
+            }
+        }
+
+        return $up ? strtoupper($language) : strtolower($language);
     }
 }
 

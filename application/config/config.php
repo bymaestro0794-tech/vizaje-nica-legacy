@@ -456,7 +456,7 @@ $config['box_raffle_ticket_secret'] = $env('BOX_RAFFLE_TICKET_SECRET', '');
 */
 $config['sess_driver'] = 'files';
 $config['sess_cookie_name'] = 'ci_session';
-$config['sess_expiration'] = 18144000;
+$config['sess_expiration'] = 1296000; // 15 days; keep server data and browser cookie on the same limit.
 $config['sess_save_path'] = NULL;
 $config['sess_match_ip'] = FALSE;
 $config['sess_time_to_update'] = 300;

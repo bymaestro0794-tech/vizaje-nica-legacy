@@ -14,15 +14,44 @@ defined('BASEPATH') or exit('No direct script access allowed');
 class Ajax extends CI_Controller
 {
     /**
-     * Инициализирует сессию, кодировку и языковой контекст запроса.
-     *
-     * Язык сохраняется в сессии и затем используется моделями и ответами.
+ * Инициализирует нужное состояние запроса, кодировку и языковой контекст.
+ * Сессию запускает только для существующего пользователя или методов,
+ * которые сохраняют состояние в $_SESSION.
      */
     public function __construct()
     {
         parent::__construct();
-        $sessionStarted = @session_start();
-        log_storefront_session_event('ajax', $sessionStarted ? 'session_started_empty' : 'session_start_failed');
+        // Most storefront AJAX calls use the database-backed cart or cookies.
+        // Start a PHP session only when one already exists or this endpoint
+        // needs to persist state in $_SESSION.
+        $sessionCookieNames = array_unique(array_filter(array(
+            session_name(),
+            (string) config_item('sess_cookie_name'),
+        )));
+        $hasSessionCookie = false;
+        foreach ($sessionCookieNames as $sessionCookieName) {
+            if (isset($_COOKIE[$sessionCookieName]) && is_string($_COOKIE[$sessionCookieName])
+                && $_COOKIE[$sessionCookieName] !== '') {
+                $hasSessionCookie = true;
+                break;
+            }
+        }
+        $sessionRequiredMethods = array(
+            'creator_preferences',
+            'gift_promotion_add',
+            'promo_apply',
+            'promo_remove',
+            'discount_choice',
+        );
+        $requestMethod = strtolower((string) $this->router->fetch_method());
+        $sessionStarted = false;
+        if ($hasSessionCookie || in_array($requestMethod, $sessionRequiredMethods, true)) {
+            $sessionStarted = @session_start();
+            log_storefront_session_event(
+                'ajax',
+                $sessionStarted ? 'session_started_empty' : 'session_start_failed'
+            );
+        }
         header('Content-type: text/html; charset=utf-8');
         //        check_if_POST();
         //        $this->load->library('session');

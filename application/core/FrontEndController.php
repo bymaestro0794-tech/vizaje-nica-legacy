@@ -120,8 +120,31 @@ class FrontEndController extends CI_Controller
     {
         parent::__construct();
 
-        $sessionStarted = @session_start();
-        log_storefront_session_event('page', $sessionStarted ? 'session_started_empty' : 'session_start_failed');
+        // Anonymous read-only storefront visits do not need a PHP session.
+        // Existing sessions and state-changing form requests still start one.
+        $sessionCookieNames = array_unique(array_filter(array(
+            session_name(),
+            (string) config_item('sess_cookie_name'),
+        )));
+        $hasSessionCookie = false;
+        foreach ($sessionCookieNames as $sessionCookieName) {
+            if (isset($_COOKIE[$sessionCookieName]) && is_string($_COOKIE[$sessionCookieName])
+                && $_COOKIE[$sessionCookieName] !== '') {
+                $hasSessionCookie = true;
+                break;
+            }
+        }
+        $requestMethod = strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? 'GET'));
+        $sessionStarted = false;
+        $sessionStartAttempted = $hasSessionCookie
+            || !in_array($requestMethod, array('GET', 'HEAD', 'OPTIONS'), true);
+        if ($sessionStartAttempted) {
+            $sessionStarted = @session_start();
+            log_storefront_session_event(
+                'page',
+                $sessionStarted ? 'session_started_empty' : 'session_start_failed'
+            );
+        }
         $this->_consumePartnersAttributionHandoff();
         $this->load->helper('cookie');
         $this->load->library(['cart', 'user_agent']);
