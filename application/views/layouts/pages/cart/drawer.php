@@ -190,6 +190,12 @@ $isRomanian = $lclang === 'ro';
                 <div class="cart-drawer-action-sheet__handle"></div>
 
                 <div class="cart-drawer-action-sheet__content">
+                    <div class="cart-drawer-action-sheet__ticket">
+                        <p><?= $isRomanian
+                            ? 'Un bilet la 0 MDL pentru o comandă care îndeplinește condițiile tombolei.'
+                            : 'Один билет за 0 MDL на заказ, который выполняет условия розыгрыша.' ?></p>
+                        <button type="button" data-cart-sheet-ticket-preview><?= $isRomanian ? 'Vezi biletul' : 'Посмотреть' ?></button>
+                    </div>
                     <div class="cart-drawer-action-sheet__quantity-row">
                         <strong>
                             <?= $isRomanian

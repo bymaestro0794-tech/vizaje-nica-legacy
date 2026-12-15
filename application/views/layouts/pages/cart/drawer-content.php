@@ -849,6 +849,10 @@ if (
             <section class="cart-drawer-raffle-ticket">
                 <h3><?= $isRomanian ? 'Tombolă pentru cutia cadou' : 'Розыгрыш бокса' ?></h3>
                 <article class="cart-drawer-item cart-drawer-raffle-ticket__card">
+                    <button type="button" class="cart-drawer-item__more cart-drawer-ticket-more" data-cart-ticket-more
+                        aria-label="<?= $isRomanian ? 'Acțiuni bilet' : 'Действия с билетом' ?>">
+                        <span></span><span></span><span></span>
+                    </button>
                     <div class="cart-drawer-item__image">
                         <img src="/app/img/raffle/holiday-ticket-front.png" width="100" height="100" alt="" loading="lazy">
                         <button type="button" class="cart-drawer-image-action" data-cart-ticket-preview
@@ -1351,8 +1355,8 @@ if (
                     <div class="cart-drawer-raffle-rules__content">
                         <h2 id="cart-raffle-rules-title"><?= $isRomanian ? 'Cum participați la tombolă' : 'Как участвовать в розыгрыше' ?></h2>
                         <p class="cart-drawer-raffle-rules__intro"><?= $isRomanian
-                            ? 'Adăugați produse în coș în valoare de cel puțin ' . mdl_format($boxRaffle['min_total']) . ' MDL pentru a îndeplini condiția de participare la tombola pentru cutia cadou.'
-                            : 'Соберите корзину на сумму от ' . mdl_format($boxRaffle['min_total']) . ' MDL, чтобы выполнить условие участия в розыгрыше подарочного бокса.' ?></p>
+                            ? 'Tombolă. Adăugați produse în valoare totală de cel puțin ' . mdl_format($boxRaffle['min_total']) . ' MDL. Costul livrării nu se include. Pentru fiecare comandă eligibilă se acordă un singur bilet.'
+                            : 'Розыгрыш. Добавьте товары на общую сумму от ' . mdl_format($boxRaffle['min_total']) . ' MDL. Доставка не учитывается. На один подходящий заказ выдаётся один билет.' ?></p>
 
                         <div class="cart-drawer-raffle-rules__hero">
                             <span class="cart-drawer-raffle-rules__gift" aria-hidden="true">

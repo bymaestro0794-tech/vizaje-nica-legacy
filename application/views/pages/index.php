@@ -656,6 +656,8 @@ if (!empty($is_legal_document_page)) {
     >
 <?php } ?>
 
+<link rel="stylesheet" href="<?= asset_url('app/css/pages/matryoshka-offer.css') ?>">
+
 <?php if ($currentView === 'pages/cart/checkout') { ?>
     <link rel="stylesheet" href="<?= asset_url('app/css/style/29-checkout-v2.css') ?>">
 <?php } ?>

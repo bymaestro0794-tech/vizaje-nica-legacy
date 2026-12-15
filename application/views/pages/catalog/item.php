@@ -547,6 +547,12 @@ if (!empty($product->is_manually_out_of_stock)) {
 	$productInStock = true;
 }
 
+require_once APPPATH . 'helpers/matryoshka_storefront_helper.php';
+$matryoshkaOffer = !$isB2B && $productInStock ? matryoshka_storefront_offer($product) : null;
+$matryoshkaPreview = $matryoshkaOffer ? Matryoshka_model::storefrontPreview(
+	$matryoshkaOffer, $initialPrice, $initialDiscountPrice, $productInStock
+) : null;
+
 $hasProductBadge =
 	!empty($initialDiscountPrice)
 	|| !empty($product->is_new)
@@ -566,6 +572,7 @@ foreach ($variationsData as $variation) {
 */
 
 $productPageData = array(
+	'matryoshka' => $matryoshkaOffer,
 	'product' => array(
 		'id' => (int) $product->id,
 
@@ -1292,17 +1299,13 @@ $hasBrandDescription = !empty(
 							data-product-price
 						>
 
-							<?php if (
-								!empty(
-									$initialDiscountPrice
-								)
-							) : ?>
+							<?php if (!empty($initialDiscountPrice) || $matryoshkaPreview) : ?>
 
 								<span
 									class="product-summary__price-current"
 									data-price-current
 								>
-					<?= mdl_format($initialDiscountPrice) ?>
+				<?= mdl_format($matryoshkaPreview ? $matryoshkaPreview['minimum_price'] : $initialDiscountPrice) ?>
 									<?= $escape(MDL) ?>
 								</span>
 
@@ -1359,6 +1362,8 @@ $hasBrandDescription = !empty(
 
 						</div>
 
+						<?php matryoshka_min_condition($matryoshkaOffer, $matryoshkaPreview, $lclang); ?>
+						<?php matryoshka_product_banner($matryoshkaOffer, $matryoshkaPreview, $initialPrice, $lclang); ?>
 						<?php if ($productInStock) : ?>
 							<button
 								type="button"

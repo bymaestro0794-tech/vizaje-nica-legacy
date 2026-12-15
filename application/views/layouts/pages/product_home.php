@@ -1,4 +1,5 @@
 <?php
+require_once APPPATH . 'helpers/matryoshka_storefront_helper.php';
 $productTitle = preg_replace(
     '/\s+/u',
     ' ',
@@ -161,7 +162,10 @@ if (client_uses_wholesale_prices()) {
             <a href="/<?= $lclang ?>/<?= $menu['all'][3]->uri ?>/<?= $item->cat_uri ?>/<?= $item->uri ?>"
                class="products-colection__name"><?= $item->title ?></a>
 
-            <?php if (!empty($item->discount_price)) { ?>
+            <?php $matryoshkaCard = matryoshka_card_preview($item, (float) ($item->price ?? 0), (float) ($item->discount_price ?? 0), !empty($item->stock), client_uses_wholesale_prices()); ?>
+            <?php if ($matryoshkaCard) { ?>
+                <?php matryoshka_card_price($matryoshkaCard, $item->price, $lclang); ?>
+            <?php } elseif (!empty($item->discount_price)) { ?>
                 <div class="products-colection__price price-products-colection">
                     <span class="price-products-colection__value"><?= mdl_format($item->discount_price) ?> <?= MDL ?></span>
                     <span class="price-products-colection__old"><?= mdl_format($item->price) ?> <?= MDL ?></span>
@@ -170,14 +174,8 @@ if (client_uses_wholesale_prices()) {
                 <div class="products-colection__price price-products-colection">
                     <span class="price-products-colection__value"><?= mdl_format($item->price) ?> <?= MDL ?></span>
                 </div>
-                <div class="products-colection__bonus">
-                    <?php if (!empty($client_info) && !empty($client_info->discount)) { ?>
-                        <p> +<?= $item->price * ($client_info->discount / 100) ?> <?= PRODUCTS_BONUSES ?></p>
-                    <?php } else { ?>
-                        <p> +<?= $item->price / 10 ?> <?= PRODUCTS_BONUSES ?></p>
-                    <?php } ?>
-                </div>
             <?php } ?>
+            <?php matryoshka_card_offer($item, (float) ($item->price ?? 0), (float) ($item->discount_price ?? 0), !empty($item->stock), $lclang, client_uses_wholesale_prices()); ?>
         </div>
     </div>
 </div>

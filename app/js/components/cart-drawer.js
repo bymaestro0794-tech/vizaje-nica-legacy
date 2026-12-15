@@ -364,7 +364,7 @@
 		syncStickyCount(count)
 	}
 
-	function openActionSheet(row) {
+	function openActionSheet(row, isTicket = false) {
 		const sheet = drawer.querySelector('[data-cart-action-sheet]')
 
 		if (!sheet || !row) {
@@ -373,12 +373,14 @@
 
 		const quantityElement = row.querySelector('[data-cart-drawer-qty]')
 
-		if (!quantityElement) {
+		if (!quantityElement && !isTicket) {
 			return
 		}
 
 		activeActionRow = row
+		sheet.classList.toggle('is-ticket', isTicket)
 
+		if (!isTicket) {
 		const value = sheet.querySelector('[data-cart-sheet-value]')
 
 		if (value) {
@@ -389,6 +391,7 @@
 		const maxQuantity = Number(quantityElement.dataset.max)
 		sheet.querySelector('[data-cart-sheet-minus]').disabled = quantity <= 1
 		sheet.querySelector('[data-cart-sheet-plus]').disabled = quantity >= maxQuantity
+		}
 
 		sheet.classList.add('is-open')
 		sheet.setAttribute('aria-hidden', 'false')
@@ -630,7 +633,7 @@
 	drawer.addEventListener('pointerup', finishSheetDrag)
 	drawer.addEventListener('pointercancel', finishSheetDrag)
 
-	function closeActionSheet() {
+	function closeActionSheet(afterClose) {
 		const sheet = drawer.querySelector('[data-cart-action-sheet]')
 
 		if (!sheet) {
@@ -644,6 +647,7 @@
 			sheet.setAttribute('aria-hidden', 'true')
 
 			activeActionRow = null
+			if (typeof afterClose === 'function') afterClose()
 		}
 
 		if (window.gsap) {
@@ -2199,6 +2203,18 @@
 		}
 
 		const moreButton = event.target.closest('[data-cart-drawer-more]')
+		const ticketMore = event.target.closest('[data-cart-ticket-more]')
+		if (ticketMore) {
+			const ticket = ticketMore.closest('.cart-drawer-raffle-ticket')
+			if (ticket) openActionSheet(ticket, true)
+			return
+		}
+		const ticketPreview = event.target.closest('[data-cart-sheet-ticket-preview]')
+		if (ticketPreview && activeActionRow) {
+			const trigger = activeActionRow.querySelector('[data-cart-ticket-preview]')
+			closeActionSheet(() => { if (trigger) trigger.click() })
+			return
+		}
 
 		if (moreButton) {
 			const row = moreButton.closest('[data-cart-drawer-row]')

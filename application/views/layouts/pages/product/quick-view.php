@@ -1,5 +1,6 @@
 <?php
 defined('BASEPATH') or exit('No direct script access allowed');
+require_once APPPATH . 'helpers/matryoshka_storefront_helper.php';
 
 $escape = static function ($value) {
 	return htmlspecialchars(
@@ -445,6 +446,11 @@ if (!empty($variations)) {
 			);
 }
 
+$matryoshkaOffer = !$isB2B && $productAvailable ? matryoshka_storefront_offer($product) : null;
+$matryoshkaPreview = $matryoshkaOffer ? Matryoshka_model::storefrontPreview(
+	$matryoshkaOffer, $initialPrice, $initialDiscountPrice, $productAvailable
+) : null;
+
 /*
 |--------------------------------------------------------------------------
 | Bonus
@@ -488,6 +494,7 @@ $bonusAmount =
 
 $quickViewData =
 	array(
+		'matryoshka' => $matryoshkaOffer,
 		'product' =>
 			array(
 				'id' =>
@@ -775,30 +782,26 @@ if (!empty($initialVariation)) {
 					class="quick-view-product__price-current"
 					data-quick-view-price-current
 				>
-					<?= mdl_format($initialEffectivePrice) ?>
+					<?= mdl_format($matryoshkaPreview ? $matryoshkaPreview['minimum_price'] : $initialEffectivePrice) ?>
 					<?= $escape(MDL) ?>
 				</span>
 
 				<span
 					class="quick-view-product__price-old"
 					data-quick-view-price-old
-					<?= empty(
-						$initialDiscountPrice
-					)
+					<?= empty($initialDiscountPrice) && !$matryoshkaPreview
 						? 'hidden'
 						: '' ?>
 				>
-					<?php if (
-						!empty(
-							$initialDiscountPrice
-						)
-					) : ?>
+					<?php if (!empty($initialDiscountPrice) || $matryoshkaPreview) : ?>
 						<?= mdl_format($initialPrice) ?>
 						<?= $escape(MDL) ?>
 					<?php endif; ?>
 				</span>
 			</div>
 
+			<?php matryoshka_min_condition($matryoshkaOffer, $matryoshkaPreview, $lclang); ?>
+			<?php matryoshka_product_banner($matryoshkaOffer, $matryoshkaPreview, $initialPrice, $lclang); ?>
 			<?php if (!$isB2B) : ?>
 				<div
 					class="quick-view-product__bonus"

@@ -24,8 +24,28 @@ class BackEndController extends CI_Controller
         }
 
         $controller = (string) uri(2);
-        $operator_controllers = array('orders', 'feedback');
+        $operator_controllers = array('orders', 'feedback', 'products');
         $accountant_controllers = array('orders', 'creators', 'creator_payouts');
+
+        if ($this->admin_role === 'operator') {
+            if (in_array($controller, $operator_controllers, true)) {
+                return;
+            }
+
+            // Operators can open administrative pages by URL. Keep write endpoints
+            // in previously inaccessible sections restricted to administrators.
+            $readMethods = array(
+                'index', 'item', 'view', 'profile', 'preview', 'products',
+                'funnel', 'site', 'raffle_settings', 'raffle_participants',
+                'health', 'stats', 'product_lookup', 'variant_lookup', 'products_alt'
+            );
+            $method = strtolower((string) $this->router->fetch_method());
+            $requestMethod = strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? 'GET'));
+            if (in_array($requestMethod, array('GET', 'HEAD'), true)
+                && in_array($method, $readMethods, true)) {
+                return;
+            }
+        }
 
         $allowed = $this->admin_role === 'operator'
             ? $operator_controllers

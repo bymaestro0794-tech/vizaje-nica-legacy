@@ -729,13 +729,28 @@
 			const basePrice = data.isB2B ? variation.wholesalePrice : variation.price
 
 			const discountPrice = data.isB2B ? null : variation.discountPrice
+			const price = Math.ceil(Number(basePrice) || 0)
+			const hasProductDiscount = Number(discountPrice) > 0 && Math.ceil(Number(discountPrice)) < price
+			const showMatryoshka = Boolean(data.matryoshka && variation.available && price > 0 && !hasProductDiscount)
+			const minCondition = root.querySelector('[data-matryoshka-min-condition]')
+			if (minCondition) minCondition.hidden = !showMatryoshka
+			const offer = root.querySelector('[data-matryoshka-preview]')
+			if (offer && data.matryoshka) {
+				offer.hidden = !showMatryoshka
+				const current = offer.querySelector('[data-matryoshka-price]')
+				const old = offer.querySelector('[data-matryoshka-old]')
+				if (current) current.textContent = formatPrice(price - Math.ceil(price * data.matryoshka.percent / 100))
+				if (old) old.textContent = formatPrice(price)
+			}
 
 			if (currentPrice) {
-				currentPrice.textContent = formatPrice(discountPrice || basePrice)
+				currentPrice.textContent = formatPrice(showMatryoshka
+					? price - Math.ceil(price * data.matryoshka.minimum.percent / 100)
+					: discountPrice || basePrice)
 			}
 
 			if (oldPrice) {
-				if (discountPrice) {
+				if (discountPrice || showMatryoshka) {
 					oldPrice.hidden = false
 
 					oldPrice.textContent = formatPrice(basePrice)

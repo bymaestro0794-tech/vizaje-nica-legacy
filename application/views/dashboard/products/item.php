@@ -46,7 +46,13 @@
 <div class="row">
     <div class="portlet light">
         <div class="portlet-body">
+            <?php if (!empty($products_readonly)) : ?>
+                <div class="alert alert-info">Режим просмотра: редактирование товара недоступно.</div>
+            <?php endif; ?>
             <form method="post" enctype="multipart/form-data">
+                <?php if (!empty($products_readonly)) : ?>
+                    <fieldset disabled style="border: 0; margin: 0; min-width: 0; padding: 0;">
+                <?php endif; ?>
                 <?php if (!empty($import_change_id)): ?>
                     <input type="hidden" name="import_change_id" value="<?= (int) $import_change_id ?>">
                     <?php foreach ($import_return_filters as $filterKey => $filterValue): ?>
@@ -1193,6 +1199,9 @@
                         </div>
                     </div>
                 </div>
+                <?php if (!empty($products_readonly)) : ?>
+                    </fieldset>
+                <?php endif; ?>
             </form>
         </div>
     </div>

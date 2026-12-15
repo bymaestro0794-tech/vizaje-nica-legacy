@@ -1,5 +1,6 @@
 <?php
 defined('BASEPATH') or exit('No direct script access allowed');
+require_once APPPATH . 'helpers/matryoshka_storefront_helper.php';
 
 /*
 |--------------------------------------------------------------------------
@@ -384,7 +385,10 @@ $useHomeProductCardStyle = !$isCatalogProductCard && (!empty($is_home_product_ta
 
 		<div class="product__other">
 			<div class="product__price price-product">
-				<?php if ($isB2B) : ?>
+				<?php $matryoshkaCard = matryoshka_card_preview($item, $displayPrice, $displayDiscountPrice, $isInStock, $isB2B); ?>
+				<?php if ($matryoshkaCard) : ?>
+					<?php matryoshka_card_price($matryoshkaCard, $displayPrice, $lclang); ?>
+				<?php elseif ($isB2B) : ?>
 					<div class="price-product__prices">
 						<span class="price-product__value">
 							<?= mdl_format($displayPrice) ?>
@@ -437,20 +441,8 @@ $useHomeProductCardStyle = !$isCatalogProductCard && (!empty($is_home_product_ta
 						</span>
 					</div>
 
-					<?php if ($bonusAmount > 0) : ?>
-						<div class="price-product__bonuses">
-							<span>
-								+<?= number_format(
-									$bonusAmount,
-									1,
-									'.',
-									''
-								) ?>
-								<?= PRODUCTS_BONUSES ?>
-							</span>
-						</div>
-					<?php endif; ?>
 				<?php endif; ?>
+				<?php matryoshka_card_offer($item, $displayPrice, $displayDiscountPrice, $isInStock, $lclang, $isB2B); ?>
 			</div>
 		</div>
 	</div>

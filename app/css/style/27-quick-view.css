@@ -1304,6 +1304,28 @@ body.product-quick-view-open {
 	transition: opacity 380ms cubic-bezier(.22, 1, .36, 1) 45ms;
 }
 
+/* Keep the offer and its condition on full-width rows in Fast Add. */
+.is-fast-add .quick-view-product__top .matryoshka-min-condition {
+	grid-area: 7 / 1 / auto / -1;
+	min-width: 0;
+	margin: 6px 0 0;
+}
+.is-fast-add .quick-view-product__top .matryoshka-product-offer {
+	grid-area: 8 / 1 / auto / -1;
+	box-sizing: border-box;
+	width: 100%;
+	min-width: 0;
+	max-width: none;
+	margin: 12px 0 0;
+}
+.is-fast-add .quick-view-product__top .matryoshka-product-offer[hidden],
+.is-fast-add .quick-view-product__top .matryoshka-min-condition[hidden] {
+	display: none;
+}
+.is-fast-add .quick-view-product__top .fast-add-meta {
+	grid-area: 9 / 1 / auto / -1;
+}
+
 @media (prefers-reduced-motion: reduce) {
 	.product-quick-view__loader,
 	.product-quick-view.is-card-quick-view:not(.is-loading-product) .product-quick-view__body { transition: none; }

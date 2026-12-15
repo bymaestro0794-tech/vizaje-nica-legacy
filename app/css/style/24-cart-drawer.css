@@ -1195,6 +1195,7 @@ body[data-site-theme="default"] .cart-drawer-shipping__success {
 
 @media (max-width: 767px) {
 	.cart-drawer-raffle-banner {
+		margin-top: 12px;
 		grid-template-columns: 42px minmax(0, 1fr);
 		gap: 8px 12px;
 		padding: 12px;
@@ -1514,6 +1515,28 @@ body[data-site-theme="default"] .cart-drawer-shipping__success {
 .cart-drawer-action-sheet__content {
 	display: flex;
 	flex-direction: column;
+}
+
+.cart-drawer .cart-drawer-ticket-more {
+	position: absolute;
+	top: 12px;
+	right: 0;
+	display: inline-flex;
+	z-index: 3;
+}
+.cart-drawer-action-sheet__ticket { display: none; }
+.cart-drawer-action-sheet.is-ticket .cart-drawer-action-sheet__ticket { display: block; }
+.cart-drawer-action-sheet.is-ticket :is(.cart-drawer-action-sheet__quantity-row, .cart-drawer-action-sheet__remove) { display: none; }
+.cart-drawer-action-sheet__ticket p { margin: 0 0 20px; font: 500 17px/1.4 Geist, sans-serif; }
+.cart-drawer-action-sheet__ticket button {
+	width: 100%;
+	padding: 14px 20px;
+	border: 0;
+	border-radius: 999px;
+	background: #111;
+	color: #fff;
+	font: 500 14px Geist, sans-serif;
+	cursor: pointer;
 }
 
 .cart-drawer-action-sheet__quantity-row {

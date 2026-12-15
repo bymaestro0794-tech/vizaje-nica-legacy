@@ -38,6 +38,7 @@
     <?php unset($_SESSION['error']); ?>
 <?php endif; ?>
 
+<?php if (empty($products_readonly)) : ?>
 <div class="row">
     <div class="portlet bordered">
         <div class="accordion" id="accordion">
@@ -300,6 +301,7 @@
         </div>
     </div>
 </div>
+<?php endif; ?>
 
 <div class="row">
     <div class="portlet bordered">
@@ -420,6 +422,10 @@
                     </form>
                 </div>
                 <form action="<?= $o_path; ?>" method="post" id="products">
+                    <?php if (!empty($products_readonly)) : ?>
+                        <div class="alert alert-info">Режим просмотра: редактирование товаров недоступно.</div>
+                        <fieldset disabled style="border: 0; margin: 0; min-width: 0; padding: 0;">
+                    <?php endif; ?>
                     <div class="table-scrollable">
                         <table class="table table-bordered table-striped table-hover">
                             <tr>
@@ -485,19 +491,26 @@
                                     <td width="120" class="align-middle">
                                         <a href="<?= $e_path . $object->id . '/' ?>"
                                            class="btn btn-xs default btn-editable green-stripe">
-                                            <i class="glyphicon glyphicon-edit"></i>
+                                            <i class="glyphicon <?= !empty($products_readonly) ? 'glyphicon-eye-open' : 'glyphicon-edit' ?>"></i>
                                         </a>
-                                        <a href="<?= $del_path . $object->id . '/' ?>"
-                                           class="btn btn-xs default btn-editable red-stripe mine_delete_row">
-                                            <i class="glyphicon glyphicon-remove-circle"></i>
-                                        </a>
+                                        <?php if (empty($products_readonly)) : ?>
+                                            <a href="<?= $del_path . $object->id . '/' ?>"
+                                               class="btn btn-xs default btn-editable red-stripe mine_delete_row">
+                                                <i class="glyphicon glyphicon-remove-circle"></i>
+                                            </a>
+                                        <?php endif; ?>
                                     </td>
                                 </tr>
                             <? } ?>
                         </table>
                     </div>
-                    <button type="submit" class="btn green"><i class="fa fa-check"></i> <?= lang('Refresh order') ?>
-                    </button>
+                    <?php if (empty($products_readonly)) : ?>
+                        <button type="submit" class="btn green"><i class="fa fa-check"></i> <?= lang('Refresh order') ?>
+                        </button>
+                    <?php endif; ?>
+                    <?php if (!empty($products_readonly)) : ?>
+                        </fieldset>
+                    <?php endif; ?>
                 </form>
                 <div id="paginator" style="margin-top: 20px;"></div>
             </div>

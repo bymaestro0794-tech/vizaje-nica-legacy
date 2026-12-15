@@ -4,6 +4,68 @@ defined('BASEPATH') or exit('No direct script access allowed');
 class Matryoshka_model extends CI_Model
 {
 	private $table = 'matryoshka_settings';
+	private $storefrontSettings;
+	private $storefrontCategoryLinks;
+
+	// The storefront uses the same category projections as the cart.
+	public function getStorefrontOffer($productId, $brandId, $categoryId)
+	{
+		if ($this->storefrontSettings === null) {
+			$this->storefrontSettings = $this->getSettings();
+		}
+		$s = $this->storefrontSettings;
+		if (empty($s['enabled']) || !$productId || in_array((int) $brandId, $s['exclude_brand_ids'], true)
+			|| ($s['include_brand_ids'] && !in_array((int) $brandId, $s['include_brand_ids'], true))) {
+			return null;
+		}
+		$filterIds = array_values(array_unique(array_merge($s['include_category_ids'], $s['exclude_category_ids'])));
+		if ($this->storefrontCategoryLinks === null) {
+			$this->storefrontCategoryLinks = array();
+			if ($filterIds && $this->db->table_exists('product_categories')) {
+				$links = $this->db->select('product_id, category_id')->where_in('category_id', $filterIds)
+					->get('product_categories')->result();
+				foreach ($links as $link) {
+					$this->storefrontCategoryLinks[(int) $link->product_id][] = (int) $link->category_id;
+				}
+			}
+		}
+		$categories = $this->storefrontCategoryLinks[(int) $productId] ?? array();
+		$categories[] = (int) $categoryId;
+		if (($s['include_category_ids'] && !array_intersect($categories, $s['include_category_ids']))
+			|| array_intersect($categories, $s['exclude_category_ids'])) {
+			return null;
+		}
+		$best = null;
+		$minimum = null;
+		foreach ($s['tiers'] as $tier) {
+			if ($tier['quantity'] > 0 && $tier['percent'] > 0 && $tier['percent'] <= 100) {
+				if (!$minimum || $tier['percent'] < $minimum['percent']
+					|| ($tier['percent'] == $minimum['percent'] && $tier['quantity'] < $minimum['quantity'])) {
+					$minimum = array('quantity' => (int) $tier['quantity'], 'percent' => (float) $tier['percent']);
+				}
+				if (!$best || $tier['percent'] > $best['percent']
+					|| ($tier['percent'] == $best['percent'] && $tier['quantity'] < $best['quantity'])) {
+					$best = array('quantity' => (int) $tier['quantity'], 'percent' => (float) $tier['percent']);
+				}
+			}
+		}
+		if ($best) {
+			$best['minimum'] = $minimum;
+		}
+		return $best;
+	}
+
+	public static function storefrontPreview($offer, $price, $discountPrice, $inStock)
+	{
+		$price = ceil((float) $price);
+		$discountPrice = ceil((float) $discountPrice);
+		if (!$offer || !$inStock || $price <= 0 || ($discountPrice > 0 && $discountPrice < $price)) {
+			return null;
+		}
+		$offer['price'] = $price - ceil($price * $offer['percent'] / 100);
+		$offer['minimum_price'] = $price - ceil($price * $offer['minimum']['percent'] / 100);
+		return $offer;
+	}
 
 	public function isInstalled()
 	{

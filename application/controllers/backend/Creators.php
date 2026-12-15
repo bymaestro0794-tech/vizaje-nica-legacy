@@ -27,7 +27,12 @@ class Creators extends BackEndController
 
     private function profileCreator(int $id)
     {
-        if ($this->admin_role !== 'admin' || empty($_SESSION['admin_id'])) show_error('Доступ запрещён.', 403);
+        if (!in_array($this->admin_role, array('admin', 'operator'), true) || empty($_SESSION['admin_id'])) {
+            show_error('Доступ запрещён.', 403);
+        }
+        if ($this->admin_role === 'operator' && $this->input->method() !== 'get') {
+            show_error('Доступ запрещён.', 403);
+        }
         $this->load->model(array('clients_model', 'creator_profiles_model'));
         $creator = $this->clients_model->get_client($id);
         if (!$creator || empty($creator->is_creator)) show_404();

@@ -113,6 +113,65 @@ class Products_model extends BaseModel
         $this->db->where('NOT ' . $this->getNonOrderableBrandCondition(), null, false);
     }
 
+    /** Retail offers use the same brand and category scope as the storefront. */
+    private function getMatryoshkaDiscountCondition()
+    {
+        if (client_uses_wholesale_prices() || !empty($_SESSION['isb2b'])) {
+            return '0 = 1';
+        }
+        $this->load->model('matryoshka_model');
+        $settings = $this->matryoshka_model->getSettings();
+        if (empty($settings['enabled'])) {
+            return '0 = 1';
+        }
+        $validTier = false;
+        foreach ($settings['tiers'] as $tier) {
+            if ($tier['quantity'] > 0 && $tier['percent'] > 0 && $tier['percent'] <= 100) {
+                $validTier = true;
+                break;
+            }
+        }
+        if (!$validTier) {
+            return '0 = 1';
+        }
+        $conditions = array();
+        foreach (array('include_brand_ids', 'exclude_brand_ids', 'include_category_ids', 'exclude_category_ids') as $key) {
+            $ids = array_values(array_filter(array_map('intval', $settings[$key]), static function ($id) {
+                return $id > 0;
+            }));
+            if (!$ids) {
+                continue;
+            }
+            $list = implode(',', $ids);
+            if (strpos($key, 'brand') !== false) {
+                $match = "COALESCE(products.brand_id, 0) IN ({$list})";
+            } else {
+                $match = "COALESCE(products.category_id, 0) IN ({$list})";
+                if ($this->db->table_exists('product_categories')) {
+                    $match = "({$match} OR EXISTS (SELECT 1 FROM product_categories mc
+                        WHERE mc.product_id = products.id AND mc.category_id IN ({$list})))";
+                }
+            }
+            $conditions[] = strpos($key, 'exclude') === 0 ? "NOT ({$match})" : "({$match})";
+        }
+        // The card preview is shown only for a regular, available retail price.
+        $conditions[] = "(
+            (products.price > 0 AND products.on_stock > 0
+             AND (COALESCE(products.discount_price, 0) <= 0 OR products.discount_price >= products.price))
+            OR (COALESCE(products.price, 0) <= 0 AND EXISTS (
+                SELECT 1 FROM products_variable mv
+                WHERE mv.product_id = products.id AND mv.isShown = 1 AND mv.price > 0 AND mv.qty > 0
+            ))
+        )";
+        return '(' . implode(' AND ', $conditions) . ')';
+    }
+
+    private function applySaleOrMatryoshkaCondition($matryoshka)
+    {
+        $sale = "(products.discount_price > 0 AND products.discount_price < products.price
+            AND NOT " . $this->getNonOrderableBrandCondition() . ")";
+        $this->db->where("({$sale} OR {$matryoshka})", null, false);
+    }
     private function getNonOrderableBrandCondition($productAlias = 'products')
     {
         $brandNames = array_map(array($this->db, 'escape'), $this->nonOrderableBrandNames);
@@ -2896,6 +2955,7 @@ if (client_uses_wholesale_prices()) {
 
     public function get_all_products_best_sellers()
     {
+        $matryoshka = $this->getMatryoshkaDiscountCondition();
         $this->db->select('
             products.id,
             products.brand_id,
@@ -2935,8 +2995,7 @@ if (client_uses_wholesale_prices()) {
             $this->db->where_in('products.sex', $sexValues);
         }
 
-        $this->db->where('products.discount_price >', 0);
-        $this->applyExcludedSaleBrandCondition();
+        $this->applySaleOrMatryoshkaCondition($matryoshka);
 
         $this->db->where(
             'EXISTS (
@@ -2968,6 +3027,7 @@ if (client_uses_wholesale_prices()) {
             return false;
         }
 
+        $matryoshka = $this->getMatryoshkaDiscountCondition();
         $effectiveFields = $this->getEffectiveProductFields();
 
         $this->db->select("
@@ -3029,8 +3089,7 @@ if (client_uses_wholesale_prices()) {
 ", false);
 
         $this->db->where("$this->tblname.isShown", 1);
-        $this->db->where("$this->tblname.discount_price >", 0);
-        $this->applyExcludedSaleBrandCondition();
+        $this->applySaleOrMatryoshkaCondition($matryoshka);
 
         /*
  * Exclude produsele care nu au imagini.
@@ -4716,6 +4775,8 @@ if (client_uses_wholesale_prices()) {
             ";
 
         return "
+            products.brand_id AS storefront_brand_id,
+            products.category_id AS storefront_category_id,
             {$retailPrice} AS effective_price_retail,
             {$retailStock} AS effective_stock_retail,
             {$wholesalePrice} AS effective_price_wh,

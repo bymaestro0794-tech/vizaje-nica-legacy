@@ -15,6 +15,15 @@ class Products extends BackEndController
     {
         parent::__construct(__CLASS__);
 
+        $this->data['products_readonly'] = $this->admin_role === 'operator';
+        if ($this->data['products_readonly']) {
+            $method = strtolower((string) $this->router->fetch_method());
+            $requestMethod = strtoupper((string) ($_SERVER['REQUEST_METHOD'] ?? 'GET'));
+            if (!in_array($method, array('index', 'item'), true) || $requestMethod !== 'GET') {
+                show_error('У консультанта есть доступ только для просмотра товаров.', 403, 'Доступ запрещён');
+            }
+        }
+
         $this->index_title = lang('Products');
         $this->add = lang('Add');
         $this->success_update_order = lang('You have successfully updated display order!');
