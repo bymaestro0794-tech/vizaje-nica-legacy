@@ -569,6 +569,10 @@
              VARIATIONS
              ============================================================= -->
 
+        <?php if (empty($variant_manual_oos_available) && empty($products_readonly)) : ?>
+            <p class="alert alert-warning">Для отметки «Нет в наличии» у вариаций примените SQL-патч 2026-12-15-add-variant-manual-out-of-stock.sql.</p>
+        <?php endif; ?>
+
         <table
             class="
                 table
@@ -935,6 +939,14 @@
                                         ? 'checked'
                                         : '' ?>
                                 >
+                                <?php if (!empty($variant_manual_oos_available)) : ?>
+                                    <label class="variant-admin-label" style="display:block;margin-top:8px">
+                                        <input type="checkbox" value="1"
+                                            name="variable[<?= (int) $variable->id ?>][is_manually_out_of_stock]"
+                                            <?= !empty($variable->is_manually_out_of_stock) ? 'checked' : '' ?>>
+                                        Нет в наличии
+                                    </label>
+                                <?php endif; ?>
                             </td>
 
                             <!-- IMAGES -->

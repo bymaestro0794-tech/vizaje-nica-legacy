@@ -155,12 +155,14 @@ class Products_model extends BaseModel
             $conditions[] = strpos($key, 'exclude') === 0 ? "NOT ({$match})" : "({$match})";
         }
         // The card preview is shown only for a regular, available retail price.
+        $variantAvailable = $this->getVariantManualStockCondition('mv');
+        $variantOverride = $this->getVariantStockOverrideExists();
         $conditions[] = "(
-            (products.price > 0 AND products.on_stock > 0
+            (products.price > 0 AND products.on_stock > 0 AND NOT ({$variantOverride})
              AND (COALESCE(products.discount_price, 0) <= 0 OR products.discount_price >= products.price))
             OR (COALESCE(products.price, 0) <= 0 AND EXISTS (
                 SELECT 1 FROM products_variable mv
-                WHERE mv.product_id = products.id AND mv.isShown = 1 AND mv.price > 0 AND mv.qty > 0
+                WHERE mv.product_id = products.id AND mv.isShown = 1 AND {$variantAvailable} AND mv.price > 0 AND mv.qty > 0
             ))
         )";
         return '(' . implode(' AND ', $conditions) . ')';
@@ -189,6 +191,44 @@ class Products_model extends BaseModel
     {
         return '(' . $this->getNonOrderableBrandCondition($productAlias)
             . " OR {$productAlias}.is_manually_out_of_stock = 1)";
+    }
+
+    private $variantManualStockColumn;
+
+    private function hasVariantManualStockColumn()
+    {
+        if ($this->variantManualStockColumn === null) {
+            $this->variantManualStockColumn = $this->db->field_exists('is_manually_out_of_stock', 'products_variable');
+        }
+        return $this->variantManualStockColumn;
+    }
+
+    private function getVariantManualStockCondition($alias = 'pv')
+    {
+        return $this->hasVariantManualStockColumn()
+            ? "COALESCE({$alias}.is_manually_out_of_stock, 0) = 0"
+            : '1 = 1';
+    }
+
+    private function getVariantStockOverrideExists()
+    {
+        return $this->hasVariantManualStockColumn()
+            ? 'EXISTS (SELECT 1 FROM products_variable pv_override WHERE pv_override.product_id = products.id AND pv_override.isShown = 1 AND pv_override.is_manually_out_of_stock = 1)'
+            : '0 = 1';
+    }
+
+    private function getVariantAdjustedStock($wholesale = false)
+    {
+        $quantity = $wholesale ? 'qtyWH' : 'qty';
+        $price = $wholesale ? 'priceWH' : 'price';
+        $stock = $wholesale ? 'on_stockWH' : 'on_stock';
+        $override = $this->getVariantStockOverrideExists();
+        $allowed = $this->getVariantManualStockCondition('pv_adjusted');
+        return "(CASE WHEN {$override} THEN (
+            SELECT COALESCE(SUM(pv_adjusted.{$quantity}), 0) FROM products_variable pv_adjusted
+            WHERE pv_adjusted.product_id = products.id AND pv_adjusted.isShown = 1
+              AND {$allowed} AND pv_adjusted.{$price} > 0 AND pv_adjusted.{$quantity} > 0
+        ) ELSE products.{$stock} END)";
     }
 
     public function isNonOrderableBrand($brandTitle)
@@ -234,17 +274,20 @@ class Products_model extends BaseModel
 
     private function applyAvailableStockCondition()
     {
+        $variantAvailable = $this->getVariantManualStockCondition();
+        $variantOverride = $this->getVariantStockOverrideExists();
         $this->applyPublicProductCondition();
         $this->db->where('NOT ' . $this->getNonOrderableProductCondition(), null, false);
 
         if (client_uses_wholesale_prices()) {
             $this->db->where("(
-                products.on_stockWH > 0
+                (products.on_stockWH > 0 AND NOT ({$variantOverride}))
                 OR EXISTS (
                     SELECT 1
                     FROM products_variable pv
                     WHERE pv.product_id = products.id
                       AND pv.isShown = 1
+                      AND {$variantAvailable}
                       AND pv.qtyWH > 0
                 )
             )", null, false);
@@ -253,12 +296,13 @@ class Products_model extends BaseModel
         }
 
         $this->db->where("(
-            products.on_stock > 0
+            (products.on_stock > 0 AND NOT ({$variantOverride}))
             OR EXISTS (
                 SELECT 1
                 FROM products_variable pv
                 WHERE pv.product_id = products.id
                   AND pv.isShown = 1
+                  AND {$variantAvailable}
                   AND pv.qty > 0
             )
         )", null, false);
@@ -799,9 +843,13 @@ public function get_product_by_id_for_quick_view(
     public function findFirstCart($id)
     {
         $id = (int)$id;
+        $retailStock = $this->getVariantAdjustedStock();
+        $wholesaleStock = $this->getVariantAdjustedStock(true);
 
         $item = $this->db
-            ->select("products.*, brands.title AS brand_title, CASE WHEN " . $this->getNonOrderableProductCondition() . " THEN 1 ELSE 0 END AS is_order_blocked", false)
+            ->select("products.*, brands.title AS brand_title,
+                {$retailStock} AS on_stock, {$wholesaleStock} AS on_stockWH,
+                CASE WHEN " . $this->getNonOrderableProductCondition() . " THEN 1 ELSE 0 END AS is_order_blocked", false)
             ->from('products')
             ->join('brands', 'brands.id = products.brand_id', 'left')
             ->where('products.id', $id)
@@ -827,6 +875,8 @@ public function get_product_by_id_for_quick_view(
         }
 
         $effectiveFields = $this->getEffectiveProductFields();
+        $retailStock = $this->getVariantAdjustedStock();
+        $wholesaleStock = $this->getVariantAdjustedStock(true);
 
         $this->db->select("
             $this->tblname.id,
@@ -840,8 +890,8 @@ public function get_product_by_id_for_quick_view(
             $this->tblname.priceWH,
             $this->tblname.discount_price,
             $this->tblname.sale_percent,
-            CASE WHEN " . $this->getNonOrderableProductCondition() . " THEN 0 ELSE $this->tblname.on_stock END AS on_stock,
-            CASE WHEN " . $this->getNonOrderableProductCondition() . " THEN 0 ELSE $this->tblname.on_stockWH END AS on_stockWH,
+            CASE WHEN " . $this->getNonOrderableProductCondition() . " THEN 0 ELSE {$retailStock} END AS on_stock,
+            CASE WHEN " . $this->getNonOrderableProductCondition() . " THEN 0 ELSE {$wholesaleStock} END AS on_stockWH,
             CASE WHEN " . $this->getNonOrderableProductCondition() . " THEN 1 ELSE 0 END AS is_order_blocked,
             $this->tblname.volume,
             $this->tblname.stock,
@@ -935,6 +985,7 @@ public function get_product_variable(
         $includeOutOfStock = true;
     }
 
+    $variantManualField = $this->hasVariantManualStockColumn() ? 'is_manually_out_of_stock' : '0 AS is_manually_out_of_stock';
     $this->db->select("
         id,
         SKU,
@@ -946,7 +997,8 @@ public function get_product_variable(
         qtyWH,
         priceWH,
         discount_price,
-        qty
+        qty,
+        {$variantManualField}
     ");
 
     $this->db->where(
@@ -1015,9 +1067,13 @@ public function get_product_variable(
                     : null
             );
 
-        if ($brandBlockedFromOrdering) {
+        if ($brandBlockedFromOrdering || !empty($value->is_manually_out_of_stock)) {
             $value->qty = 0;
             $value->qtyWH = 0;
+            if (!$includeOutOfStock) {
+                unset($productsVariable[$key]);
+                continue;
+            }
         }
 
         $images =
@@ -1064,6 +1120,7 @@ public function get_product_variable(
         return false;
     }
 
+    $variantManualField = $this->hasVariantManualStockColumn() ? 'is_manually_out_of_stock' : '0 AS is_manually_out_of_stock';
     $this->db->select("
         id,
         SKU,
@@ -1075,7 +1132,8 @@ public function get_product_variable(
         qtyWH,
         color$lang AS color,
         color_data,
-        VolumeVar
+        VolumeVar,
+        {$variantManualField}
     ");
 
     $this->db->where(
@@ -1109,7 +1167,7 @@ public function get_product_variable(
                 : null
         );
 
-    if ($this->isNonOrderableProduct($product_id)) {
+    if (!empty($productVariable->is_manually_out_of_stock) || $this->isNonOrderableProduct($product_id)) {
         $productVariable->qty = 0;
         $productVariable->qtyWH = 0;
     }
@@ -1214,6 +1272,7 @@ public function get_product_card_options($product, $lang = 'RU')
         $isB2B = client_uses_wholesale_prices();
         $availabilityPriceField = $isB2B ? 'priceWH' : 'price';
         $availabilityQuantityField = $isB2B ? 'qtyWH' : 'qty';
+        $variantAvailable = $this->getVariantManualStockCondition('products_variable');
 
         $variants = $this->db
             ->select(
@@ -1224,6 +1283,7 @@ public function get_product_card_options($product, $lang = 'RU')
             ->where('isShown', 1)
             ->where($availabilityPriceField . ' >', 0)
             ->where($availabilityQuantityField . ' >', 0)
+            ->where($variantAvailable, null, false)
             ->order_by('sorder ASC, id ASC')
             ->get('products_variable')
             ->result();
@@ -1309,6 +1369,7 @@ private function isProductCardVariantAvailable($variant)
     $quantityField = $isB2B ? 'qtyWH' : 'qty';
 
     return (float) ($variant->{$priceField} ?? 0) > 0
+        && empty($variant->is_manually_out_of_stock)
         && (int) ($variant->{$quantityField} ?? 0) > 0;
 }
 
@@ -4701,26 +4762,28 @@ if (client_uses_wholesale_prices()) {
      */
     private function getEffectiveProductFields()
     {
+        $variantAvailable = $this->getVariantManualStockCondition();
+        $variantOverride = $this->getVariantStockOverrideExists();
         $blockedBrandCondition = $this->getNonOrderableProductCondition();
-        $retailPrice = "\n            CASE\n                WHEN products.price > 0 THEN products.price\n                ELSE (\n                    SELECT MIN(pv.price)\n                    FROM products_variable pv\n                    WHERE pv.product_id = products.id\n                      AND pv.price > 0\n                      AND pv.qty > 0\n                )\n            END\n        ";
+        $retailPrice = "\n            CASE\n                WHEN products.price > 0 THEN products.price\n                ELSE (\n                    SELECT MIN(pv.price)\n                    FROM products_variable pv\n                    WHERE pv.product_id = products.id\n                      AND pv.price > 0\n                      AND {$variantAvailable} AND pv.qty > 0\n                )\n            END\n        ";
 
-        $retailStock = "\n            CASE\n                WHEN {$blockedBrandCondition} THEN 0\n                WHEN products.on_stock > 0 THEN products.on_stock\n                ELSE (\n                    SELECT COALESCE(SUM(pv.qty), 0)\n                    FROM products_variable pv\n                    WHERE pv.product_id = products.id\n                      AND pv.price > 0\n                      AND pv.qty > 0\n                )\n            END\n        ";
+        $retailStock = "\n            CASE\n                WHEN {$blockedBrandCondition} THEN 0\n                WHEN products.on_stock > 0 AND NOT ({$variantOverride}) THEN products.on_stock\n                ELSE (\n                    SELECT COALESCE(SUM(pv.qty), 0)\n                    FROM products_variable pv\n                    WHERE pv.product_id = products.id\n                      AND pv.price > 0\n                      AND {$variantAvailable} AND pv.qty > 0\n                )\n            END\n        ";
 
-        $wholesalePrice = "\n            CASE\n                WHEN products.priceWH > 0 THEN products.priceWH\n                ELSE (\n                    SELECT MIN(pv.priceWH)\n                    FROM products_variable pv\n                    WHERE pv.product_id = products.id\n                      AND pv.priceWH > 0\n                      AND pv.qtyWH > 0\n                )\n            END\n        ";
+        $wholesalePrice = "\n            CASE\n                WHEN products.priceWH > 0 THEN products.priceWH\n                ELSE (\n                    SELECT MIN(pv.priceWH)\n                    FROM products_variable pv\n                    WHERE pv.product_id = products.id\n                      AND pv.priceWH > 0\n                      AND {$variantAvailable} AND pv.qtyWH > 0\n                )\n            END\n        ";
 
-        $wholesaleStock = "\n            CASE\n                WHEN {$blockedBrandCondition} THEN 0\n                WHEN products.on_stockWH > 0 THEN products.on_stockWH\n                ELSE (\n                    SELECT COALESCE(SUM(pv.qtyWH), 0)\n                    FROM products_variable pv\n                    WHERE pv.product_id = products.id\n                      AND pv.priceWH > 0\n                      AND pv.qtyWH > 0\n                )\n            END\n        ";
+        $wholesaleStock = "\n            CASE\n                WHEN {$blockedBrandCondition} THEN 0\n                WHEN products.on_stockWH > 0 AND NOT ({$variantOverride}) THEN products.on_stockWH\n                ELSE (\n                    SELECT COALESCE(SUM(pv.qtyWH), 0)\n                    FROM products_variable pv\n                    WHERE pv.product_id = products.id\n                      AND pv.priceWH > 0\n                      AND {$variantAvailable} AND pv.qtyWH > 0\n                )\n            END\n        ";
 
         $retailHasAvailableStock = "
             CASE
                 WHEN {$blockedBrandCondition} THEN 0
-                WHEN products.on_stock > 0 THEN 1
+                WHEN products.on_stock > 0 AND NOT ({$variantOverride}) THEN 1
                 WHEN EXISTS (
                     SELECT 1
                     FROM products_variable pv
                     WHERE pv.product_id = products.id
                       AND pv.isShown = 1
                       AND pv.price > 0
-                      AND pv.qty > 0
+                      AND {$variantAvailable} AND pv.qty > 0
                 ) THEN 1
                 ELSE 0
             END
@@ -4729,14 +4792,14 @@ if (client_uses_wholesale_prices()) {
         $wholesaleHasAvailableStock = "
             CASE
                 WHEN {$blockedBrandCondition} THEN 0
-                WHEN products.on_stockWH > 0 THEN 1
+                WHEN products.on_stockWH > 0 AND NOT ({$variantOverride}) THEN 1
                 WHEN EXISTS (
                     SELECT 1
                     FROM products_variable pv
                     WHERE pv.product_id = products.id
                       AND pv.isShown = 1
                       AND pv.priceWH > 0
-                      AND pv.qtyWH > 0
+                      AND {$variantAvailable} AND pv.qtyWH > 0
                 ) THEN 1
                 ELSE 0
             END

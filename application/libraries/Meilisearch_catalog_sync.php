@@ -143,6 +143,19 @@ class Meilisearch_catalog_sync
     private function selectProductRows($whereSql, array $bindings, $limit, $orderBy)
     {
         $nonOrderableBrandSql = "LOWER(TRIM(COALESCE(b.title, ''))) IN ('makeup revolution', 'nouba', 'vera')";
+        $variantManual = $this->CI->db->field_exists('is_manually_out_of_stock', 'products_variable');
+        $variantAllowed = static function ($alias) use ($variantManual) {
+            return $variantManual ? "COALESCE({$alias}.is_manually_out_of_stock, 0) = 0" : '1 = 1';
+        };
+        $variantOverride = $variantManual
+            ? 'EXISTS (SELECT 1 FROM products_variable pv_override WHERE pv_override.product_id = p.id AND pv_override.isShown = 1 AND pv_override.is_manually_out_of_stock = 1)'
+            : '0 = 1';
+        $priceAllowed = $variantAllowed('pv_price_effective');
+        $currentAllowed = $variantAllowed('pv_current');
+        $whPriceAllowed = $variantAllowed('pv_price_wh_effective');
+        $discountAllowed = $variantAllowed('pv_discount');
+        $stockAllowed = $variantAllowed('pv_stock');
+        $whStockAllowed = $variantAllowed('pv_stock_wh');
         $giftCondition = '';
         if ($this->CI->db->field_exists('isGift', 'products')) {
             $giftCondition = ' AND p.isGift = 0';
@@ -168,6 +181,7 @@ class Meilisearch_catalog_sync
                         SELECT MIN(pv_price_effective.price)
                         FROM products_variable pv_price_effective
                         WHERE pv_price_effective.product_id = p.id
+                          AND {$priceAllowed}
                           AND pv_price_effective.isShown = 1
                           AND pv_price_effective.price > 0
                           AND pv_price_effective.qty > 0
@@ -185,6 +199,7 @@ class Meilisearch_catalog_sync
                         )
                         FROM products_variable pv_current
                         WHERE pv_current.product_id = p.id
+                          AND {$currentAllowed}
                           AND pv_current.isShown = 1
                           AND pv_current.price > 0
                           AND pv_current.qty > 0
@@ -201,6 +216,7 @@ class Meilisearch_catalog_sync
                         SELECT MIN(pv_price_wh_effective.priceWH)
                         FROM products_variable pv_price_wh_effective
                         WHERE pv_price_wh_effective.product_id = p.id
+                          AND {$whPriceAllowed}
                           AND pv_price_wh_effective.isShown = 1
                           AND pv_price_wh_effective.priceWH > 0
                           AND pv_price_wh_effective.qtyWH > 0
@@ -219,6 +235,7 @@ class Meilisearch_catalog_sync
                         SELECT 1
                         FROM products_variable pv_discount
                         WHERE pv_discount.product_id = p.id
+                          AND {$discountAllowed}
                           AND pv_discount.isShown = 1
                           AND pv_discount.price > 0
                           AND pv_discount.qty > 0
@@ -229,11 +246,12 @@ class Meilisearch_catalog_sync
                 END AS has_discount,
                 CASE
                     WHEN p.is_manually_out_of_stock = 1 OR {$nonOrderableBrandSql} THEN 0
-                    WHEN p.on_stock > 0 THEN p.on_stock
+                    WHEN p.on_stock > 0 AND NOT ({$variantOverride}) THEN p.on_stock
                     ELSE (
                         SELECT COALESCE(SUM(pv_stock.qty), 0)
                         FROM products_variable pv_stock
                         WHERE pv_stock.product_id = p.id
+                          AND {$stockAllowed}
                           AND pv_stock.isShown = 1
                           AND pv_stock.price > 0
                           AND pv_stock.qty > 0
@@ -241,11 +259,12 @@ class Meilisearch_catalog_sync
                 END AS on_stock,
                 CASE
                     WHEN p.is_manually_out_of_stock = 1 OR {$nonOrderableBrandSql} THEN 0
-                    WHEN p.on_stockWH > 0 THEN p.on_stockWH
+                    WHEN p.on_stockWH > 0 AND NOT ({$variantOverride}) THEN p.on_stockWH
                     ELSE (
                         SELECT COALESCE(SUM(pv_stock_wh.qtyWH), 0)
                         FROM products_variable pv_stock_wh
                         WHERE pv_stock_wh.product_id = p.id
+                          AND {$whStockAllowed}
                           AND pv_stock_wh.isShown = 1
                           AND pv_stock_wh.priceWH > 0
                           AND pv_stock_wh.qtyWH > 0

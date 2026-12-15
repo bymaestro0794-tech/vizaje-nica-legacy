@@ -15,6 +15,10 @@ class Products extends BackEndController
     {
         parent::__construct(__CLASS__);
 
+        $this->data['variant_manual_oos_available'] = $this->db->field_exists(
+            'is_manually_out_of_stock',
+            'products_variable'
+        );
         $this->data['products_readonly'] = $this->admin_role === 'operator';
         if ($this->data['products_readonly']) {
             $method = strtolower((string) $this->router->fetch_method());
@@ -467,6 +471,10 @@ class Products extends BackEndController
 
                             'isShown' => $variable['isShown']
                         );
+
+                        if ($this->data['variant_manual_oos_available']) {
+                            $data['is_manually_out_of_stock'] = !empty($variable['is_manually_out_of_stock']) ? 1 : 0;
+                        }
 
                         $this->db->where(
                             'id',
@@ -1030,6 +1038,11 @@ class Products extends BackEndController
                         value="1"
                         name="variable[' . $id . '][isShown]"
                     >
+                    ' . ($this->data['variant_manual_oos_available'] ? '
+                    <label class="variant-admin-label" style="display:block;margin-top:8px">
+                        <input type="checkbox" value="1" name="variable[' . $id . '][is_manually_out_of_stock]">
+                        Нет в наличии
+                    </label>' : '') . '
                 </td>
 
                 <td width="250">
