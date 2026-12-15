@@ -10,6 +10,7 @@ $orderPromoDiscountTotal = max(
     max(0, (float) ($item->promo_discount ?? 0)),
     $orderLinePromoDiscountTotal
 );
+$orderMatryoshkaPercent = max(0, (float) ($item->matryoshka_percent ?? 0));
 ?>
 <!-- BEGIN PAGE BAR -->
 <div class="page-bar">
@@ -190,11 +191,14 @@ $orderPromoDiscountTotal = max(
                                                 <?php if (!empty($item->promo_code) || $orderPromoDiscountTotal > 0) { ?>
                                                     <div class="row static-info">
                                                         <div class="col-md-5 name">
-                                                            Промокод
+                                                            <?= $orderMatryoshkaPercent > 0 ? 'Матрёшка' : 'Промокод' ?>
+                                                            <?php if ($orderMatryoshkaPercent > 0) : ?>
+                                                                <?= rtrim(rtrim(number_format($orderMatryoshkaPercent, 2, '.', ''), '0'), '.') ?>%
+                                                            <?php endif; ?>
                                                         </div>
 
                                                         <div class="col-md-7 value">
-                                                            <?php if (!empty($item->promo_code)) { ?>
+                                                            <?php if ($orderMatryoshkaPercent <= 0 && !empty($item->promo_code)) { ?>
                                                                 <?= html_escape((string) $item->promo_code) ?>
                                                             <?php } ?>
                                                             <?php if ($orderPromoDiscountTotal > 0) { ?>
@@ -434,7 +438,9 @@ $orderPromoDiscountTotal = max(
                                                                         <?php } ?>
                                                                         <?php if ($productPromoDiscount > 0) { ?>
                                                                             <span style="display:block;color:#b26f4a;">
-                                                                                <?= !empty($item->promo_code) ? 'Промокод ' . html_escape((string) $item->promo_code) : 'Промокод' ?>: −<?= number_format($productPromoDiscount, 2, '.', '') ?> MDL
+                                                                                <?= $orderMatryoshkaPercent > 0
+                                                                                    ? 'Матрёшка ' . rtrim(rtrim(number_format($orderMatryoshkaPercent, 2, '.', ''), '0'), '.') . '%'
+                                                                                    : (!empty($item->promo_code) ? 'Промокод ' . html_escape((string) $item->promo_code) : 'Промокод') ?>: −<?= number_format($productPromoDiscount, 2, '.', '') ?> MDL
                                                                             </span>
                                                                         <?php } ?>
                                                                         <?php if ($productSaleDiscount <= 0 && $productPromoDiscount <= 0) { ?>—<?php } ?>

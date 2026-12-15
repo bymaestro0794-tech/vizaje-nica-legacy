@@ -1504,6 +1504,9 @@ public function checkout()
             if ($boxRaffleTicket !== null) {
                 $data['box_raffle_ticket'] = $boxRaffleTicket;
             }
+            if ($discountChoice === 'matryoshka' && $this->db->field_exists('matryoshka_percent', 'orders')) {
+                $data['matryoshka_percent'] = (float) ($orderState['discount']['percent'] ?? 0);
+            }
             $this->db->insert('orders', $data);
             $order_id = $this->db->insert_id();
 

@@ -42,10 +42,7 @@ $discountOptions = isset($discountOptions) && is_array($discountOptions) ? $disc
 $selectedDiscount = isset($selectedDiscount) && is_array($selectedDiscount) ? $selectedDiscount : array();
 $discountSource = !empty($selectedDiscount['source']) ? (string) $selectedDiscount['source'] : 'none';
 $selectedDiscountCode = !empty($selectedDiscount['label']) ? (string) $selectedDiscount['label'] : $promoCode;
-$showMatryoshkaPercent = $discountSource === 'matryoshka' && !empty($selectedDiscount['percent']);
-if ($showMatryoshkaPercent) {
-	$selectedDiscountCode = '−' . $selectedDiscount['percent'] . '%';
-}
+$isMatryoshkaDiscount = $discountSource === 'matryoshka';
 $promoChoiceAvailable = !empty($discountOptions['promo']['available']);
 $rouletteChoiceAvailable = !empty($discountOptions['roulette']['available']);
 $showDiscountChoice = ($promoChoiceAvailable && $rouletteChoiceAvailable)
@@ -172,8 +169,8 @@ if (
 					"
 				>
 					<span class="vn-checkout-summary__name">
-						<?php if ($showMatryoshkaPercent) : ?>
-						<span><?= $isRomanian ? 'Matryoshka' : 'Матрёшка' ?></span>
+						<?php if ($isMatryoshkaDiscount) : ?>
+						<span><?= $isRomanian ? 'Avalanșă de reduceri' : 'Лавина скидок' ?></span>
 						<?php elseif ($discountSource !== 'matryoshka') : ?>
 						<span>
 							<?= $discountSource === 'roulette'
@@ -182,13 +179,13 @@ if (
 						</span>
 						<?php endif; ?>
 
-						<strong>
+						<?php if (!$isMatryoshkaDiscount) : ?><strong>
 							<?= htmlspecialchars(
 								$selectedDiscountCode,
 								ENT_QUOTES,
 								'UTF-8'
 							) ?>
-						</strong>
+						</strong><?php endif; ?>
 					</span>
 
 					<span class="vn-checkout-summary__value">
