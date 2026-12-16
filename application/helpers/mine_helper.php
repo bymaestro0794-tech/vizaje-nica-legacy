@@ -4,6 +4,15 @@ defined('BASEPATH') OR exit('No direct script access allowed');
 if (!function_exists('newthumbs')) {
     function newthumbs($photo = '', $dir = '', $width = 0, $height = 0, $version = 0, $zc = 0)
     {
+        $photo = (string) $photo;
+        $isProductImage = in_array($dir, array('products', 'products_variable_img'), true);
+        $fallbackImage = $isProductImage
+            ? '/app/img/no-image/product-no-image.png'
+            : '/public/i/no_image_0_0_0.jpg';
+
+        if ($isProductImage && ($photo === '' || !is_file('public/' . $dir . '/' . $photo))) {
+            return $fallbackImage;
+        }
 
         $timg = realpath('public/' . $dir) . '/' . $photo;
 		$extension = strtolower(pathinfo($photo, PATHINFO_EXTENSION));
@@ -27,7 +36,7 @@ if (!function_exists('newthumbs')) {
             if (mkdir(realpath('public/' . $dir) . '/thumbs')) {
                 $prevdir = $dir . '/thumbs';
             } else {
-                return '/public/i/no_image_0_0_0.jpg';
+                return $fallbackImage;
             }
         }
 
@@ -67,7 +76,7 @@ if (!function_exists('newthumbs')) {
                 if (mkdir(realpath('public/' . $dir) . '/thumbs/version_' . $version)) {
                     $prevdir = $dir . '/thumbs/version_' . $version;
                 } else {
-                    return '/public/i/no_image_0_0_0.jpg';
+                    return $fallbackImage;
                 }
             }
         }
@@ -98,17 +107,17 @@ if (!function_exists('newthumbs')) {
                 if ($phpThumb->RenderToFile($dest)) {
                     $img = '/public/' . $prevdir . '/' . $photo;
                 } else {
-                    return '/public/i/no_image_0_0_0.jpg';
+                    return $fallbackImage;
                 }
             }
 
         } elseif (is_file($catimg)) {
             $img = '/public/' . $prevdir . '/' . $photo;
         } else {
-            return '/public/i/no_image_0_0_0.jpg';
+            return $fallbackImage;
         }
 
-        if (empty($img)) $img = '/public/i/no_image_0_0_0.jpg';
+        if (empty($img)) $img = $fallbackImage;
 
         return $img;
     }

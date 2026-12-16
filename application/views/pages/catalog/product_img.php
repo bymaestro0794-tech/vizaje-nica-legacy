@@ -124,7 +124,7 @@ $hasMultipleImages = $imagesCount > 1;
         <div class="product-gallery__empty">
             <img
                 class="product-gallery__placeholder"
-                src="/public/i/null.png"
+                src="/app/img/no-image/product-no-image.png"
                 alt=""
                 width="640"
                 height="640"

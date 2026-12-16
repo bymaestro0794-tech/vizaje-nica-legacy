@@ -73,7 +73,7 @@ if (!empty($product->img)) {
 
 if (empty($productImages)) {
 	$productImages[] = array(
-		'src' => '/app/img/no-image/no_image2.webp',
+		'src' => '/app/img/no-image/product-no-image.png',
 		'alt' => $lclang === 'ro'
 			? 'Imaginea produsului va apărea în curând'
 			: 'Изображение товара скоро появится',

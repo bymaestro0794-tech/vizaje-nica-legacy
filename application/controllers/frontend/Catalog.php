@@ -1577,6 +1577,12 @@ private function prepareProductOpenGraph(
                 1
             );
 
+        if ($productSeoImage === '/app/img/no-image/product-no-image.png') {
+            $productSeoImage = null;
+        }
+    }
+
+    if ($productSeoImage !== null) {
         $this->data['og_img'] =
             $productSeoImage;
 

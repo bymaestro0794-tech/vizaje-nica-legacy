@@ -97,7 +97,7 @@ if (empty($productImages)) {
 	$productImages[] =
 		array(
 			'src' =>
-				'/app/img/no-image/no_image2.webp',
+				'/app/img/no-image/product-no-image.png',
 
 			'alt' =>
 				$isRomanian

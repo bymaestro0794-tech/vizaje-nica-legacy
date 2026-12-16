@@ -1,7 +1,7 @@
 <?php
 $cartProductImage = !empty($item['image'])
     ? $item['image']
-    : '/public/i/null.png';
+    : '/app/img/no-image/product-no-image.png';
 
 $cartProductName = !empty($item['name'])
     ? $item['name']

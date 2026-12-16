@@ -19,7 +19,6 @@ if ($socialConfirmRequested) {
         [data-cart-action-sheet],
         [data-product-quick-view],
         [data-cookie-panel],
-        [data-vn-feedback-modal],
         #vnCartAdded,
         #vnRemoveModal
     ):not(.is-open) {
@@ -77,6 +76,11 @@ $metaOgUrl =
                 : (string) $without_get_url
         );
 
+$this->load->helper('seo_image');
+$ogImage = vn_resolve_og_image($og_img ?? null, $og_img_width ?? null, $og_img_height ?? null);
+$og_img = $ogImage['path'];
+$og_img_width = $ogImage['width'];
+$og_img_height = $ogImage['height'];
 $metaOgImage = '';
 
 if (!empty($og_img)) {
@@ -450,7 +454,6 @@ $deferredCss = [
     'app/css/style/34-roulette-wheel.css',
     'app/css/style/35-telegram-support.css',
     'app/css/style/36-site-dialogs.css',
-    'app/css/style/site-feedback.css',
 ];
 if (!empty($client_info->id)) {
     $deferredCss[] = 'app/css/style/38-creator-widget.css';
@@ -1047,6 +1050,9 @@ if (!empty($is_legal_document_page)) {
      <script
         src="https://cdn.jsdelivr.net/npm/gsap@3.13.0/dist/gsap.min.js"
     ></script>
+    <?php if (!$isOrderSuccessPage && ($site_theme_key ?? 'default') === 'new_year') : ?>
+        <script src="<?= asset_url('app/js/components/settling-snow.js') ?>" defer></script>
+    <?php endif; ?>
     <script src="https://cdn.jsdelivr.net/npm/swiper@9/swiper-bundle.min.js"></script>
     <script src="/app/js/vendors.min.js"></script>
     <script src="/app/js/components/brands.js?v=3" defer></script>
@@ -1058,10 +1064,6 @@ if (!empty($is_legal_document_page)) {
 
     <script src="/app/js/analytics/site-analytics.js?v=5" defer></script>
     <script src="/app/js/analytics/site-analytics-events.js?v=2" defer></script>
-    <!-- <script
-        src="<?= asset_url('app/js/components/site-feedback.js') ?>"
-        defer
-    ></script> -->
     <script src="<?= asset_url('app/js/components/auth-drawer.js') ?>" defer></script>
     <script src="<?= asset_url('app/js/components/modal-shell.js') ?>" defer></script>
     <script src="<?= asset_url('app/js/components/site-dialog-manager.js?v=20261113-1') ?>" defer></script>

@@ -1338,6 +1338,19 @@ body[data-site-theme="new_year"] .vn-new-year-snow {
 	contain: paint;
 }
 
+/* Keep the CSS snowfall as a fallback until the GSAP canvas is ready. */
+body[data-site-theme="new_year"] .vn-new-year-snow.is-gsap-ready::before,
+body[data-site-theme="new_year"] .vn-new-year-snow.is-gsap-ready::after {
+	display: none;
+}
+
+.vn-new-year-snow__canvas {
+	display: block;
+	width: 100%;
+	height: 100%;
+	pointer-events: none;
+}
+
 body[data-site-theme="new_year"] .vn-new-year-snow::before,
 body[data-site-theme="new_year"] .vn-new-year-snow::after {
 	position: absolute;
