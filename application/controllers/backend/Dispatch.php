@@ -27,8 +27,25 @@ class Dispatch extends BackEndController
         ];
         try {
             $order=$this->bridge->order($id,$operator);
+            $this->load->model('Delivery_zone_model', 'zones');
+            $zonesAvailable = $this->zones->available();
+            $zone = $zonesAvailable ? $this->db->where('order_id', $id)->get('order_delivery_zones')->row() : null;
+            $sectors = $zonesAvailable ? $this->db->order_by('name_ru')->get('delivery_sectors')->result() : [];
+            $zoneHash = $zonesAvailable ? $this->zones->addressHash($order) : '';
             if ($this->input->method(true)==='POST') {
                 if (!is_string($_POST['token'] ?? null) || !hash_equals($token,$_POST['token'])) show_error('Обновите страницу',403);
+                if (($_POST['kind'] ?? '') === 'zone.save') {
+                    $sector = $_POST['sector'] ?? null;
+                    $submittedHash = $_POST['zone_hash'] ?? null;
+                    if (!$zonesAvailable) throw new RuntimeException('', 503);
+                    if (!is_string($sector) || !is_string($submittedHash)) throw new RuntimeException('', 400);
+                    $neighborhood = ($zone->sector ?? null) === $sector ? (int)($zone->neighborhood_id ?? 0) : 0;
+                    if (!$this->zones->saveManual($id, $sector, $neighborhood, $admin, $submittedHash, $operator)) {
+                        throw new RuntimeException('', 409);
+                    }
+                    redirect('/cp/dispatch/item/'.$id, 'location', 303);
+                    return;
+                }
                 $event=$this->bridge->enqueue($id,$admin,$operator,$_POST);
                 $this->bridge->send($event);
                 redirect('/cp/dispatch/item/'.$id,'location',303);
@@ -79,7 +96,14 @@ class Dispatch extends BackEndController
                 break;
             }
         }
-        $this->data+=compact('order','state','couriers','token','alerts','district','snapshot','fresh','last');
+        $selectedSector = $zone ? (string)$zone->sector : $district;
+        if ($zone) {
+            $district = 'Район не указан';
+            foreach ($sectors as $sector) {
+                if ($sector->code === $selectedSector) $district = $sector->name_ru;
+            }
+        }
+        $this->data+=compact('order','state','couriers','token','alerts','district','snapshot','fresh','last','sectors','selectedSector','zoneHash');
         $this->data['title']='Доставка';
         $this->data['inner_view']='dashboard/orders/dispatch';
         $this->output->set_header('Cache-Control: private, no-store');

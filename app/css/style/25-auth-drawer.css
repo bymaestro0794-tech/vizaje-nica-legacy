@@ -1891,7 +1891,7 @@ html.auth-drawer-lock body {
 	.auth-drawer__screen[data-auth-screen='forgot'] .auth-drawer__main {
 		padding: 90px 20px calc(28px + env(safe-area-inset-bottom));
 	}
-	.auth-drawer__screen[data-auth-screen='login'] .auth-drawer__main { padding-top: 190px; }
+	.auth-drawer__screen[data-auth-screen='login'] .auth-drawer__main { padding-top: 120px; }
 	.auth-drawer__close {
 		top: 18px;
 		right: 20px;

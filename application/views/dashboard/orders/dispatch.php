@@ -9,6 +9,21 @@ $names=array_column($couriers,'name','id');
     <a href="/cp/delivery_zones">Зоны доставки</a>
     <h3>Доставка · <a href="/cp/orders/item/<?= (int)$order->id ?>">Заказ №<?= $esc($order->order_id) ?></a></h3>
     <p><strong><?= $esc($district) ?></strong> · <?= $esc($order->address) ?></p>
+    <?php if ($sectors): ?>
+        <form method="post" action="/cp/dispatch/item/<?= (int)$order->id ?>">
+            <input type="hidden" name="token" value="<?= $esc($token) ?>">
+            <input type="hidden" name="zone_hash" value="<?= $esc($zoneHash) ?>">
+            <label>Район Кишинёва
+                <select class="form-control" name="sector">
+                    <option value="">Район не указан</option>
+                    <?php foreach ($sectors as $sector): ?>
+                        <option value="<?= $esc($sector->code) ?>" <?= $sector->code === $selectedSector ? 'selected' : '' ?>><?= $esc($sector->name_ru) ?></option>
+                    <?php endforeach ?>
+                </select>
+            </label>
+            <button type="submit" class="btn default" name="kind" value="zone.save">Сохранить район</button>
+        </form>
+    <?php endif ?>
     <p>Статус доставки <b><?= $esc($status) ?></b> · Версия <?= (int)($state->seq ?? 0) ?></p>
     <p>Курьер <b><?= $esc($current ? ($names[$current] ?? $current) : (in_array($status,['LOCAL','PENDING','CANCELED'])?'Не назначен':'Нет свежих данных')) ?></b></p>
     <?php foreach ($alerts as $message): ?><div class="alert alert-warning"><?= $esc($message) ?></div><?php endforeach ?>

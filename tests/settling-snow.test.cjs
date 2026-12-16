@@ -39,7 +39,7 @@ function environment ({ reduced = false, gsapAvailable = true } = {}) {
 		getBoundingClientRect: () => ({ left: 100, right: 300, top: 200, bottom: 400, width: 200, height: 200 })
 	}
 	const document = Object.assign(events(), {
-		hidden: false, body: {}, querySelector: selector => selector === '.vn-new-year-snow' ? layer : {},
+		hidden: false, body: {}, querySelector: selector => selector === '.vn-new-year-snow' ? layer : null,
 		querySelectorAll: () => [surface], createElement: () => canvas
 	})
 	class MutationObserver { observe () {} disconnect () {} }
