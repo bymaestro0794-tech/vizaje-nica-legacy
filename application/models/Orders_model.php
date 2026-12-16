@@ -166,6 +166,8 @@ class Orders_model extends BaseModel
         }
 
         $this->db->trans_commit();
+        $this->load->model('Delivery_zone_model', 'delivery_zone_model');
+        $this->delivery_zone_model->classifySafely((int)$id);
         return true;
     }
 

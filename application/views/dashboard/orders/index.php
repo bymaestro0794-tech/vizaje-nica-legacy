@@ -1,3 +1,6 @@
+<?php if (in_array($admin_role ?? '', ['admin','operator'], true)): ?>
+    <p><a class="btn btn-info" href="/cp/delivery_zones">Зоны доставки</a></p>
+<?php endif ?>
 <!-- BEGIN PAGE HEADER-->
 <!-- BEGIN PAGE BAR -->
 <div class="page-bar">

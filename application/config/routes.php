@@ -55,6 +55,8 @@ $langs_array = array('ro','ru');
 $langs = '(' . implode('|', $langs_array) . ')';
 
 $route['default_controller'] = 'pages';
+$route['delivery/webhook'] = 'delivery_bridge/receive';
+$route['delivery_bridge/drain'] = 'delivery_bridge/drain';
 
 $route['404_override'] = 'pages/not_found';
 $route['translate_uri_dashes'] = FALSE;

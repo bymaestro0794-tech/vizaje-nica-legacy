@@ -62,3 +62,5 @@ mobile-backend/
 # Local prototypes before integration.
 /demos/
 /new/
+
+/docs/

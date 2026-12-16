@@ -1,0 +1,37 @@
+CREATE TABLE IF NOT EXISTS dispatch_state (
+ order_id BIGINT UNSIGNED PRIMARY KEY,
+ source VARCHAR(64) NOT NULL,
+ channel CHAR(3) NOT NULL,
+ delivery_id CHAR(36) UNIQUE,
+ seq BIGINT UNSIGNED NOT NULL DEFAULT 0,
+ status VARCHAR(24) NOT NULL DEFAULT 'LOCAL',
+ courier CHAR(36) NULL,
+ snapshot_hash CHAR(64) NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS dispatch_outbox (
+ id BIGINT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
+ event_id CHAR(36) NOT NULL UNIQUE,
+ order_id BIGINT UNSIGNED NOT NULL,
+ admin_id BIGINT UNSIGNED NOT NULL,
+ kind VARCHAR(32) NOT NULL,
+ payload MEDIUMBLOB NOT NULL,
+ state VARCHAR(12) NOT NULL DEFAULT 'queued',
+ attempts INT UNSIGNED NOT NULL DEFAULT 0,
+ due DATETIME NOT NULL,
+ http_code INT NULL,
+ KEY ready (state,due),
+ KEY history (order_id,id),
+ FOREIGN KEY (order_id) REFERENCES dispatch_state(order_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+CREATE TABLE IF NOT EXISTS dispatch_inbox (
+ event_id CHAR(36) PRIMARY KEY,
+ order_id BIGINT UNSIGNED NOT NULL,
+ seq BIGINT UNSIGNED NOT NULL,
+ status VARCHAR(24) NOT NULL,
+ payload BLOB NOT NULL,
+ received DATETIME NOT NULL,
+ KEY history (order_id,seq),
+ FOREIGN KEY (order_id) REFERENCES dispatch_state(order_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;

@@ -1558,6 +1558,8 @@ public function checkout()
             unset($_SESSION['voucher']);
 
             if (!empty($order_id)) {
+                $this->load->model('Delivery_zone_model', 'delivery_zone_model');
+                $this->delivery_zone_model->classifySafely($order_id);
                 unset($_SESSION['box_raffle_ticket'], $_SESSION['box_raffle_campaign']);
                 /*
                 |--------------------------------------------------------------------------

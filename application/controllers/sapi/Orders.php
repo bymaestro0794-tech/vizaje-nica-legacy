@@ -136,6 +136,8 @@ class Orders extends CI_Controller
             if(!$this->db->insert_batch("orders_products", $prod_ins)) {
                 throw new Exception("Failed to insert order products");
             }
+            $this->load->model('Delivery_zone_model', 'delivery_zone_model');
+            $this->delivery_zone_model->classifySafely($id);
 
             $html = null;
             if ($ins['payment'] == 2) {

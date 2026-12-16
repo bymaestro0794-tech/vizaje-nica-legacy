@@ -159,6 +159,22 @@ $orderMatryoshkaPercent = max(0, (float) ($item->matryoshka_percent ?? 0));
                                                         <?php } ?>
                                                     </div>
                                                 </div>
+                                                <?php if (!empty($show_dispatch)): ?>
+                                                    <div class="row static-info">
+                                                        <div class="col-md-5 name">Ручная доставка:</div>
+                                                        <div class="col-md-7 value">
+                                                            <?php if (!in_array((int)$item->delivery, [2, 3], true)): ?>
+                                                                <span class="text-muted">Недоступна для самовывоза</span>
+                                                            <?php elseif (empty($dispatch_enabled)): ?>
+                                                                <span class="label label-warning">Интеграция выключена</span>
+                                                            <?php elseif (!empty($can_dispatch)): ?>
+                                                                <a class="btn btn-sm btn-info" href="/cp/dispatch/item/<?= (int)$item->id ?>">
+                                                                    <i class="fa fa-truck"></i> Назначить курьера
+                                                                </a>
+                                                            <?php endif ?>
+                                                        </div>
+                                                    </div>
+                                                <?php endif ?>
                                                 <div class="row static-info">
                                                     <div class="col-md-5 name"> <?= lang('Payment methods') ?>:</div>
                                                     <div class="col-md-7 value">

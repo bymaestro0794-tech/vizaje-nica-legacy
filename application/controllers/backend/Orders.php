@@ -240,6 +240,12 @@ class Orders extends BackEndController
         $this->data['parent_url'] = $this->path;
         $this->data['parent_title'] = $this->index_title;
         $this->data['item'] = $item;
+        $this->config->load('manual_dispatch', true);
+        $this->data['show_dispatch'] = in_array($this->admin_role, ['admin', 'operator'], true)
+            && !$isAssignedToOtherOperator;
+        $this->data['dispatch_enabled'] = (bool)$this->config->item('enabled', 'manual_dispatch');
+        $this->data['can_dispatch'] = $this->data['show_dispatch']
+            && $this->data['dispatch_enabled'] && in_array((int)$item->delivery, [2, 3], true);
         $this->data['is_assigned_to_other_operator'] = $isAssignedToOtherOperator;
         $this->data['creator_referral'] = $this->orders_model->creatorReferralForOrder($item->id);
         $this->data['stores'] = $this->stores_model->get_stores('RU');
