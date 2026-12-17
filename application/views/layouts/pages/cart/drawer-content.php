@@ -1065,6 +1065,14 @@ if (
                             maxlength="64"
                         >
 
+                        <button type="button" class="cart-drawer-promo__remove cart-drawer-promo__clear"
+                            data-cart-promo-remove data-cart-promo-clear
+                            <?= $promoCode === '' || $promoErrorMessage === '' ? 'hidden' : '' ?>
+                            aria-label="<?= $isRomanian ? 'Elimină codul promoțional' : 'Удалить промокод' ?>">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+                                <path d="M7 7l10 10M17 7L7 17" stroke="currentColor" stroke-width="1.4" stroke-linecap="round" />
+                            </svg>
+                        </button>
                         <button
                             type="submit"
                             class="cart-drawer-promo__submit"

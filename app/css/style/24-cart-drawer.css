@@ -2104,6 +2104,15 @@ body[data-site-theme="default"] .cart-drawer-shipping__success {
 	height: 18px;
 }
 
+.cart-drawer-promo__clear {
+	flex: 0 0 24px;
+	margin-right: 8px;
+}
+
+.cart-drawer-promo__clear[hidden] {
+	display: none;
+}
+
 .cart-drawer-promo__remove:hover,
 .cart-drawer-promo__remove:focus-visible {
 	background: #e2c2fe;

@@ -1959,6 +1959,9 @@
 
 	function setPromoError(message) {
 		const error = drawer.querySelector('[data-cart-promo-error]')
+		const clear = drawer.querySelector('[data-cart-promo-clear]')
+		const input = drawer.querySelector('[data-cart-promo-input]')
+		if (clear) clear.hidden = !message || !input?.value.trim()
 
 		if (!error) {
 			return
@@ -2056,6 +2059,9 @@
 	}
 
 	function removePromo(button) {
+		const form = button.closest('form')
+		const submit = button.hasAttribute('data-cart-promo-clear') && form?.querySelector('[data-cart-promo-submit]')
+		if (submit) submit.disabled = true
 		button.disabled = true
 		button.classList.add('is-loading')
 
@@ -2077,6 +2083,11 @@
 
 				updateShippingState(response.shipping)
 
+				if (button.hasAttribute('data-cart-promo-clear')) {
+					const input = form?.querySelector('[data-cart-promo-input]')
+					if (input) input.value = ''
+					setPromoError('')
+				}
 				load({
 					skeleton: false
 				})
@@ -2093,6 +2104,7 @@
 			},
 
 			complete: function () {
+				if (submit) submit.disabled = false
 				button.disabled = false
 				button.classList.remove('is-loading')
 			}
