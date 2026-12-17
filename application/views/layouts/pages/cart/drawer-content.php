@@ -539,9 +539,18 @@ if (
                     isset($calculated['promo_discount'])
                         ? (float) $calculated['promo_discount']
                         : 0;
-                $hasMatryoshkaDiscount = $discountChoice === 'matryoshka' && $promoDiscountAmount > 0;
-                $displayPrice = $currentPrice * (int) $item['qty'];
+                $hasMatryoshkaDiscount = $promoDiscountAmount > 0
+                    && ($discountChoice === 'matryoshka' || ($calculated['discount_source'] ?? '') === 'matryoshka');
+                $hasPromocodeDiscount = $promoDiscountAmount > 0
+                    && $discountChoice === 'promo' && !$hasMatryoshkaDiscount;
+                $discountLabel = $isRomanian ? 'Reducere' : 'Скидка';
                 if ($hasMatryoshkaDiscount) {
+                    $discountLabel = $isRomanian ? 'Reducere progresivă' : 'Матрёшка';
+                } elseif ($hasPromocodeDiscount) {
+                    $discountLabel = $isRomanian ? 'Cod promoțional' : 'Промокод';
+                }
+                $displayPrice = $currentPrice * (int) $item['qty'];
+                if ($hasMatryoshkaDiscount || $hasPromocodeDiscount) {
                     $oldPrice = $currentPrice;
                     $discountAmount = $promoDiscountAmount;
                     $displayPrice = (float) $calculated['final_total'];
@@ -810,9 +819,7 @@ if (
                                     </span>
                                 <?php elseif (!$isGift && $discountAmount > 0) : ?>
                                     <span class="cart-drawer-item__discount">
-                                        <?= $hasMatryoshkaDiscount
-                                            ? ($isRomanian ? 'Reducere progresivă' : 'Матрёшка')
-                                            : ($isRomanian ? 'Reducere' : 'Скидка') ?>
+                                        <?= $discountLabel ?>
 
                                         <?= mdl_format($discountAmount) ?>
 

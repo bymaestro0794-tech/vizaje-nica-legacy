@@ -1922,6 +1922,7 @@
 
 						PROMO_NOT_APPLICABLE:
 							'Codul promoțional nu se aplică produselor din coș.',
+						MATRYOSHKA_BETTER: 'Coșul are deja o reducere Matryoshka egală sau mai mare.',
 
 						PROMO_ALREADY_USED: 'Ați utilizat deja acest cod promoțional.',
 
@@ -1941,6 +1942,7 @@
 
 						PROMO_NOT_APPLICABLE:
 							'Промокод не применяется к товарам в корзине.',
+						MATRYOSHKA_BETTER: 'На товары уже действует такая же или более выгодная скидка «Матрёшка».',
 
 						PROMO_ALREADY_USED: 'Вы уже использовали этот промокод.',
 

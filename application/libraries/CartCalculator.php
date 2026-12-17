@@ -681,6 +681,36 @@ class CartCalculator
         $matryoshka = !$isB2B && !$useWholesalePrices
             ? $this->calculateMatryoshka($rows)
             : array();
+        if ($requestedChoice === 'promo' && !empty($matryoshka['discount'])
+            && strtoupper((string) $coupon['code']) !== 'WELCOME18'
+            && empty($coupon['promo']->first_order_only)) {
+            $tierRows = $this->distributeWholeLeiDiscount($this->resetRowDiscounts($rows), $matryoshka['discount'], 'matryoshka_eligible');
+            $promoAmount = 0;
+            $tierAmount = 0;
+            foreach ($rows as $key => &$row) {
+                $promoAmountForRow = (float) $row['promo_discount'];
+                $tierAmountForRow = (float) $tierRows[$key]['promo_discount'];
+                if ($tierAmountForRow >= $promoAmountForRow && $tierAmountForRow > 0) {
+                    $row['promo_discount'] = $tierAmountForRow;
+                    $row['discount_source'] = 'matryoshka';
+                    $tierAmount += $tierAmountForRow;
+                } else {
+                    $promoAmount += $promoAmountForRow;
+                }
+            }
+            unset($row);
+            $coupon['discount'] = $promoAmount;
+            $coupon['applied'] = $promoAmount > 0;
+            if ($promoAmount <= 0) {
+                $coupon['reason'] = 'MATRYOSHKA_BETTER';
+                $requestedChoice = 'none';
+                $selectedDiscount['code'] = null;
+            } elseif ($tierAmount > 0) {
+                $selectedDiscount['percent'] = $matryoshka['percent'];
+                $selectedDiscount['discount'] = $promoAmount + $tierAmount;
+                $selectedDiscount['label'] .= $lang === 'ro' ? ' + Matryoshka' : ' + Матрёшка';
+            }
+        }
         if ($requestedChoice === 'none' && !empty($matryoshka['discount'])) {
             $requestedChoice = 'matryoshka';
             $rows = $this->distributeWholeLeiDiscount($rows, $matryoshka['discount'], 'matryoshka_eligible');

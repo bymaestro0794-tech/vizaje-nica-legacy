@@ -169,7 +169,7 @@ $orderMatryoshkaPercent = max(0, (float) ($item->matryoshka_percent ?? 0));
                                                                 <span class="label label-warning">Интеграция выключена</span>
                                                             <?php elseif (!empty($can_dispatch)): ?>
                                                                 <a class="btn btn-sm btn-info" href="/cp/dispatch/item/<?= (int)$item->id ?>">
-                                                                    <i class="fa fa-truck"></i> Назначить курьера
+                                                                    <i class="fa fa-truck"></i> <?= html_escape(!empty($dispatch_status_label) ? $dispatch_status_label : 'Назначить курьера') ?>
                                                                 </a>
                                                             <?php endif ?>
                                                         </div>
@@ -214,7 +214,8 @@ $orderMatryoshkaPercent = max(0, (float) ($item->matryoshka_percent ?? 0));
                                                         </div>
 
                                                         <div class="col-md-7 value">
-                                                            <?php if ($orderMatryoshkaPercent <= 0 && !empty($item->promo_code)) { ?>
+                                                            <?php if (!empty($item->promo_code)) { ?>
+                                                                <?php if ($orderMatryoshkaPercent > 0): ?>+ промокод <?php endif ?>
                                                                 <?= html_escape((string) $item->promo_code) ?>
                                                             <?php } ?>
                                                             <?php if ($orderPromoDiscountTotal > 0) { ?>
@@ -454,9 +455,9 @@ $orderMatryoshkaPercent = max(0, (float) ($item->matryoshka_percent ?? 0));
                                                                         <?php } ?>
                                                                         <?php if ($productPromoDiscount > 0) { ?>
                                                                             <span style="display:block;color:#b26f4a;">
-                                                                                <?= $orderMatryoshkaPercent > 0
+                                                                                <?= $orderMatryoshkaPercent > 0 && !empty($item->promo_code) ? 'Скидка акции' : ($orderMatryoshkaPercent > 0
                                                                                     ? 'Матрёшка ' . rtrim(rtrim(number_format($orderMatryoshkaPercent, 2, '.', ''), '0'), '.') . '%'
-                                                                                    : (!empty($item->promo_code) ? 'Промокод ' . html_escape((string) $item->promo_code) : 'Промокод') ?>: −<?= number_format($productPromoDiscount, 2, '.', '') ?> MDL
+                                                                                    : (!empty($item->promo_code) ? 'Промокод ' . html_escape((string) $item->promo_code) : 'Промокод')) ?>: −<?= number_format($productPromoDiscount, 2, '.', '') ?> MDL
                                                                             </span>
                                                                         <?php } ?>
                                                                         <?php if ($productSaleDiscount <= 0 && $productPromoDiscount <= 0) { ?>—<?php } ?>

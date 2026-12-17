@@ -71,10 +71,17 @@ class Dispatch_model extends CI_Model
             FROM orders_products op LEFT JOIN products p ON p.id=op.product_id
             LEFT JOIN products_variable v ON v.id=op.options AND v.product_id=p.id
             WHERE op.order_id=? ORDER BY op.id LIMIT 101',[$o->id])->result();
-        return self::mapOrder($o,$rows);
+        $district = '';
+        if ($this->db->table_exists('order_delivery_zones') && $this->db->table_exists('delivery_sectors')) {
+            $this->load->model('Delivery_zone_model', 'dispatch_zones');
+            $zone = $this->sql('SELECT s.name_ro FROM order_delivery_zones z JOIN delivery_sectors s ON s.code=z.sector WHERE z.order_id=? AND z.address_hash=?',
+                [(int)$o->id, $this->dispatch_zones->addressHash($o)])->row();
+            $district = $zone->name_ro ?? '';
+        }
+        return self::mapOrder($o,$rows,$district);
     }
 
-    public static function mapOrder($o,$rows)
+    public static function mapOrder($o,$rows,$district = '')
     {
         $channel = strtoupper((string)$o->order_source);
         $method = [1=>'CASH',2=>'PAYNET',3=>'CARD_ON_DELIVERY'][$o->payment] ?? null;
@@ -99,9 +106,11 @@ class Dispatch_model extends CI_Model
             $items[] = $line;
         }
         $notes = trim((string)($channel==='APP' ? ($o->notes ?? '') : ($o->message ?? '')));
+        $address = trim((string)$o->address);
+        if ($district !== '') $address .= ', sectorul '.$district;
         $data = ['sourceChannel'=>$channel,'deliveryMethod'=>(int)$o->delivery===3?'EXPRESS':'COURIER',
             'sourceOrderStatus'=>$o->status,'items'=>$items,'recipientName'=>trim($o->name.' '.$o->surname),
-            'recipientPhone'=>trim((string)$o->phone),'deliveryAddress'=>trim((string)$o->address),'deliveryNotes'=>$notes!==''?$notes:null,
+            'recipientPhone'=>trim((string)$o->phone),'deliveryAddress'=>$address,'deliveryNotes'=>$notes!==''?$notes:null,
             'paymentMethod'=>$method,'paymentStatus'=>$paid?'PAID':'PENDING','currency'=>'MDL','amountToCollectMinor'=>$paid?0:$minor];
         foreach (['recipientName'=>200,'recipientPhone'=>32,'deliveryAddress'=>500] as $k=>$max) {
             if (!$data[$k] || mb_strlen($data[$k])>$max) throw new RuntimeException('',422);

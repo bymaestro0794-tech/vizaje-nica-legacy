@@ -246,6 +246,20 @@ class Orders extends BackEndController
         $this->data['dispatch_enabled'] = (bool)$this->config->item('enabled', 'manual_dispatch');
         $this->data['can_dispatch'] = $this->data['show_dispatch']
             && $this->data['dispatch_enabled'] && in_array((int)$item->delivery, [2, 3], true);
+        if ($this->data['can_dispatch'] && $this->db->table_exists('dispatch_state')) {
+            $deliveryState = $this->db->select('status')->where('order_id', (int)$item->id)
+                ->where('source', $this->config->item('source', 'manual_dispatch'))->get('dispatch_state')->row();
+            $this->data['dispatch_status_label'] = [
+                'ASSIGNED' => 'Передан курьеру',
+                'ACCEPTED' => 'Передан курьеру',
+                'PICKED_UP' => 'Курьер забрал заказ',
+                'IN_TRANSIT' => 'Курьер выехал',
+                'DELIVERED' => 'Доставлен покупателю',
+                'FAILED' => 'Доставка не удалась',
+                'CANCELED' => 'Доставка отменена',
+                'PENDING' => 'Ожидает назначения курьера',
+            ][$deliveryState->status ?? ''] ?? '';
+        }
         $this->data['is_assigned_to_other_operator'] = $isAssignedToOtherOperator;
         $this->data['creator_referral'] = $this->orders_model->creatorReferralForOrder($item->id);
         $this->data['stores'] = $this->stores_model->get_stores('RU');

@@ -1504,7 +1504,9 @@ public function checkout()
             if ($boxRaffleTicket !== null) {
                 $data['box_raffle_ticket'] = $boxRaffleTicket;
             }
-            if ($discountChoice === 'matryoshka' && $this->db->field_exists('matryoshka_percent', 'orders')) {
+            if (!empty($orderState['discount']['percent'])
+                && in_array($discountChoice, ['matryoshka', 'promo'], true)
+                && $this->db->field_exists('matryoshka_percent', 'orders')) {
                 $data['matryoshka_percent'] = (float) ($orderState['discount']['percent'] ?? 0);
             }
             $this->db->insert('orders', $data);
@@ -1863,7 +1865,7 @@ public function checkout()
 
                             'discount_amount' =>
                                 round(
-                                    (float) $promoDiscount,
+                                    (float) ($orderState['promo']['discount'] ?? 0),
                                     2
                                 ),
 
