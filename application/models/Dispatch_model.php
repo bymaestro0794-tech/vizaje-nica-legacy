@@ -229,8 +229,10 @@ class Dispatch_model extends CI_Model
         $e=$this->client->verify($raw,$headers);
         return $this->atomic(function() use ($e,$raw) {
             $id=$e['external_order_id'];
+            // Match enqueue's lock order before updating the commercial status.
+            $order = $this->sql('SELECT id FROM orders WHERE id=? FOR UPDATE', [$id])->row();
             $s=$this->state($id,true);
-            if (!$s || !$s->delivery_id) throw new RuntimeException('',503);
+            if (!$order || !$s || !$s->delivery_id) throw new RuntimeException('',503);
             if ($s->delivery_id!==$e['delivery_id'] || $s->channel!==$e['source_channel']) throw new RuntimeException('',409);
             $prior=$this->sql('SELECT payload FROM dispatch_inbox WHERE event_id=?',[$e['event_id']])->row();
             if ($prior && $prior->payload!==$raw) throw new RuntimeException('',409);
@@ -240,6 +242,13 @@ class Dispatch_model extends CI_Model
                 if ($e['sequence']>$s->seq) {
                     $this->sql("UPDATE dispatch_state SET seq=?,status=?,courier=IF(? IN ('ASSIGNED','CANCELED'),NULL,courier) WHERE order_id=?",
                         [$e['sequence'],$e['status'],$e['status'],$id]);
+                }
+                if ($e['sequence'] > $s->seq || ($e['sequence'] == $s->seq && $e['status'] === $s->status)) {
+                    if ($e['status'] === 'IN_TRANSIT') {
+                        $this->sql("UPDATE orders SET status='courier' WHERE id=? AND status IN ('new','progress')", [$id]);
+                    } elseif ($e['status'] === 'DELIVERED') {
+                        $this->sql("UPDATE orders SET status='delivered' WHERE id=? AND status IN ('new','progress','courier')", [$id]);
+                    }
                 }
             }
             return ['eventId'=>$e['event_id'],'accepted'=>true,'idempotent'=>(bool)$prior];

@@ -262,6 +262,7 @@ class Orders_model extends BaseModel
                 $order->products = $this->orderProducts($order->id,$lang);
             }
         }
+        $this->attachClientDeliveryStages($orders);
         return $orders;
     }
 
@@ -284,7 +285,33 @@ class Orders_model extends BaseModel
         $order = $this->db->select('*')->where('client_id', $client_id)->where('order_id', $order_id)->get($this->tblname)->row();
         if (!empty($order)){
                 $order->products = $this->orderProducts($order->id,$lang);
+                $this->attachClientDeliveryStages([$order]);
         }
         return $order;
+    }
+
+    private function attachClientDeliveryStages(array $orders)
+    {
+        $eligible = [];
+        foreach ($orders as $order) {
+            if (in_array((int) $order->delivery, [2, 3], true)
+                && !in_array($order->status, ['canceled', 'finished'], true)) {
+                $eligible[(int) $order->id] = $order;
+            }
+        }
+        if (!$eligible || !$this->db->table_exists('dispatch_state')) return;
+
+        $this->config->load('manual_dispatch', true);
+        $source = $this->config->item('source', 'manual_dispatch');
+        if (!$source) return;
+
+        $states = $this->db->select('order_id, status')->where('source', $source)
+            ->where_in('order_id', array_keys($eligible))->get('dispatch_state')->result();
+        foreach ($states as $state) {
+            $order = $eligible[(int) $state->order_id];
+            if ($order->status !== 'delivered' || $state->status === 'DELIVERED') {
+                $order->courier_stage = $state->status;
+            }
+        }
     }
 }

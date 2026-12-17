@@ -33,6 +33,22 @@ $orderStatusDescription = $rawOrderStatus === 'courier'
 $orderTimelineLabels = $orderDetailRo
     ? array('Așteaptă confirmarea', 'În procesare', 'Pregătit', 'În drum', 'Livrat')
     : array('Ожидает подтверждения', 'В обработке', 'Собран', 'В пути', 'Доставлен');
+$courierStages = ['PICKED_UP' => 2, 'IN_TRANSIT' => 3, 'DELIVERED' => 4];
+$courierStage = $order->courier_stage ?? '';
+if (isset($courierStages[$courierStage])) {
+    $orderTimelineLabels = $orderDetailRo
+        ? ['Așteaptă confirmarea', 'În procesare', 'Curierul a preluat comanda', 'Curierul este în drum', 'Livrată clientului']
+        : ['Ожидает подтверждения', 'В обработке', 'Курьер забрал заказ', 'Курьер выехал', 'Доставлен покупателю'];
+    $currentOrderStage = $courierStages[$courierStage];
+    $orderStatusTitle = $orderTimelineLabels[$currentOrderStage];
+    if ($courierStage === 'PICKED_UP') {
+        $orderStatusDescription = $orderDetailRo ? 'Comanda a fost predată curierului.' : 'Заказ передан курьеру.';
+    } elseif ($courierStage === 'IN_TRANSIT') {
+        $orderStatusDescription = $orderDetailRo ? 'Curierul se îndreaptă spre adresa ta.' : 'Курьер направляется по вашему адресу.';
+    } else {
+        $orderStatusDescription = $orderDetailRo ? 'Comanda a fost livrată.' : 'Заказ доставлен.';
+    }
+}
 $deliveryType = (int) ($order->delivery ?? 0);
 $deliveryTitle = $deliveryType === 1
     ? ($orderDetailRo ? 'Ridicare din magazin' : 'Самовывоз')

@@ -50,6 +50,17 @@ $ordersListMonths = $ordersListRo
                     'canceled' => $ordersListRo ? 'Anulată' : 'Отменён',
                 );
                 $orderStatusLabel = $statusLabels[$rawStatus] ?? ($ordersListRo ? 'Actualizare în curs' : 'Статус обновляется');
+                $courierStage = $order->courier_stage ?? '';
+                if ($courierStage === 'PICKED_UP') {
+                    $orderStatusLabel = $ordersListRo ? 'Curierul a preluat comanda' : 'Курьер забрал заказ';
+                    $filterStatus = 'courier';
+                } elseif ($courierStage === 'IN_TRANSIT') {
+                    $orderStatusLabel = $ordersListRo ? 'Curierul este în drum' : 'Курьер выехал';
+                    $filterStatus = 'courier';
+                } elseif ($courierStage === 'DELIVERED') {
+                    $orderStatusLabel = $ordersListRo ? 'Livrată clientului' : 'Доставлен покупателю';
+                    $filterStatus = 'delivered';
+                }
                 $orderDateTimestamp = strtotime((string) $order->added);
                 $orderDateLabel = $orderDateTimestamp
                     ? date('d', $orderDateTimestamp) . ' ' . $ordersListMonths[(int) date('n', $orderDateTimestamp) - 1] . ' ' . date('Y', $orderDateTimestamp)
